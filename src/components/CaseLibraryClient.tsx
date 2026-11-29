@@ -159,7 +159,11 @@ export default function CaseLibraryClient({
     }
   }
 
-  async function quickLogin(presetEmail: string, presetPassword: string) {
+  async function quickLogin(
+    presetEmail: string,
+    presetPassword: string,
+    options?: { redirectTo?: string },
+  ) {
     setAuthError('');
     setAuthLoading(true);
     try {
@@ -184,6 +188,10 @@ export default function CaseLibraryClient({
       }
       setMfaPrompted(false);
       setMasterPasscode('');
+      if (options?.redirectTo) {
+        window.location.href = options.redirectTo;
+        return;
+      }
       setUser(data.user);
     } finally {
       setAuthLoading(false);
@@ -347,6 +355,12 @@ export default function CaseLibraryClient({
               <Radio className="w-3 h-3 animate-pulse text-[#22d3ee]" />
               SYSTEM ONLINE
             </span>
+            <Link
+              href="/admin"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded border border-[#c88a2e]/55 bg-[#1b150c]/85 hover:border-[#e3a74c] px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#e3a74c] transition"
+            >
+              ADMIN PORTAL
+            </Link>
             <a
               href="#terminal-access"
               className="rounded bg-[#9e1b24] hover:bg-[#b8202b] px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-white shadow-md shadow-[#9e1b24]/30 transition"
@@ -617,7 +631,11 @@ export default function CaseLibraryClient({
                       <button
                         type="button"
                         disabled={authLoading}
-                        onClick={() => quickLogin('admin@casefiles.local', 'AdminPassword123!')}
+                        onClick={() =>
+                          quickLogin('admin@casefiles.local', 'AdminPassword123!', {
+                            redirectTo: '/admin',
+                          })
+                        }
                         className="w-full text-left rounded-lg border border-[#26354d] bg-[#0d131e]/90 hover:border-[#dc2626] px-3.5 py-2.5 transition cursor-pointer"
                       >
                         <div className="flex items-center justify-between">

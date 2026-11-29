@@ -24,6 +24,7 @@ import {
   KeyRound,
   Activity,
   Shield,
+  LogOut,
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 import type { ClientUser } from '@/lib/client-types';
@@ -81,6 +82,19 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
   const [masterElevated, setMasterElevated] = useState(false);
   const [banner, setBanner] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const handleProtocolChanged = useCallback(
+    (p: MasterHostProtocolView, elevated: boolean) => {
+      setHostProtocol(p);
+      setMasterElevated(elevated);
+    },
+    [],
+  );
+
+  async function handleAdminSignOut() {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    window.location.href = '/admin';
+  }
 
   // Create Case Modal
   const [creatingOpen, setCreatingOpen] = useState(false);
@@ -626,6 +640,14 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
           >
             <Plus className="w-3.5 h-3.5" /> NEW CASE
           </button>
+          <button
+            type="button"
+            onClick={handleAdminSignOut}
+            className="inline-flex items-center gap-1.5 rounded border border-[#2a384f] hover:border-[#dc2626] bg-[#0e1420] px-2.5 py-1.5 font-mono text-xs text-[#9aa5b8] hover:text-white cursor-pointer"
+            title="Sign Out"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+          </button>
         </div>
       </header>
 
@@ -691,7 +713,54 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
             </div>
           )}
 
-          {detail && (
+          {/* Always-Available Navigation Tabs (Master Host & Sessions never block on case detail) */}
+          <div className="flex flex-wrap gap-1.5 border-b border-[#222937] pb-2 font-mono text-xs">
+            {(
+              [
+                ['master_host', 'Master Hosting & Security', Shield],
+                ['config', 'Config & Scoring', Sliders],
+                ['suspects', `Suspects (${detail?.suspects.length ?? 0})`, Users],
+                ['evidence', `Evidence & Bulk Upload (${detail?.evidence.length ?? 0})`, FileSearch],
+                ['timeline', `Timeline (${detail?.timelineEvents.length ?? 0})`, CalendarClock],
+                ['solution', 'Confidential Solution', KeyRound],
+                ['validate', 'Validation Tests', FlaskConical],
+                ['sessions', 'Sessions, Extensions & Audit', Activity],
+              ] as const
+            ).map(([id, label, Icon]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                className={`inline-flex items-center gap-1.5 rounded px-3 py-2 transition cursor-pointer ${
+                  tab === id
+                    ? id === 'solution'
+                      ? 'bg-[#9e1b24] text-white font-semibold'
+                      : id === 'master_host'
+                        ? 'bg-[#0b1f2e] text-[#67e8f9] border border-[#22d3ee]/60 font-semibold'
+                        : 'bg-[#1a2130] text-[#e3a74c] border border-[#c88a2e]/50 font-semibold'
+                    : 'text-[#8d99ad] hover:bg-[#121620] hover:text-white'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" /> {label}
+              </button>
+            ))}
+          </div>
+
+          {/* TAB 0: MASTER HOSTING PROTOCOLS & SECURITY LOGIN PREVIEW */}
+          {tab === 'master_host' && (
+            <AdminMasterHostTab onProtocolChanged={handleProtocolChanged} />
+          )}
+
+          {/* TAB 7: SESSIONS, TIMER EXTENSIONS & AUDIT LOGS */}
+          {tab === 'sessions' && <AdminSessionsAuditTab />}
+
+          {tab !== 'master_host' && tab !== 'sessions' && !detail && (
+            <div className="py-16 text-center font-mono text-xs text-[#7f8ca1]">
+              LOADING CASE CONFIGURATION DOSSIER...
+            </div>
+          )}
+
+          {tab !== 'master_host' && tab !== 'sessions' && detail && (
             <>
               {/* Case Action Toolbar */}
               <div className="rounded-lg border border-[#242c3b] bg-[#10141c] p-4 flex flex-wrap items-center justify-between gap-3">
@@ -749,49 +818,6 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                   )}
                 </div>
               </div>
-
-              {/* Navigation Tabs */}
-              <div className="flex flex-wrap gap-1.5 border-b border-[#222937] pb-2 font-mono text-xs">
-                {(
-                  [
-                    ['master_host', 'Master Hosting & Security', Shield],
-                    ['config', 'Config & Scoring', Sliders],
-                    ['suspects', `Suspects (${detail.suspects.length})`, Users],
-                    ['evidence', `Evidence & Bulk Upload (${detail.evidence.length})`, FileSearch],
-                    ['timeline', `Timeline (${detail.timelineEvents.length})`, CalendarClock],
-                    ['solution', 'Confidential Solution', KeyRound],
-                    ['validate', 'Validation Tests', FlaskConical],
-                    ['sessions', 'Sessions, Extensions & Audit', Activity],
-                  ] as const
-                ).map(([id, label, Icon]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setTab(id)}
-                    className={`inline-flex items-center gap-1.5 rounded px-3 py-2 transition cursor-pointer ${
-                      tab === id
-                        ? id === 'solution'
-                          ? 'bg-[#9e1b24] text-white font-semibold'
-                          : id === 'master_host'
-                            ? 'bg-[#0b1f2e] text-[#67e8f9] border border-[#22d3ee]/60 font-semibold'
-                            : 'bg-[#1a2130] text-[#e3a74c] border border-[#c88a2e]/50 font-semibold'
-                        : 'text-[#8d99ad] hover:bg-[#121620] hover:text-white'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" /> {label}
-                  </button>
-                ))}
-              </div>
-
-              {/* TAB 0: MASTER HOSTING PROTOCOLS & SECURITY LOGIN PREVIEW */}
-              {tab === 'master_host' && (
-                <AdminMasterHostTab
-                  onProtocolChanged={(p, elevated) => {
-                    setHostProtocol(p);
-                    setMasterElevated(elevated);
-                  }}
-                />
-              )}
 
               {/* TAB 1: CASE CONFIG & SCORING */}
               {tab === 'config' && (
@@ -1700,9 +1726,6 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                   )}
                 </div>
               )}
-
-              {/* TAB 7: SESSIONS, TIMER EXTENSIONS & AUDIT LOGS */}
-              {tab === 'sessions' && <AdminSessionsAuditTab />}
             </>
           )}
         </main>

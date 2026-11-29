@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -111,8 +111,14 @@ export default function AdminMasterHostTab({
 }) {
   const [data, setData] = useState<HostControlPayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const onProtocolChangedRef = useRef(onProtocolChanged);
+  useEffect(() => {
+    onProtocolChangedRef.current = onProtocolChanged;
+  }, [onProtocolChanged]);
 
   // Editable Protocol State
   const [form, setForm] = useState({
@@ -158,11 +164,18 @@ export default function AdminMasterHostTab({
     badgeNumber: '',
   });
 
-  const loadHostControl = useCallback(async () => {
-    setLoading(true);
+  const loadHostControl = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) setLoading(true);
+    setLoadError('');
     try {
       const res = await fetch('/api/admin/host-control', { cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        setLoadError(
+          errJson.error || `Master Host control plane responded with HTTP ${res.status}.`,
+        );
+        return;
+      }
       const payload: HostControlPayload = await res.json();
       setData(payload);
       setPreviewIp((prev) => (prev === '127.0.0.1' ? payload.caller.ipAddress : prev));
@@ -181,11 +194,13 @@ export default function AdminMasterHostTab({
         securityHeadersEnforced: payload.protocol.securityHeadersEnforced,
         auditRetentionDays: payload.protocol.auditRetentionDays,
       });
-      onProtocolChanged?.(payload.protocol, payload.caller.isElevated);
+      onProtocolChangedRef.current?.(payload.protocol, payload.caller.isElevated);
+    } catch {
+      setLoadError('Network error while loading Master Hosting Control Plane.');
     } finally {
       setLoading(false);
     }
-  }, [onProtocolChanged]);
+  }, []);
 
   useEffect(() => {
     void loadHostControl();
@@ -206,7 +221,7 @@ export default function AdminMasterHostTab({
         return false;
       }
       setFeedback({ kind: 'ok', text: okMessage });
-      await loadHostControl();
+      await loadHostControl({ silent: true });
       return true;
     } finally {
       setBusy(false);
@@ -340,19 +355,38 @@ export default function AdminMasterHostTab({
         return;
       }
       setMatrixReport(json.report);
-      await loadHostControl();
+      await loadHostControl({ silent: true });
     } finally {
       setPreviewBusy(false);
     }
   }
 
-  if (loading || !data) {
+  if (loading && !data) {
     return (
       <div className="py-16 text-center font-mono text-xs text-[#67e8f9] tracking-widest">
         INITIALIZING MASTER HOSTING CONTROL PLANE...
       </div>
     );
   }
+
+  if (loadError && !data) {
+    return (
+      <div className="rounded-xl border border-[#dc2626]/60 bg-[#170b0e]/90 p-6 text-center space-y-3">
+        <div className="font-mono text-xs uppercase tracking-wider text-[#fca5a5]">
+          {loadError}
+        </div>
+        <button
+          type="button"
+          onClick={() => void loadHostControl()}
+          className="inline-flex items-center gap-1.5 rounded bg-[#9e1b24] hover:bg-[#b8202b] px-4 py-2 font-mono text-xs font-semibold text-white cursor-pointer"
+        >
+          <RefreshCw className="w-3.5 h-3.5" /> RETRY CONNECTION
+        </button>
+      </div>
+    );
+  }
+
+  if (!data) return null;
 
   const { protocol, runtimeHealth, authSessions, users, loginEvents, caller } = data;
 

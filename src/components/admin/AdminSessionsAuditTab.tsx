@@ -62,13 +62,13 @@ export default function AdminSessionsAuditTab() {
         setCases(data.cases ?? []);
         setEntitlements(data.entitlements ?? []);
         setAuditLogs(data.auditLogs ?? []);
-        if (!grantUserId && data.users?.length) setGrantUserId(data.users[0].id);
-        if (!grantCaseId && data.cases?.length) setGrantCaseId(data.cases[0].id);
+        if (data.users?.length) setGrantUserId((prev) => prev || data.users[0].id);
+        if (data.cases?.length) setGrantCaseId((prev) => prev || data.cases[0].id);
       }
     } finally {
       setLoading(false);
     }
-  }, [grantUserId, grantCaseId]);
+  }, []);
 
   useEffect(() => {
     void loadAll();
