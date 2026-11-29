@@ -178,8 +178,8 @@ export default function CaseOverviewView({
                   {starting ? 'INITIALIZING CLOCK...' : 'BEGIN INVESTIGATION'}
                 </button>
                 <p className="text-[10px] text-slate-300 leading-snug">
-                  Server clock begins ONLY when you click Start and continues across refresh or
-                  logout.
+                  Server clock begins once you accept the timer disclaimer and continues across
+                  refresh or logout.
                 </p>
               </div>
             ) : (

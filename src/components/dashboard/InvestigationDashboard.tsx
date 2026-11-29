@@ -33,6 +33,7 @@ import {
   Lock,
   Bookmark,
   Sparkles,
+  ShieldAlert,
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 import {
@@ -112,6 +113,7 @@ export default function InvestigationDashboard({
   const serverClockOffsetRef = useRef<number>(0);
   const [remainingSeconds, setRemainingSeconds] = useState<number>(14400);
   const [startingClock, setStartingClock] = useState(false);
+  const [startClockError, setStartClockError] = useState('');
 
   // Auto-save indicator
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('saved');
@@ -221,6 +223,7 @@ export default function InvestigationDashboard({
   // Ctrl+K Global Search & Escape Modal Close shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (latestPayloadRef.current?.timer.status === 'not_started') return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen((v) => !v);
@@ -284,16 +287,23 @@ export default function InvestigationDashboard({
 
   const handleStartInvestigation = useCallback(async () => {
     setStartingClock(true);
+    setStartClockError('');
     try {
       const res = await fetch(`/api/cases/${caseId}/session/start`, { method: 'POST' });
       const body = await res.json();
       if (res.ok && body.timer) {
         syncServerClock(body.timer);
         setData((prev) => (prev ? { ...prev, timer: body.timer } : prev));
-        showToast('Server investigation clock initialized — progress auto-saves live.', 'emerald');
+        showToast('Disclaimer accepted — server investigation timer is now running.', 'emerald');
       } else {
-        showToast(body.error || 'Could not start investigation clock.', 'rose');
+        const errMsg = body.error || 'Could not start investigation clock.';
+        setStartClockError(errMsg);
+        showToast(errMsg, 'rose');
       }
+    } catch {
+      const errMsg = 'Network error starting server clock. Please try again.';
+      setStartClockError(errMsg);
+      showToast(errMsg, 'rose');
     } finally {
       setStartingClock(false);
     }
@@ -666,6 +676,7 @@ export default function InvestigationDashboard({
 
   const timerUrgent = data.timer.status === 'active' && remainingSeconds <= 600;
   const timerWarn = data.timer.status === 'active' && remainingSeconds <= 1800 && !timerUrgent;
+  const showTimerDisclaimer = data.timer.status === 'not_started';
 
   return (
     <div className="h-screen flex flex-col text-[#f1f5f9] overflow-hidden">
@@ -1256,6 +1267,126 @@ export default function InvestigationDashboard({
         onSelectSuspectById={openSuspectById}
         onUnlockEvidence={handleUnlockEvidence}
       />
+
+      {/* MANDATORY CASE-ENTRY TIMER START DISCLAIMER POPUP */}
+      {showTimerDisclaimer && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="timer-disclaimer-heading"
+          className="fixed inset-0 z-[60] bg-slate-950/82 backdrop-blur-md flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-xl cyber-dock-glass rounded-2xl border-cyan-300/55 overflow-hidden shadow-[0_0_50px_-10px_rgba(34,211,238,0.45)] relative">
+            <div className="h-1.5 bg-gradient-to-r from-cyan-400 via-amber-300 to-rose-400" />
+
+            <div className="p-6 sm:p-7 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-amber-200 font-semibold">
+                  <ShieldAlert className="w-4 h-4 text-amber-300" />
+                  INVESTIGATION TIMER DISCLAIMER
+                </div>
+                {data.isPreview && (
+                  <span className="font-mono text-[10px] px-2.5 py-0.5 rounded-full border border-amber-300/50 bg-amber-500/20 text-amber-100">
+                    ADMIN PREVIEW SESSION
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <h2
+                  id="timer-disclaimer-heading"
+                  className="text-xl sm:text-2xl font-semibold text-white tracking-tight"
+                >
+                  Your Operational Clock Starts Upon Acceptance
+                </h2>
+                <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                  You are about to open classified dossier{' '}
+                  <strong className="text-cyan-200 font-mono">{data.case.caseNumber}</strong> —{' '}
+                  <strong className="text-white">{data.case.title}</strong>.
+                </p>
+              </div>
+
+              {/* Countdown Duration Banner */}
+              <div className="cyber-kpi rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-300/50 flex items-center justify-center">
+                    <Clock className="w-5 h-5 text-cyan-300" />
+                  </div>
+                  <div>
+                    <div className="font-mono text-[10px] uppercase tracking-wider text-sky-200/80">
+                      ALLOCATED INVESTIGATION WINDOW
+                    </div>
+                    <div className="font-mono text-2xl font-bold text-white tracking-wider">
+                      {formatDurationHms(data.timer.remainingSeconds)}
+                    </div>
+                  </div>
+                </div>
+                <span className="font-mono text-[10px] uppercase px-2.5 py-1 rounded-full border border-amber-300/50 bg-amber-500/15 text-amber-100">
+                  LIVE SERVER CLOCK
+                </span>
+              </div>
+
+              {/* Explicit Terms */}
+              <ul className="space-y-2.5 text-xs text-slate-200 leading-relaxed">
+                <li className="flex items-start gap-2.5 rounded-xl border border-sky-400/20 bg-slate-900/60 p-3">
+                  <Clock className="w-4 h-4 text-cyan-300 shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-white">Continuous Countdown:</strong> As soon as you
+                    accept below, your server-authoritative timer starts immediately and{' '}
+                    <strong className="text-amber-200">cannot be paused or reset</strong> by
+                    refreshing, closing the browser, or logging out.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5 rounded-xl border border-sky-400/20 bg-slate-900/60 p-3">
+                  <ShieldAlert className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-white">Deadline Policy:</strong>{' '}
+                    {data.case.expiryPolicy === 'allow_late_penalty'
+                      ? `Late final accusations submitted after the clock reaches 00:00:00 carry a -${data.case.latePenaltyPercent}% score deduction.`
+                      : 'Case submissions lock once the countdown expires unless an administrator grants an audited extension.'}
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5 rounded-xl border border-sky-400/20 bg-slate-900/60 p-3">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-white">Automatic Progress Sync:</strong> Your detective
+                    board, timeline sequence, bookmarks, suspect notes, and decrypted vaults are
+                    automatically saved as you investigate.
+                  </span>
+                </li>
+              </ul>
+
+              {startClockError && (
+                <div className="rounded-xl border border-rose-400/65 bg-rose-500/20 px-3.5 py-2.5 font-mono text-xs text-rose-100">
+                  {startClockError}
+                </div>
+              )}
+
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-sky-400/20">
+                <Link
+                  href="/"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-400/30 bg-slate-800/75 hover:border-cyan-300 px-4 py-2.5 font-mono text-xs text-sky-100 hover:text-white transition"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  RETURN TO DIRECTORY
+                </Link>
+
+                <button
+                  type="button"
+                  disabled={startingClock}
+                  onClick={handleStartInvestigation}
+                  className="cyber-dock-pill inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 hover:brightness-110 disabled:opacity-60 px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-slate-950 shadow-[0_0_24px_-4px_rgba(56,189,248,0.85)] transition cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  {startingClock
+                    ? 'STARTING SERVER TIMER...'
+                    : 'I ACCEPT — START TIMER & ENTER CASE'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* LIVE CYBER DOCK ACTION TOAST */}
       {toast && (
