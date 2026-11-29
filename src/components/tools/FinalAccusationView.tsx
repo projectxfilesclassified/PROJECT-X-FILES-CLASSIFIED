@@ -18,6 +18,7 @@ import {
   type ClientSubmission,
   type ClientSuspect,
   type ClientTimelineEvent,
+  type RenewalLockoutInfo,
 } from '@/lib/client-types';
 import type { ServerTimerSnapshot } from '@/lib/engine/timer';
 import type { AccusationDraft, ScoringConfig } from '@/lib/types';
@@ -37,7 +38,9 @@ export default function FinalAccusationView({
   onUpdateDraft,
   onStartInvestigation,
   onSubmissionComplete,
+  onExitForRenewal,
   onNavigateTimeline,
+  lockoutExempt = false,
 }: {
   caseId: string;
   suspects: ClientSuspect[];
@@ -53,7 +56,9 @@ export default function FinalAccusationView({
   onUpdateDraft: (next: AccusationDraft) => void;
   onStartInvestigation: () => Promise<void>;
   onSubmissionComplete: (submission: ClientSubmission, updatedTimer: ServerTimerSnapshot) => void;
+  onExitForRenewal?: (info: RenewalLockoutInfo) => void;
   onNavigateTimeline?: () => void;
+  lockoutExempt?: boolean;
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -111,11 +116,20 @@ export default function FinalAccusationView({
       });
       const data = await res.json();
       if (!res.ok) {
+        if (res.status === 403 && data.requiresRenewal && data.renewalInfo && onExitForRenewal) {
+          setConfirmOpen(false);
+          onExitForRenewal(data.renewalInfo as RenewalLockoutInfo);
+          return;
+        }
         setError(data.error || 'Submission rejected by server.');
         setConfirmOpen(false);
         return;
       }
       setConfirmOpen(false);
+      if (data.exitedForRenewal && data.renewalInfo && onExitForRenewal) {
+        onExitForRenewal(data.renewalInfo as RenewalLockoutInfo);
+        return;
+      }
       onSubmissionComplete(data.submission, data.timer);
     } catch {
       setError('Network error submitting accusation.');
@@ -265,8 +279,17 @@ export default function FinalAccusationView({
           </div>
           <h1 className="text-xl font-semibold text-white mt-1">Final Accusation Terminal</h1>
           <p className="text-xs text-slate-200 mt-1">
-            All five components are evaluated server-side against the sealed forensic solution.
-            Allowed attempts: {maxAttempts}.
+            All five components are evaluated server-side against the sealed forensic solution.{' '}
+            {lockoutExempt ? (
+              <span className="text-emerald-200 font-semibold">
+                Test / Admin account exempt from wrong-guess renewal lockout.
+              </span>
+            ) : (
+              <span className="text-amber-200 font-semibold">
+                One-time opportunity — a wrong guess exits the game window and requires renewal to
+                replay.
+              </span>
+            )}
           </p>
         </div>
 
@@ -545,8 +568,9 @@ export default function FinalAccusationView({
               CONFIRM FINAL ARREST WARRANT
             </div>
             <p className="text-sm text-slate-200 leading-relaxed">
-              Submitting your Final Accusation locks this case session and transmits your brief to
-              the server-side forensic scoring engine. This action cannot be undone.
+              {lockoutExempt
+                ? 'Submitting your Final Accusation transmits your brief to the server-side forensic scoring engine for immediate evaluation.'
+                : 'Final Accusation is a ONE-TIME opportunity. If your accusation is wrong, you will be immediately exited from the game window and will not be able to play this case again without paying the renewal fee.'}
             </p>
             <div className="flex items-center justify-end gap-2 pt-2">
               <button

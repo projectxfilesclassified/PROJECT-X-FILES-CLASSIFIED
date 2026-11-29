@@ -17,6 +17,12 @@ import {
   getOrCreateInvestigationSession,
   startInvestigationSession,
 } from '@/lib/engine/timer';
+import {
+  checkActiveSessionLockout,
+  evaluateCaseLockout,
+  isLockoutExemptUser,
+  renewCaseSessionAccess,
+} from '@/lib/engine/lockout';
 import { evaluateAccusationServerSide } from '@/lib/engine/scoring';
 import { runCaseValidationSuite } from '@/lib/validation/case-validator';
 import { getPublishedPublicCases } from '@/lib/seo/catalog';
@@ -384,5 +390,150 @@ describe('THE CASE FILES — Core Engine, Security & Published Case Validation',
     expect(matrix.totalScenarios).toBe(7);
     expect(matrix.passedScenarios).toBe(7);
     expect(matrix.allPassed).toBe(true);
+  });
+
+  it('enforces paid-game timeout lockout, one-time wrong-accusation lockout, test-account exemption, and unified renewal', async () => {
+    const db = await getDb();
+    const caseRows = await db
+      .select()
+      .from(schema.cases)
+      .where(eq(schema.cases.id, SEED_CASE_IDS.ashford))
+      .limit(1);
+    const ashfordCase = caseRows[0]!;
+
+    // 1. Seeded test investigator & admin accounts are exempt; regular paid players are NOT exempt
+    expect(isLockoutExemptUser(SEED_USERS.investigator)).toBe(true);
+    expect(isLockoutExemptUser(SEED_USERS.admin)).toBe(true);
+
+    const paidUser = {
+      id: 'usr-paid-lockout-test',
+      email: 'paid.player@example.com',
+      displayName: 'Paid Investigator',
+      role: 'investigator' as const,
+      badgeNumber: 'INV-9001',
+    };
+    expect(isLockoutExemptUser(paidUser)).toBe(false);
+
+    await db
+      .insert(schema.users)
+      .values({
+        id: paidUser.id,
+        email: paidUser.email,
+        passwordHash: hashPassword('PaidPlayer123!'),
+        displayName: paidUser.displayName,
+        role: paidUser.role,
+        badgeNumber: paidUser.badgeNumber,
+      })
+      .onConflictDoNothing();
+
+    await db
+      .insert(schema.caseEntitlements)
+      .values({
+        id: 'ent-paid-lockout-test',
+        userId: paidUser.id,
+        caseId: ashfordCase.id,
+        status: 'active',
+        purchaseRef: 'ORD-TEST-001',
+        grantedBy: paidUser.id,
+      })
+      .onConflictDoNothing();
+
+    // 2. Start clock at t0 and verify timeout locks out paid player at t0 + 5h (but exempts test account)
+    const t0 = new Date('2026-11-28T08:00:00.000Z');
+    await startInvestigationSession(paidUser, ashfordCase.id, '127.0.0.1', t0);
+    const { session: paidSession } = await getOrCreateInvestigationSession(paidUser.id, ashfordCase.id);
+
+    const expiredSnap = computeTimerSnapshot(
+      paidSession,
+      ashfordCase,
+      new Date(t0.getTime() + 5 * 3600 * 1000),
+    );
+    expect(expiredSnap.isExpired).toBe(true);
+
+    const paidTimeoutLock = evaluateCaseLockout({
+      user: paidUser,
+      caseRecord: ashfordCase,
+      timer: expiredSnap,
+      latestSubmission: null,
+    });
+    expect(paidTimeoutLock.locked).toBe(true);
+    expect(paidTimeoutLock.reason).toBe('timeout');
+    expect(paidTimeoutLock.renewalInfo?.priceCents).toBe(ashfordCase.priceCents);
+
+    const testAccountTimeout = evaluateCaseLockout({
+      user: SEED_USERS.investigator,
+      caseRecord: ashfordCase,
+      timer: expiredSnap,
+      latestSubmission: null,
+    });
+    expect(testAccountTimeout.locked).toBe(false);
+    expect(testAccountTimeout.exempt).toBe(true);
+
+    // 3. Wrong one-time final accusation locks out paid player even while timer is active
+    const activeSnap = computeTimerSnapshot(
+      paidSession,
+      ashfordCase,
+      new Date(t0.getTime() + 1800 * 1000),
+    );
+    expect(activeSnap.isExpired).toBe(false);
+
+    await db.insert(schema.accusationSubmissions).values({
+      id: 'sub-wrong-paid-001',
+      sessionId: paidSession.id,
+      userId: paidUser.id,
+      caseId: ashfordCase.id,
+      accusedSuspectId: 'sus-ash-01',
+      motiveExplanation: 'Wrong motive guess for testing lockout.',
+      methodExplanation: 'Wrong method guess for testing lockout.',
+      reconstructedTimeline: [],
+      supportingEvidenceIds: [],
+      isLate: false,
+      elapsedSeconds: 1800,
+      totalScore: 22,
+      rank: 'CASE UNRESOLVED',
+      scoreBreakdown: {
+        items: [],
+        rawTotal: 22,
+        latePenaltyApplied: 0,
+        finalScore: 22,
+        solutionNarrative: '',
+        canonicalKillerName: '',
+        canonicalMotive: '',
+        canonicalMethod: '',
+      },
+      passed: false,
+      submittedAt: new Date(t0.getTime() + 1800 * 1000),
+    });
+
+    const wrongLock = await checkActiveSessionLockout(
+      paidUser,
+      ashfordCase,
+      new Date(t0.getTime() + 1805 * 1000),
+    );
+    expect(wrongLock.lockout.locked).toBe(true);
+    expect(wrongLock.lockout.reason).toBe('wrong_accusation');
+    expect(wrongLock.lockout.renewalInfo?.lastScore).toBe(22);
+
+    // 4. Unified Renewal Portal payment resets session cleanly to `not_started` and logs audit
+    const renewal = await renewCaseSessionAccess({
+      user: paidUser,
+      caseId: ashfordCase.id,
+      ipAddress: '127.0.0.1',
+    });
+    expect(renewal.ok).toBe(true);
+    expect(renewal.renewalRef).toMatch(/^REN-CF-/);
+    expect(renewal.previousReason).toBe('wrong_accusation');
+
+    const afterRenewal = await checkActiveSessionLockout(paidUser, ashfordCase);
+    expect(afterRenewal.lockout.locked).toBe(false);
+    expect(afterRenewal.timer.status).toBe('not_started');
+    expect(afterRenewal.timer.remainingSeconds).toBe(ashfordCase.defaultDurationSeconds);
+    expect(afterRenewal.latestSubmission).toBeNull();
+
+    const renewLogs = await db
+      .select()
+      .from(schema.auditLogs)
+      .where(eq(schema.auditLogs.action, 'CASE_ACCESS_RENEWED'));
+    expect(renewLogs.length).toBeGreaterThanOrEqual(1);
   });
 });

@@ -25,6 +25,9 @@ import type {
   UserRole,
 } from '@/lib/types';
 import type { ServerTimerSnapshot } from '@/lib/engine/timer';
+import type { RenewalLockoutInfo } from '@/lib/engine/lockout';
+
+export type { RenewalLockoutInfo };
 
 export interface ClientUser {
   id: string;
@@ -157,6 +160,7 @@ export interface ClientSubmission {
 
 export interface DashboardPayload {
   isPreview: boolean;
+  lockoutExempt?: boolean;
   case: {
     id: string;
     slug: string;
@@ -166,6 +170,8 @@ export interface DashboardPayload {
     classification: string;
     status: CaseStatus;
     difficulty: CaseDifficulty;
+    priceCents?: number;
+    currency?: string;
     summary: string;
     briefingMarkdown: string;
     incidentLocation: string;

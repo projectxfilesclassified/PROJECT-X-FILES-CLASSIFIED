@@ -2,10 +2,12 @@ import { NextResponse } from 'next/server';
 import { ensureSeeded } from '@/lib/db/seed';
 import { checkCaseEntitlement, extractRequestIp, getCurrentUser } from '@/lib/auth';
 import { startInvestigationSession } from '@/lib/engine/timer';
+import { checkActiveSessionLockout } from '@/lib/engine/lockout';
 
 /**
- * Starts the server-authoritative 4-hour timer ONLY when the player explicitly
- * clicks "START INVESTIGATION". Ignores any client-sent timestamps.
+ * Starts the server-authoritative 4-hour timer ONLY when the player accepts
+ * the case-entry disclaimer. Ignores any client-sent timestamps and enforces
+ * paid-game renewal lockout for expired or failed non-exempt sessions.
  */
 export async function POST(
   request: Request,
@@ -19,8 +21,21 @@ export async function POST(
 
   const { caseId } = await context.params;
   const access = await checkCaseEntitlement(user, caseId);
-  if (!access.allowed) {
+  if (!access.allowed || !access.caseRecord) {
     return NextResponse.json({ error: access.reason || 'Access denied.' }, { status: 403 });
+  }
+
+  const { lockout } = await checkActiveSessionLockout(user, access.caseRecord);
+  if (lockout.locked && lockout.renewalInfo) {
+    return NextResponse.json(
+      {
+        error: lockout.message || 'Case access locked. Renewal required.',
+        requiresRenewal: true,
+        renewalReason: lockout.reason,
+        renewalInfo: lockout.renewalInfo,
+      },
+      { status: 403 },
+    );
   }
 
   const timer = await startInvestigationSession(user, caseId, extractRequestIp(request));

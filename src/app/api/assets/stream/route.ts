@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { getDb, schema } from '@/lib/db';
 import { ensureSeeded } from '@/lib/db/seed';
 import { getCurrentUser } from '@/lib/auth';
+import { checkActiveSessionLockout, isLockoutExemptUser } from '@/lib/engine/lockout';
 import { getPrivateObject, verifySignedAssetToken } from '@/lib/storage';
 
 /**
@@ -31,6 +32,25 @@ export async function GET(request: Request) {
   }
 
   const db = await getDb();
+
+  // Enforce paid-game lockout even against previously signed asset URLs
+  if (!isLockoutExemptUser(user)) {
+    const caseRows = await db
+      .select()
+      .from(schema.cases)
+      .where(eq(schema.cases.id, payload.caseId))
+      .limit(1);
+    if (caseRows[0]) {
+      const { lockout } = await checkActiveSessionLockout(user, caseRows[0]);
+      if (lockout.locked) {
+        return NextResponse.json(
+          { error: lockout.message || 'Case access locked. Renewal required.', requiresRenewal: true },
+          { status: 403 },
+        );
+      }
+    }
+  }
+
   const rows = await db
     .select()
     .from(schema.evidenceAssets)

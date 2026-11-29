@@ -9,7 +9,7 @@ import {
   getCurrentUser,
   recordAuditLog,
 } from '@/lib/auth';
-import { computeTimerSnapshot, getOrCreateInvestigationSession } from '@/lib/engine/timer';
+import { checkActiveSessionLockout } from '@/lib/engine/lockout';
 import { generateSignedAssetUrl } from '@/lib/storage';
 
 const unlockSchema = z.object({
@@ -50,8 +50,18 @@ export async function POST(
     return NextResponse.json({ error: 'Evidence item not found.' }, { status: 404 });
   }
 
-  const { session } = await getOrCreateInvestigationSession(user.id, caseId);
-  const timer = computeTimerSnapshot(session, access.caseRecord, new Date());
+  const { session, timer, lockout } = await checkActiveSessionLockout(user, access.caseRecord);
+  if (lockout.locked && lockout.renewalInfo) {
+    return NextResponse.json(
+      {
+        error: lockout.message || 'Case access locked. Renewal required.',
+        requiresRenewal: true,
+        renewalReason: lockout.reason,
+        renewalInfo: lockout.renewalInfo,
+      },
+      { status: 403 },
+    );
+  }
 
   const rules = evidence.accessRules;
   if (rules?.locked && !(session.unlockedEvidenceIds ?? []).includes(evidence.id)) {

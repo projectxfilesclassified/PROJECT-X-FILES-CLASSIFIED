@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { getDb, schema } from '@/lib/db';
 import { ensureSeeded } from '@/lib/db/seed';
 import { checkCaseEntitlement, getCurrentUser } from '@/lib/auth';
-import { getOrCreateInvestigationSession } from '@/lib/engine/timer';
+import { checkActiveSessionLockout } from '@/lib/engine/lockout';
 
 const workspaceUpdateSchema = z.object({
   boardState: z.any().optional(),
@@ -33,7 +33,7 @@ export async function PUT(
 
   const { caseId } = await context.params;
   const access = await checkCaseEntitlement(user, caseId);
-  if (!access.allowed) {
+  if (!access.allowed || !access.caseRecord) {
     return NextResponse.json({ error: access.reason || 'Access denied.' }, { status: 403 });
   }
 
@@ -44,11 +44,23 @@ export async function PUT(
   }
 
   const db = await getDb();
-  const { session, workspace } = await getOrCreateInvestigationSession(user.id, caseId);
+  const { session, workspace, lockout } = await checkActiveSessionLockout(user, access.caseRecord);
 
   // Double-check strict ownership
   if (session.userId !== user.id) {
     return NextResponse.json({ error: 'Session ownership mismatch.' }, { status: 403 });
+  }
+
+  if (lockout.locked && lockout.renewalInfo) {
+    return NextResponse.json(
+      {
+        error: lockout.message || 'Case access locked. Renewal required.',
+        requiresRenewal: true,
+        renewalReason: lockout.reason,
+        renewalInfo: lockout.renewalInfo,
+      },
+      { status: 403 },
+    );
   }
 
   const now = new Date();

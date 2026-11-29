@@ -9,6 +9,7 @@ import {
   recordAuditLog,
 } from '@/lib/auth';
 import { computeTimerSnapshot, getOrCreateInvestigationSession } from '@/lib/engine/timer';
+import { evaluateCaseLockout } from '@/lib/engine/lockout';
 import { generateSignedAssetUrl } from '@/lib/storage';
 
 /**
@@ -99,6 +100,25 @@ export async function GET(
   ]);
 
   const timer = computeTimerSnapshot(session, caseRecord, new Date());
+  const lockout = evaluateCaseLockout({
+    user,
+    caseRecord,
+    timer,
+    latestSubmission: submissions[0] ?? null,
+  });
+
+  if (lockout.locked && lockout.renewalInfo) {
+    return NextResponse.json(
+      {
+        error: lockout.message || 'Case access locked. Renewal required.',
+        requiresRenewal: true,
+        renewalReason: lockout.reason,
+        renewalInfo: lockout.renewalInfo,
+      },
+      { status: 403 },
+    );
+  }
+
   const unlockedSet = new Set(session.unlockedEvidenceIds ?? []);
 
   // Sign private assets map (only sign assets that are either non-evidence portraits or unlocked evidence)
@@ -250,6 +270,7 @@ export async function GET(
 
   return NextResponse.json({
     isPreview: access.isPreview,
+    lockoutExempt: lockout.exempt,
     case: {
       id: caseRecord.id,
       slug: caseRecord.slug,
@@ -259,6 +280,8 @@ export async function GET(
       classification: caseRecord.classification,
       status: caseRecord.status,
       difficulty: caseRecord.difficulty,
+      priceCents: caseRecord.priceCents,
+      currency: caseRecord.currency,
       summary: caseRecord.summary,
       briefingMarkdown: caseRecord.briefingMarkdown,
       incidentLocation: caseRecord.incidentLocation,

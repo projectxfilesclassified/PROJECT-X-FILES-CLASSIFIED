@@ -43,6 +43,7 @@ import {
   type ClientSuspect,
   type ClientUser,
   type DashboardPayload,
+  type RenewalLockoutInfo,
 } from '@/lib/client-types';
 import {
   NAV_SECTIONS,
@@ -56,6 +57,7 @@ import {
 } from '@/lib/types';
 import type { ServerTimerSnapshot } from '@/lib/engine/timer';
 import CaseOverviewView from './CaseOverviewView';
+import CaseRenewalPortal from './CaseRenewalPortal';
 import RightSuspectPanel from './RightSuspectPanel';
 import EvidenceArchiveView from '@/components/viewer/EvidenceArchiveView';
 import EvidenceCompareModal from '@/components/viewer/EvidenceCompareModal';
@@ -95,6 +97,7 @@ export default function InvestigationDashboard({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [requiresPurchase, setRequiresPurchase] = useState(false);
+  const [renewalLockout, setRenewalLockout] = useState<RenewalLockoutInfo | null>(null);
 
   const [activeNav, setActiveNav] = useState<NavSectionId>('case_overview');
   const [selectedEvidenceId, setSelectedEvidenceId] = useState<string | null>(null);
@@ -168,14 +171,29 @@ export default function InvestigationDashboard({
     }
   }, []);
 
+  const triggerRenewalLockout = useCallback((info: RenewalLockoutInfo) => {
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    setSearchOpen(false);
+    setCompareOpen(false);
+    setData(null);
+    setLoadError('');
+    setRequiresPurchase(false);
+    setRenewalLockout(info);
+  }, []);
+
   const fetchDashboard = useCallback(async () => {
     setLoading(true);
     setLoadError('');
     setRequiresPurchase(false);
+    setRenewalLockout(null);
     try {
       const res = await fetch(`/api/cases/${caseId}/dashboard`, { cache: 'no-store' });
       const body = await res.json();
       if (!res.ok) {
+        if (res.status === 403 && body.requiresRenewal && body.renewalInfo) {
+          triggerRenewalLockout(body.renewalInfo as RenewalLockoutInfo);
+          return;
+        }
         setLoadError(body.error || 'Unable to load case file.');
         if (body.requiresEntitlement) setRequiresPurchase(true);
         return;
@@ -191,7 +209,7 @@ export default function InvestigationDashboard({
     } finally {
       setLoading(false);
     }
-  }, [caseId, syncServerClock]);
+  }, [caseId, syncServerClock, triggerRenewalLockout]);
 
   useEffect(() => {
     void fetchDashboard();
@@ -259,13 +277,20 @@ export default function InvestigationDashboard({
         setSaveStatus('saved');
         return true;
       }
+      if (res.status === 403) {
+        const body = await res.json().catch(() => ({}));
+        if (body.requiresRenewal && body.renewalInfo) {
+          triggerRenewalLockout(body.renewalInfo as RenewalLockoutInfo);
+          return false;
+        }
+      }
       setSaveStatus('idle');
       return false;
     } catch {
       setSaveStatus('idle');
       return false;
     }
-  }, [caseId]);
+  }, [caseId, triggerRenewalLockout]);
 
   // Debounced auto-save to PostgreSQL
   const scheduleWorkspaceSave = useCallback(() => {
@@ -295,6 +320,8 @@ export default function InvestigationDashboard({
         syncServerClock(body.timer);
         setData((prev) => (prev ? { ...prev, timer: body.timer } : prev));
         showToast('Disclaimer accepted — server investigation timer is now running.', 'emerald');
+      } else if (res.status === 403 && body.requiresRenewal && body.renewalInfo) {
+        triggerRenewalLockout(body.renewalInfo as RenewalLockoutInfo);
       } else {
         const errMsg = body.error || 'Could not start investigation clock.';
         setStartClockError(errMsg);
@@ -307,7 +334,7 @@ export default function InvestigationDashboard({
     } finally {
       setStartingClock(false);
     }
-  }, [caseId, syncServerClock, showToast]);
+  }, [caseId, syncServerClock, showToast, triggerRenewalLockout]);
 
   const markEvidenceViewed = useCallback(
     (evidenceId: string) => {
@@ -579,6 +606,10 @@ export default function InvestigationDashboard({
       });
       const body = await res.json();
       if (!res.ok) {
+        if (res.status === 403 && body.requiresRenewal && body.renewalInfo) {
+          triggerRenewalLockout(body.renewalInfo as RenewalLockoutInfo);
+          return { ok: false, error: body.error || 'Case locked. Renewal required.' };
+        }
         return { ok: false, error: body.error || 'Decryption failed.' };
       }
       setData((prev) => {
@@ -600,7 +631,7 @@ export default function InvestigationDashboard({
       );
       return { ok: true };
     },
-    [caseId, showToast],
+    [caseId, showToast, triggerRenewalLockout],
   );
 
   const handleSubmissionComplete = useCallback(
@@ -647,6 +678,18 @@ export default function InvestigationDashboard({
           LOADING ENCRYPTED CASE DOSSIER...
         </div>
       </div>
+    );
+  }
+
+  if (renewalLockout) {
+    return (
+      <CaseRenewalPortal
+        info={renewalLockout}
+        onRenewed={async () => {
+          setRenewalLockout(null);
+          await fetchDashboard();
+        }}
+      />
     );
   }
 
@@ -1098,7 +1141,9 @@ export default function InvestigationDashboard({
               onUpdateDraft={updateAccusationDraft}
               onStartInvestigation={handleStartInvestigation}
               onSubmissionComplete={handleSubmissionComplete}
+              onExitForRenewal={triggerRenewalLockout}
               onNavigateTimeline={() => setActiveNav('timeline_reconstruction')}
+              lockoutExempt={Boolean(data.lockoutExempt)}
             />
           )}
         </main>
@@ -1283,13 +1328,20 @@ export default function InvestigationDashboard({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-amber-200 font-semibold">
                   <ShieldAlert className="w-4 h-4 text-amber-300" />
-                  INVESTIGATION TIMER DISCLAIMER
+                  PAID INVESTIGATION &amp; TIMER DISCLAIMER
                 </div>
-                {data.isPreview && (
-                  <span className="font-mono text-[10px] px-2.5 py-0.5 rounded-full border border-amber-300/50 bg-amber-500/20 text-amber-100">
-                    ADMIN PREVIEW SESSION
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {data.lockoutExempt && (
+                    <span className="font-mono text-[10px] px-2.5 py-0.5 rounded-full border border-emerald-400/55 bg-emerald-500/20 text-emerald-100">
+                      TEST / ADMIN — LOCKOUT EXEMPT
+                    </span>
+                  )}
+                  {data.isPreview && (
+                    <span className="font-mono text-[10px] px-2.5 py-0.5 rounded-full border border-amber-300/50 bg-amber-500/20 text-amber-100">
+                      ADMIN PREVIEW
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div>
@@ -1300,9 +1352,10 @@ export default function InvestigationDashboard({
                   Your Operational Clock Starts Upon Acceptance
                 </h2>
                 <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
-                  You are about to open classified dossier{' '}
+                  You are about to enter classified dossier{' '}
                   <strong className="text-cyan-200 font-mono">{data.case.caseNumber}</strong> —{' '}
-                  <strong className="text-white">{data.case.title}</strong>.
+                  <strong className="text-white">{data.case.title}</strong>. Review all paid-game
+                  rules carefully before starting your clock.
                 </p>
               </div>
 
@@ -1322,36 +1375,58 @@ export default function InvestigationDashboard({
                   </div>
                 </div>
                 <span className="font-mono text-[10px] uppercase px-2.5 py-1 rounded-full border border-amber-300/50 bg-amber-500/15 text-amber-100">
-                  LIVE SERVER CLOCK
+                  NON-STOP SERVER CLOCK
                 </span>
               </div>
 
-              {/* Explicit Terms */}
-              <ul className="space-y-2.5 text-xs text-slate-200 leading-relaxed">
+              {/* Explicit Paid-Game Terms */}
+              <ul className="space-y-2 text-xs text-slate-200 leading-relaxed">
                 <li className="flex items-start gap-2.5 rounded-xl border border-sky-400/20 bg-slate-900/60 p-3">
                   <Clock className="w-4 h-4 text-cyan-300 shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-white">Continuous Countdown:</strong> As soon as you
-                    accept below, your server-authoritative timer starts immediately and{' '}
-                    <strong className="text-amber-200">cannot be paused or reset</strong> by
-                    refreshing, closing the browser, or logging out.
+                    <strong className="text-white">Continuous Countdown (Even If Closed):</strong>{' '}
+                    Once you accept, the server timer starts immediately and{' '}
+                    <strong className="text-amber-200">
+                      continues running even if you close the website, refresh, or sign out
+                    </strong>
+                    .
                   </span>
                 </li>
-                <li className="flex items-start gap-2.5 rounded-xl border border-sky-400/20 bg-slate-900/60 p-3">
-                  <ShieldAlert className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
+                <li className="flex items-start gap-2.5 rounded-xl border border-rose-400/35 bg-rose-500/10 p-3">
+                  <Lock className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-white">Deadline Policy:</strong>{' '}
-                    {data.case.expiryPolicy === 'allow_late_penalty'
-                      ? `Late final accusations submitted after the clock reaches 00:00:00 carry a -${data.case.latePenaltyPercent}% score deduction.`
-                      : 'Case submissions lock once the countdown expires unless an administrator grants an audited extension.'}
+                    <strong className="text-white">Timeout Lockout &amp; Renewal Portal:</strong>{' '}
+                    Once the timer expires (00:00:00), this case closes permanently and{' '}
+                    <strong className="text-rose-200">
+                      cannot be reopened without paying the case renewal fee
+                    </strong>
+                    .
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5 rounded-xl border border-rose-400/35 bg-rose-500/10 p-3">
+                  <Gavel className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-white">One-Time Final Accusation Opportunity:</strong>{' '}
+                    You have <strong className="text-amber-200">one single attempt</strong> to file
+                    your Final Accusation. If your guess is wrong, you are{' '}
+                    <strong className="text-rose-200">
+                      immediately exited from the game window
+                    </strong>{' '}
+                    and must pay the renewal fee to play again.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5 rounded-xl border border-sky-400/20 bg-slate-900/60 p-3">
                   <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
                   <span>
                     <strong className="text-white">Automatic Progress Sync:</strong> Your detective
-                    board, timeline sequence, bookmarks, suspect notes, and decrypted vaults are
-                    automatically saved as you investigate.
+                    board, timeline, bookmarks, suspect notes, and decrypted vaults auto-save while
+                    your window is active.
+                    {data.lockoutExempt && (
+                      <span className="block text-emerald-200 font-mono text-[10px] mt-1">
+                        NOTE: Your test/admin account is excluded from timeout and wrong-guess
+                        renewal lockouts.
+                      </span>
+                    )}
                   </span>
                 </li>
               </ul>

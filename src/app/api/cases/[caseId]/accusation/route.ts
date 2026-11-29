@@ -10,7 +10,12 @@ import {
   getCurrentUser,
   recordAuditLog,
 } from '@/lib/auth';
-import { computeTimerSnapshot, getOrCreateInvestigationSession } from '@/lib/engine/timer';
+import { computeTimerSnapshot } from '@/lib/engine/timer';
+import {
+  checkActiveSessionLockout,
+  evaluateCaseLockout,
+  isLockoutExemptUser,
+} from '@/lib/engine/lockout';
 import { evaluateAccusationServerSide } from '@/lib/engine/scoring';
 
 const accusationSchema = z.object({
@@ -54,37 +59,51 @@ export async function POST(
 
   const db = await getDb();
   const caseRecord = access.caseRecord;
-  const { session } = await getOrCreateInvestigationSession(user.id, caseId);
+  const now = new Date();
+  const { session, timer, lockout } = await checkActiveSessionLockout(user, caseRecord, now);
 
   if (session.userId !== user.id) {
     return NextResponse.json({ error: 'Session ownership mismatch.' }, { status: 403 });
   }
 
-  const now = new Date();
-  const timer = computeTimerSnapshot(session, caseRecord, now);
+  // Enforce paid-game timeout / prior wrong-accusation lockout (test & admin accounts exempt)
+  if (lockout.locked && lockout.renewalInfo) {
+    return NextResponse.json(
+      {
+        error: lockout.message || 'Case access locked. Renewal required.',
+        requiresRenewal: true,
+        renewalReason: lockout.reason,
+        renewalInfo: lockout.renewalInfo,
+      },
+      { status: 403 },
+    );
+  }
 
   if (timer.status === 'not_started') {
     return NextResponse.json(
-      { error: 'You must explicitly start the investigation before submitting a final accusation.' },
+      { error: 'You must accept the timer disclaimer and start the investigation before submitting a final accusation.' },
       { status: 400 },
     );
   }
+
+  const isExempt = isLockoutExemptUser(user);
+  const effectiveMaxAttempts = isExempt ? caseRecord.maxAccusationAttempts : 1;
 
   const priorSubmissions = await db
     .select({ id: schema.accusationSubmissions.id })
     .from(schema.accusationSubmissions)
     .where(eq(schema.accusationSubmissions.sessionId, session.id));
 
-  if (priorSubmissions.length >= caseRecord.maxAccusationAttempts) {
+  if (priorSubmissions.length >= effectiveMaxAttempts) {
     return NextResponse.json(
-      { error: `Maximum accusation attempts (${caseRecord.maxAccusationAttempts}) reached for this case.` },
+      { error: `Maximum accusation attempts (${effectiveMaxAttempts}) reached for this case.` },
       { status: 409 },
     );
   }
 
-  if (timer.isExpired && caseRecord.expiryPolicy === 'hard_lock') {
+  if (timer.isExpired && (!isExempt || caseRecord.expiryPolicy === 'hard_lock')) {
     return NextResponse.json(
-      { error: 'Investigation deadline expired under hard-lock policy. Contact an administrator for a timer extension.' },
+      { error: 'Investigation deadline expired. Renew access to start a fresh attempt.' },
       { status: 403 },
     );
   }
@@ -162,8 +181,8 @@ export async function POST(
     })
     .returning();
 
-  // Lock session as submitted once max attempts reached
-  if (priorSubmissions.length + 1 >= caseRecord.maxAccusationAttempts) {
+  // Lock session as submitted once max attempts reached (or wrong accusation on paid account)
+  if (priorSubmissions.length + 1 >= effectiveMaxAttempts || (!evaluation.passed && !isExempt)) {
     await db
       .update(schema.investigationSessions)
       .set({
@@ -174,10 +193,12 @@ export async function POST(
       .where(eq(schema.investigationSessions.id, session.id));
   }
 
+  const exitedForRenewal = !evaluation.passed && !isExempt;
+
   await recordAuditLog({
     actorUserId: user.id,
     actorRole: user.role,
-    action: 'ACCUSATION_SUBMITTED',
+    action: exitedForRenewal ? 'ACCUSATION_WRONG_LOCKED_FOR_RENEWAL' : 'ACCUSATION_SUBMITTED',
     targetType: 'accusation_submission',
     targetId: submissionId,
     caseId,
@@ -187,6 +208,7 @@ export async function POST(
       passed: evaluation.passed,
       isLate: timer.isExpired,
       elapsedSeconds: timer.elapsedSeconds,
+      exitedForRenewal,
     },
     ipAddress: extractRequestIp(request),
   });
@@ -199,8 +221,36 @@ export async function POST(
 
   const updatedTimer = computeTimerSnapshot(updatedSessionRows[0] ?? session, caseRecord, now);
 
+  if (exitedForRenewal) {
+    const postLockout = evaluateCaseLockout({
+      user,
+      caseRecord,
+      timer: updatedTimer,
+      latestSubmission: inserted[0],
+    });
+    // Never spoil the confidential killer/solution to a player exiting to the Renewal Portal
+    const redactedSubmission = {
+      ...inserted[0],
+      scoreBreakdown: {
+        ...inserted[0].scoreBreakdown,
+        solutionNarrative: 'Confidential solution withheld — renew case access to investigate again.',
+        canonicalKillerName: 'CLASSIFIED',
+        canonicalMotive: 'CLASSIFIED',
+        canonicalMethod: 'CLASSIFIED',
+      },
+    };
+    return NextResponse.json({
+      submission: redactedSubmission,
+      timer: updatedTimer,
+      exitedForRenewal: true,
+      renewalReason: 'wrong_accusation',
+      renewalInfo: postLockout.renewalInfo,
+    });
+  }
+
   return NextResponse.json({
     submission: inserted[0],
     timer: updatedTimer,
+    exitedForRenewal: false,
   });
 }
