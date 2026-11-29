@@ -31,6 +31,8 @@ import {
   LayoutDashboard,
   Play,
   Lock,
+  Bookmark,
+  Sparkles,
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 import {
@@ -115,6 +117,41 @@ export default function InvestigationDashboard({
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('saved');
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestPayloadRef = useRef<DashboardPayload | null>(null);
+  const expirySyncedRef = useRef<boolean>(false);
+
+  // Live Cyber Dock Action Toast
+  const [toast, setToast] = useState<{
+    message: string;
+    tone: 'cyan' | 'emerald' | 'amber' | 'rose';
+    actionLabel?: string;
+    onAction?: () => void;
+  } | null>(null);
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = useCallback(
+    (
+      message: string,
+      tone: 'cyan' | 'emerald' | 'amber' | 'rose' = 'cyan',
+      action?: { label: string; onAction: () => void },
+    ) => {
+      setToast({
+        message,
+        tone,
+        actionLabel: action?.label,
+        onAction: action?.onAction,
+      });
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+      toastTimeoutRef.current = setTimeout(() => setToast(null), 3800);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     latestPayloadRef.current = data;
@@ -124,6 +161,9 @@ export default function InvestigationDashboard({
     const serverMs = new Date(timer.serverNow).getTime();
     serverClockOffsetRef.current = serverMs - Date.now();
     setRemainingSeconds(timer.remainingSeconds);
+    if (timer.status === 'active' && timer.remainingSeconds > 0) {
+      expirySyncedRef.current = false;
+    }
   }, []);
 
   const fetchDashboard = useCallback(async () => {
@@ -168,52 +208,79 @@ export default function InvestigationDashboard({
       const estimatedServerNow = Date.now() + serverClockOffsetRef.current;
       const secs = Math.max(0, Math.floor((deadlineMs - estimatedServerNow) / 1000));
       setRemainingSeconds(secs);
+      if (secs === 0 && !expirySyncedRef.current) {
+        expirySyncedRef.current = true;
+        void fetchDashboard();
+      }
     };
     tick();
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [data?.timer]);
+  }, [data?.timer, fetchDashboard]);
 
-  // Ctrl+K Global Search shortcut
+  // Ctrl+K Global Search & Escape Modal Close shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen((v) => !v);
+      } else if (e.key === 'Escape') {
+        setSearchOpen(false);
+        setCompareOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const persistWorkspacePayload = useCallback(async (): Promise<boolean> => {
+    const snap = latestPayloadRef.current;
+    if (!snap) return false;
+    setSaveStatus('saving');
+    try {
+      const res = await fetch(`/api/cases/${caseId}/workspace`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          boardState: snap.workspace.boardState,
+          timelineState: snap.workspace.timelineState,
+          notebookEntries: snap.workspace.notebookEntries,
+          suspectNotes: snap.workspace.suspectNotes,
+          evidenceAnnotations: snap.workspace.evidenceAnnotations,
+          accusationDraft: snap.workspace.accusationDraft,
+          viewedEvidenceIds: snap.session.viewedEvidenceIds,
+          bookmarkedEvidenceIds: snap.session.bookmarkedEvidenceIds,
+        }),
+      });
+      if (res.ok) {
+        setSaveStatus('saved');
+        return true;
+      }
+      setSaveStatus('idle');
+      return false;
+    } catch {
+      setSaveStatus('idle');
+      return false;
+    }
+  }, [caseId]);
+
   // Debounced auto-save to PostgreSQL
   const scheduleWorkspaceSave = useCallback(() => {
     setSaveStatus('saving');
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-    saveTimeoutRef.current = setTimeout(async () => {
-      const snap = latestPayloadRef.current;
-      if (!snap) return;
-      try {
-        const res = await fetch(`/api/cases/${caseId}/workspace`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            boardState: snap.workspace.boardState,
-            timelineState: snap.workspace.timelineState,
-            notebookEntries: snap.workspace.notebookEntries,
-            suspectNotes: snap.workspace.suspectNotes,
-            evidenceAnnotations: snap.workspace.evidenceAnnotations,
-            accusationDraft: snap.workspace.accusationDraft,
-            viewedEvidenceIds: snap.session.viewedEvidenceIds,
-            bookmarkedEvidenceIds: snap.session.bookmarkedEvidenceIds,
-          }),
-        });
-        if (res.ok) setSaveStatus('saved');
-      } catch {
-        setSaveStatus('idle');
-      }
+    saveTimeoutRef.current = setTimeout(() => {
+      void persistWorkspacePayload();
     }, 600);
-  }, [caseId]);
+  }, [persistWorkspacePayload]);
+
+  const handleManualSync = useCallback(async () => {
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    const ok = await persistWorkspacePayload();
+    showToast(
+      ok ? 'Workspace progress synced to database.' : 'Unable to sync right now — will retry.',
+      ok ? 'emerald' : 'rose',
+    );
+  }, [persistWorkspacePayload, showToast]);
 
   const handleStartInvestigation = useCallback(async () => {
     setStartingClock(true);
@@ -223,11 +290,14 @@ export default function InvestigationDashboard({
       if (res.ok && body.timer) {
         syncServerClock(body.timer);
         setData((prev) => (prev ? { ...prev, timer: body.timer } : prev));
+        showToast('Server investigation clock initialized — progress auto-saves live.', 'emerald');
+      } else {
+        showToast(body.error || 'Could not start investigation clock.', 'rose');
       }
     } finally {
       setStartingClock(false);
     }
-  }, [caseId, syncServerClock]);
+  }, [caseId, syncServerClock, showToast]);
 
   const markEvidenceViewed = useCallback(
     (evidenceId: string) => {
@@ -287,6 +357,9 @@ export default function InvestigationDashboard({
 
   const toggleBookmark = useCallback(
     (evidenceId: string) => {
+      const current = latestPayloadRef.current;
+      const ev = current?.evidence.find((e) => e.id === evidenceId);
+      const alreadySaved = current?.session.bookmarkedEvidenceIds.includes(evidenceId) ?? false;
       setData((prev) => {
         if (!prev) return prev;
         const exists = prev.session.bookmarkedEvidenceIds.includes(evidenceId);
@@ -301,8 +374,16 @@ export default function InvestigationDashboard({
         };
       });
       scheduleWorkspaceSave();
+      if (ev) {
+        showToast(
+          alreadySaved
+            ? `Removed ${ev.evidenceCode} from bookmarks.`
+            : `Bookmarked ${ev.evidenceCode} for quick reference.`,
+          alreadySaved ? 'cyan' : 'amber',
+        );
+      }
     },
-    [scheduleWorkspaceSave],
+    [scheduleWorkspaceSave, showToast],
   );
 
   const updateAnnotation = useCallback(
@@ -387,6 +468,16 @@ export default function InvestigationDashboard({
 
   const pinEvidenceToBoard = useCallback(
     (ev: ClientEvidence) => {
+      const alreadyOnBoard =
+        latestPayloadRef.current?.workspace.boardState.nodes.some((n) => n.refId === ev.id) ??
+        false;
+      if (alreadyOnBoard) {
+        showToast(`${ev.evidenceCode} is already pinned on your Detective Board.`, 'amber', {
+          label: 'VIEW BOARD →',
+          onAction: () => setActiveNav('detective_board'),
+        });
+        return;
+      }
       setData((prev) => {
         if (!prev) return prev;
         if (prev.workspace.boardState.nodes.some((n) => n.refId === ev.id)) return prev;
@@ -400,7 +491,7 @@ export default function InvestigationDashboard({
           subtitle: ev.viewerType.toUpperCase(),
           x: 42 + (count % 4) * 240,
           y: 42 + Math.floor(count / 4) * 150,
-          color: ev.isHiddenClue ? ('emerald' as const) : ('slate' as const),
+          color: ev.isHiddenClue ? ('emerald' as const) : ('cyan' as const),
         };
         return {
           ...prev,
@@ -414,12 +505,26 @@ export default function InvestigationDashboard({
         };
       });
       scheduleWorkspaceSave();
+      showToast(`Pinned ${ev.evidenceCode} to your Detective Board.`, 'cyan', {
+        label: 'VIEW BOARD →',
+        onAction: () => setActiveNav('detective_board'),
+      });
     },
-    [scheduleWorkspaceSave],
+    [scheduleWorkspaceSave, showToast],
   );
 
   const pinSuspectToBoard = useCallback(
     (sus: ClientSuspect) => {
+      const alreadyOnBoard =
+        latestPayloadRef.current?.workspace.boardState.nodes.some((n) => n.refId === sus.id) ??
+        false;
+      if (alreadyOnBoard) {
+        showToast(`${sus.suspectCode} ${sus.fullName} is already on your Detective Board.`, 'amber', {
+          label: 'VIEW BOARD →',
+          onAction: () => setActiveNav('detective_board'),
+        });
+        return;
+      }
       setData((prev) => {
         if (!prev) return prev;
         if (prev.workspace.boardState.nodes.some((n) => n.refId === sus.id)) return prev;
@@ -447,8 +552,12 @@ export default function InvestigationDashboard({
         };
       });
       scheduleWorkspaceSave();
+      showToast(`Pinned ${sus.suspectCode} ${sus.fullName} to Detective Board.`, 'cyan', {
+        label: 'VIEW BOARD →',
+        onAction: () => setActiveNav('detective_board'),
+      });
     },
-    [scheduleWorkspaceSave],
+    [scheduleWorkspaceSave, showToast],
   );
 
   const handleUnlockEvidence = useCallback(
@@ -475,9 +584,13 @@ export default function InvestigationDashboard({
           evidence: prev.evidence.map((e) => (e.id === evidenceId ? body.evidence : e)),
         };
       });
+      showToast(
+        `Vault ${body.evidence?.evidenceCode ?? ''} decrypted & unlocked!`,
+        'emerald',
+      );
       return { ok: true };
     },
-    [caseId],
+    [caseId, showToast],
   );
 
   const handleSubmissionComplete = useCallback(
@@ -619,8 +732,13 @@ export default function InvestigationDashboard({
             <span className="hidden xl:inline">COMPARE</span>
           </button>
 
-          {/* Auto-Save Status Pill */}
-          <div className="hidden md:flex items-center gap-1 font-mono text-[10px] text-sky-200/80 px-2">
+          {/* Auto-Save Status Pill (Click to Force Sync) */}
+          <button
+            type="button"
+            onClick={handleManualSync}
+            title="Click to sync investigation progress immediately"
+            className="hidden md:flex items-center gap-1.5 font-mono text-[10px] text-sky-200/85 hover:text-white rounded-lg border border-transparent hover:border-sky-400/35 hover:bg-slate-800/65 px-2.5 py-1 transition cursor-pointer"
+          >
             {saveStatus === 'saving' ? (
               <>
                 <Save className="w-3 h-3 text-amber-300 animate-pulse" />
@@ -632,7 +750,7 @@ export default function InvestigationDashboard({
                 <span>SAVED</span>
               </>
             )}
-          </div>
+          </button>
 
           {/* 5. PERSISTENT FOUR-HOUR SERVER-AUTHORITATIVE TIMER */}
           <div
@@ -710,6 +828,63 @@ export default function InvestigationDashboard({
             mobileNavOpen ? 'fixed inset-y-14 left-0 z-40 block w-64' : 'hidden'
           } lg:static lg:block lg:w-64 shrink-0 cyber-dock-rail border-r overflow-y-auto`}
         >
+          {/* Compact Investigator Telemetry & Quick-Jump Strip */}
+          {(() => {
+            const totalEv = data.evidence.length;
+            const reviewedEv = data.session.viewedEvidenceIds.length;
+            const reviewedPct = totalEv > 0 ? Math.round((reviewedEv / totalEv) * 100) : 0;
+            const lockedList = data.evidence.filter((e) => e.accessRules?.locked);
+            const firstBm = data.session.bookmarkedEvidenceIds[0];
+            return (
+              <div className="p-3 pb-0">
+                <div className="rounded-xl border border-sky-400/25 bg-slate-900/60 p-2.5 space-y-2">
+                  <div className="flex items-center justify-between font-mono text-[9px] text-sky-200/85">
+                    <span>ARCHIVE PROGRESS</span>
+                    <span className="text-cyan-200 font-bold">
+                      {reviewedEv}/{totalEv} ({reviewedPct}%)
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-slate-950/80 overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-cyan-400 via-sky-400 to-emerald-400 transition-all"
+                      style={{ width: `${reviewedPct}%` }}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 font-mono text-[9px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (firstBm) openEvidenceById(firstBm);
+                        else setActiveNav('original_case_files');
+                        setMobileNavOpen(false);
+                      }}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-amber-300/35 bg-amber-500/12 hover:bg-amber-500/25 px-2 py-1 text-amber-100 cursor-pointer transition"
+                    >
+                      <Bookmark className="w-2.5 h-2.5 text-amber-300" />
+                      {data.session.bookmarkedEvidenceIds.length} SAVED
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (lockedList[0]) openEvidenceById(lockedList[0].id);
+                        else setActiveNav('digital_forensics');
+                        setMobileNavOpen(false);
+                      }}
+                      className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-1 cursor-pointer transition ${
+                        lockedList.length > 0
+                          ? 'border-rose-400/45 bg-rose-500/15 hover:bg-rose-500/25 text-rose-100'
+                          : 'border-emerald-400/35 bg-emerald-500/12 text-emerald-100'
+                      }`}
+                    >
+                      <Lock className="w-2.5 h-2.5" />
+                      {lockedList.length > 0 ? `${lockedList.length} SEALED` : 'UNLOCKED'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           <nav className="p-3 space-y-4">
             {navGroups.map((groupName) => (
               <div key={groupName}>
@@ -814,6 +989,7 @@ export default function InvestigationDashboard({
                   }
                 }
               }}
+              onOpenEvidence={openEvidenceById}
             />
           )}
 
@@ -911,6 +1087,7 @@ export default function InvestigationDashboard({
               onUpdateDraft={updateAccusationDraft}
               onStartInvestigation={handleStartInvestigation}
               onSubmissionComplete={handleSubmissionComplete}
+              onNavigateTimeline={() => setActiveNav('timeline_reconstruction')}
             />
           )}
         </main>
@@ -1013,6 +1190,39 @@ export default function InvestigationDashboard({
                     </div>
                   )}
 
+                  {searchResults.notes.length > 0 && (
+                    <div>
+                      <div className="font-mono text-[10px] text-emerald-200 uppercase px-2 mb-1.5">
+                        INVESTIGATOR NOTES ({searchResults.notes.length})
+                      </div>
+                      <div className="space-y-1.5">
+                        {searchResults.notes.map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => {
+                              setActiveNav('investigator_notebook');
+                              setSearchOpen(false);
+                            }}
+                            className="w-full text-left rounded-xl border border-sky-400/20 bg-slate-900/60 hover:border-emerald-300 px-3.5 py-2 cursor-pointer transition"
+                          >
+                            <div className="font-mono text-[10px] text-emerald-300">
+                              NOTEBOOK ENTRY · {n.tags.map((t) => `#${t}`).join(' ') || 'FIELD LOG'}
+                            </div>
+                            <div className="text-xs font-semibold text-white">
+                              {n.title || 'Untitled Note'}
+                            </div>
+                            {n.content && (
+                              <div className="text-[11px] text-slate-300 truncate mt-0.5">
+                                {n.content}
+                              </div>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {searchResults.evidence.length === 0 &&
                     searchResults.suspects.length === 0 &&
                     searchResults.notes.length === 0 && (
@@ -1043,8 +1253,59 @@ export default function InvestigationDashboard({
         onToggleBookmark={toggleBookmark}
         onUpdateAnnotation={updateAnnotation}
         onPinToBoard={pinEvidenceToBoard}
+        onSelectSuspectById={openSuspectById}
         onUnlockEvidence={handleUnlockEvidence}
       />
+
+      {/* LIVE CYBER DOCK ACTION TOAST */}
+      {toast && (
+        <div className="fixed bottom-5 right-5 z-50 max-w-md animate-in fade-in slide-in-from-bottom-2">
+          <div
+            className={`cyber-dock-glass rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-3 border ${
+              toast.tone === 'emerald'
+                ? 'border-emerald-400/70'
+                : toast.tone === 'amber'
+                  ? 'border-amber-300/70'
+                  : toast.tone === 'rose'
+                    ? 'border-rose-400/70'
+                    : 'border-cyan-300/70'
+            }`}
+          >
+            <Sparkles
+              className={`w-4 h-4 shrink-0 ${
+                toast.tone === 'emerald'
+                  ? 'text-emerald-300'
+                  : toast.tone === 'amber'
+                    ? 'text-amber-300'
+                    : toast.tone === 'rose'
+                      ? 'text-rose-300'
+                      : 'text-cyan-300'
+              }`}
+            />
+            <span className="font-mono text-xs text-white leading-snug">{toast.message}</span>
+            {toast.actionLabel && toast.onAction && (
+              <button
+                type="button"
+                onClick={() => {
+                  toast.onAction?.();
+                  setToast(null);
+                }}
+                className="shrink-0 rounded-lg bg-gradient-to-r from-cyan-400 to-sky-400 px-2.5 py-1 font-mono text-[10px] font-bold text-slate-950 cursor-pointer"
+              >
+                {toast.actionLabel}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              className="text-slate-400 hover:text-white cursor-pointer shrink-0"
+              aria-label="Dismiss notification"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

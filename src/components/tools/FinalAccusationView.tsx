@@ -37,6 +37,7 @@ export default function FinalAccusationView({
   onUpdateDraft,
   onStartInvestigation,
   onSubmissionComplete,
+  onNavigateTimeline,
 }: {
   caseId: string;
   suspects: ClientSuspect[];
@@ -52,10 +53,12 @@ export default function FinalAccusationView({
   onUpdateDraft: (next: AccusationDraft) => void;
   onStartInvestigation: () => Promise<void>;
   onSubmissionComplete: (submission: ClientSubmission, updatedTimer: ServerTimerSnapshot) => void;
+  onNavigateTimeline?: () => void;
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [onlyBookmarkedEv, setOnlyBookmarkedEv] = useState(false);
 
   const primarySuspects = useMemo(
     () => suspects.filter((s) => s.roleType === 'suspect'),
@@ -375,6 +378,11 @@ export default function FinalAccusationView({
             placeholder="Detail the perpetrator's decisive motive..."
             className="cyber-input w-full rounded-xl p-3 text-xs"
           />
+          <div className="flex justify-end font-mono text-[10px]">
+            <span className={readyChecks.motive ? 'text-emerald-300' : 'text-amber-200'}>
+              {draft.motiveExplanation.trim().length} / 15 MIN CHARS
+            </span>
+          </div>
         </div>
 
         <div className="cyber-dock-glass rounded-2xl p-5 space-y-2.5">
@@ -395,18 +403,34 @@ export default function FinalAccusationView({
             placeholder="Detail exact execution method, entry/exit, and staging..."
             className="cyber-input w-full rounded-xl p-3 text-xs"
           />
+          <div className="flex justify-end font-mono text-[10px]">
+            <span className={readyChecks.method ? 'text-emerald-300' : 'text-amber-200'}>
+              {draft.methodExplanation.trim().length} / 15 MIN CHARS
+            </span>
+          </div>
         </div>
       </div>
 
       {/* 4. Reconstructed Timeline Confirmation */}
       <div className="cyber-dock-glass rounded-2xl p-5 space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-cyan-200 font-semibold">
             4. CONFIRMED TIMELINE SEQUENCE ({scoringWeights.timeline} PTS)
           </h2>
-          <span className="font-mono text-[10px] text-slate-300">
-            SYNCED FROM TIMELINE RECONSTRUCTION TOOL
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[10px] text-slate-300 hidden sm:inline">
+              SYNCED FROM TIMELINE TOOL
+            </span>
+            {onNavigateTimeline && (
+              <button
+                type="button"
+                onClick={onNavigateTimeline}
+                className="font-mono text-[10px] px-2.5 py-1 rounded-full border border-cyan-300/45 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-100 cursor-pointer"
+              >
+                EDIT SEQUENCE →
+              </button>
+            )}
+          </div>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {effectiveTimeline.map((ev, idx) => (
@@ -422,13 +446,28 @@ export default function FinalAccusationView({
 
       {/* 5. Supporting Evidence Selection */}
       <div className="cyber-dock-glass rounded-2xl p-5 space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-cyan-200 font-semibold">
             5. SELECT DECISIVE SUPPORTING EVIDENCE ({scoringWeights.evidence} PTS)
           </h2>
-          <span className="font-mono text-xs text-cyan-200 font-semibold">
-            {draft.supportingEvidenceIds.length} SELECTED
-          </span>
+          <div className="flex items-center gap-2">
+            {bookmarkedIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setOnlyBookmarkedEv((v) => !v)}
+                className={`font-mono text-[10px] px-2.5 py-1 rounded-full border cursor-pointer ${
+                  onlyBookmarkedEv
+                    ? 'border-amber-300/75 bg-amber-500/20 text-amber-100 font-semibold'
+                    : 'border-sky-400/25 bg-slate-800/75 text-slate-300 hover:text-white'
+                }`}
+              >
+                ★ BOOKMARKED ({bookmarkedIds.length})
+              </button>
+            )}
+            <span className="font-mono text-xs text-cyan-200 font-semibold">
+              {draft.supportingEvidenceIds.length} SELECTED
+            </span>
+          </div>
         </div>
         <p className="text-[11px] text-slate-300">
           Cite the core forensic exhibits that prove guilt beyond reasonable doubt. Precision
@@ -436,32 +475,35 @@ export default function FinalAccusationView({
         </p>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          {allEvidence.map((ev) => {
-            const selected = draft.supportingEvidenceIds.includes(ev.id);
-            const isBookmarked = bookmarkedIds.includes(ev.id);
-            return (
-              <button
-                key={ev.id}
-                type="button"
-                disabled={ev.accessRules?.locked}
-                onClick={() => toggleEvidence(ev.id)}
-                className={`text-left rounded-xl border p-3 text-xs transition cursor-pointer disabled:opacity-40 ${
-                  selected
-                    ? 'border-cyan-300/75 bg-cyan-500/20 shadow-[0_0_16px_-6px_rgba(34,211,238,0.55)]'
-                    : 'border-sky-400/20 bg-slate-900/55 hover:border-cyan-300/45'
-                }`}
-              >
-                <div className="flex items-center justify-between font-mono text-[10px]">
-                  <span className="font-bold text-cyan-300">{ev.evidenceCode}</span>
-                  <span className="flex items-center gap-1">
-                    {isBookmarked && <span className="text-amber-300">★</span>}
-                    {selected && <FileCheck2 className="w-3.5 h-3.5 text-emerald-300" />}
-                  </span>
-                </div>
-                <div className="text-white font-medium truncate mt-0.5">{ev.title}</div>
-              </button>
-            );
-          })}
+          {allEvidence
+            .filter((ev) => !onlyBookmarkedEv || bookmarkedIds.includes(ev.id))
+            .map((ev) => {
+              const selected = draft.supportingEvidenceIds.includes(ev.id);
+              const isBookmarked = bookmarkedIds.includes(ev.id);
+              return (
+                <button
+                  key={ev.id}
+                  type="button"
+                  disabled={ev.accessRules?.locked}
+                  onClick={() => toggleEvidence(ev.id)}
+                  className={`text-left rounded-xl border p-3 text-xs transition cursor-pointer disabled:opacity-40 ${
+                    selected
+                      ? 'border-cyan-300/75 bg-cyan-500/20 shadow-[0_0_16px_-6px_rgba(34,211,238,0.55)]'
+                      : 'border-sky-400/20 bg-slate-900/55 hover:border-cyan-300/45'
+                  }`}
+                >
+                  <div className="flex items-center justify-between font-mono text-[10px]">
+                    <span className="font-bold text-cyan-300">{ev.evidenceCode}</span>
+                    <span className="flex items-center gap-1">
+                      {ev.accessRules?.locked && <Lock className="w-3 h-3 text-rose-300" />}
+                      {isBookmarked && <span className="text-amber-300">★</span>}
+                      {selected && <FileCheck2 className="w-3.5 h-3.5 text-emerald-300" />}
+                    </span>
+                  </div>
+                  <div className="text-white font-medium truncate mt-0.5">{ev.title}</div>
+                </button>
+              );
+            })}
         </div>
       </div>
 

@@ -2,12 +2,14 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { and, eq } from 'drizzle-orm';
 import { getDb, schema } from '@/lib/db';
+import { ensureSeeded } from '@/lib/db/seed';
 import { extractRequestIp, getCurrentUser, recordAuditLog } from '@/lib/auth';
 
 export async function POST(
   request: Request,
   context: { params: Promise<{ caseId: string }> },
 ) {
+  await ensureSeeded();
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb, schema } from '@/lib/db';
+import { ensureSeeded } from '@/lib/db/seed';
 import {
   checkCaseEntitlement,
   extractRequestIp,
@@ -19,6 +20,7 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ caseId: string; evidenceId: string }> },
 ) {
+  await ensureSeeded();
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });

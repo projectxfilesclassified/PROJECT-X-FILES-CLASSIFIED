@@ -150,11 +150,24 @@ export default function EvidenceArchiveView({
       </div>
 
       {sectionItems.length === 0 ? (
-        <div className="cyber-dock-glass rounded-2xl p-10 text-center">
-          <Filter className="w-6 h-6 text-cyan-300/80 mx-auto mb-2" />
+        <div className="cyber-dock-glass rounded-2xl p-10 text-center space-y-3">
+          <Filter className="w-6 h-6 text-cyan-300/80 mx-auto" />
           <div className="font-mono text-xs text-slate-300">
             No evidence exhibits match the active filter in {sectionTitle}.
           </div>
+          {(query || onlyBookmarked || viewerTypeFilter !== 'all') && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                setOnlyBookmarked(false);
+                setViewerTypeFilter('all');
+              }}
+              className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-xl border border-cyan-300/50 bg-cyan-500/15 hover:bg-cyan-500/25 px-3.5 py-1.5 font-mono text-[11px] text-cyan-100 cursor-pointer"
+            >
+              RESET FILTERS
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid xl:grid-cols-12 gap-4 items-start">

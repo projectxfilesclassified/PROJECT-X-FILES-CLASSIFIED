@@ -12,23 +12,30 @@ import {
   FileSearch,
   Users,
   X,
+  Search,
+  Palette,
 } from 'lucide-react';
 import type { ClientEvidence, ClientSuspect } from '@/lib/client-types';
 import type { BoardEdge, BoardNode, BoardState } from '@/lib/types';
 
 const EDGE_COLORS: Record<BoardEdge['color'], { stroke: string; label: string }> = {
-  red: { stroke: '#dc2626', label: 'Contradiction' },
-  amber: { stroke: '#e3a74c', label: 'Motive / Link' },
+  red: { stroke: '#fb7185', label: 'Contradiction' },
+  amber: { stroke: '#fbbf24', label: 'Motive / Link' },
   cyan: { stroke: '#38bdf8', label: 'Timeline' },
   slate: { stroke: '#94a3b8', label: 'Association' },
 };
 
+const NODE_COLOR_ORDER: BoardNode['color'][] = ['cyan', 'amber', 'red', 'emerald', 'slate'];
+
 const NODE_BORDERS: Record<BoardNode['color'], string> = {
-  red: 'border-rose-400/75 bg-rose-950/60 backdrop-blur-md',
-  amber: 'border-amber-300/70 bg-amber-950/55 backdrop-blur-md',
-  cyan: 'border-cyan-300/70 bg-cyan-950/60 backdrop-blur-md',
-  emerald: 'border-emerald-300/70 bg-emerald-950/60 backdrop-blur-md',
-  slate: 'border-sky-300/45 bg-slate-900/80 backdrop-blur-md',
+  red: 'border-rose-400/75 bg-rose-950/65 backdrop-blur-md shadow-[0_0_20px_-6px_rgba(251,113,133,0.45)]',
+  amber:
+    'border-amber-300/75 bg-amber-950/60 backdrop-blur-md shadow-[0_0_20px_-6px_rgba(251,191,36,0.4)]',
+  cyan: 'border-cyan-300/75 bg-cyan-950/65 backdrop-blur-md shadow-[0_0_20px_-6px_rgba(34,211,238,0.45)]',
+  emerald:
+    'border-emerald-300/75 bg-emerald-950/65 backdrop-blur-md shadow-[0_0_20px_-6px_rgba(52,211,153,0.4)]',
+  slate:
+    'border-sky-300/50 bg-slate-900/80 backdrop-blur-md shadow-[0_0_18px_-6px_rgba(56,189,248,0.3)]',
 };
 
 export default function DetectiveBoardView({
@@ -57,11 +64,12 @@ export default function DetectiveBoardView({
   const [edgeColor, setEdgeColor] = useState<BoardEdge['color']>('red');
   const [edgeLabel, setEdgeLabel] = useState('LINKS TO');
   const [dockTab, setDockTab] = useState<'evidence' | 'suspects'>('evidence');
+  const [dockQuery, setDockQuery] = useState('');
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const zoom = boardState.zoom || 1;
 
   function addNode(node: Omit<BoardNode, 'id' | 'x' | 'y'>) {
-    // Prevent duplicate ref nodes
     if (node.refId && boardState.nodes.some((n) => n.refId === node.refId)) {
       return;
     }
@@ -72,7 +80,7 @@ export default function DetectiveBoardView({
       ...node,
       id: `bn-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       x: 48 + col * 240,
-      y: 44 + row * 150,
+      y: 44 + row * 155,
     };
     onChangeBoard({ ...boardState, nodes: [...boardState.nodes, created] });
   }
@@ -83,6 +91,18 @@ export default function DetectiveBoardView({
       title: 'INVESTIGATOR HYPOTHESIS',
       content: 'Click to type deduction, alibi overlap, or open question...',
       color: 'amber',
+    });
+  }
+
+  function cycleNodeColor(nodeId: string) {
+    onChangeBoard({
+      ...boardState,
+      nodes: boardState.nodes.map((n) => {
+        if (n.id !== nodeId) return n;
+        const idx = NODE_COLOR_ORDER.indexOf(n.color);
+        const nextColor = NODE_COLOR_ORDER[(idx + 1) % NODE_COLOR_ORDER.length];
+        return { ...n, color: nextColor };
+      }),
     });
   }
 
@@ -161,8 +181,14 @@ export default function DetectiveBoardView({
     try {
       const parsed = JSON.parse(payload) as { kind: 'evidence' | 'suspect'; id: string };
       const rect = canvasRef.current.getBoundingClientRect();
-      const x = Math.max(16, Math.round((e.clientX - rect.left + canvasRef.current.scrollLeft) / zoom - 95));
-      const y = Math.max(16, Math.round((e.clientY - rect.top + canvasRef.current.scrollTop) / zoom - 45));
+      const x = Math.max(
+        16,
+        Math.round((e.clientX - rect.left + canvasRef.current.scrollLeft) / zoom - 95),
+      );
+      const y = Math.max(
+        16,
+        Math.round((e.clientY - rect.top + canvasRef.current.scrollTop) / zoom - 45),
+      );
 
       if (parsed.kind === 'evidence') {
         const ev = allEvidence.find((item) => item.id === parsed.id);
@@ -176,7 +202,7 @@ export default function DetectiveBoardView({
           subtitle: ev.viewerType.toUpperCase(),
           x,
           y,
-          color: ev.isHiddenClue ? 'emerald' : 'slate',
+          color: ev.isHiddenClue ? 'emerald' : 'cyan',
         };
         onChangeBoard({
           ...boardState,
@@ -214,21 +240,51 @@ export default function DetectiveBoardView({
     const arranged = boardState.nodes.map((n, idx) => ({
       ...n,
       x: 42 + (idx % 4) * 245,
-      y: 42 + Math.floor(idx / 4) * 160,
+      y: 42 + Math.floor(idx / 4) * 165,
     }));
     onChangeBoard({ ...boardState, nodes: arranged });
   }
+
+  function clearBoard() {
+    if (!confirmClear) {
+      setConfirmClear(true);
+      return;
+    }
+    onChangeBoard({ ...boardState, nodes: [], edges: [] });
+    setConnectFromId(null);
+    setConfirmClear(false);
+  }
+
+  const dockQ = dockQuery.trim().toLowerCase();
+  const visibleDockEvidence = allEvidence.filter(
+    (ev) =>
+      !dockQ ||
+      ev.evidenceCode.toLowerCase().includes(dockQ) ||
+      ev.title.toLowerCase().includes(dockQ),
+  );
+  const visibleDockSuspects = suspects.filter(
+    (sus) =>
+      !dockQ ||
+      sus.suspectCode.toLowerCase().includes(dockQ) ||
+      sus.fullName.toLowerCase().includes(dockQ) ||
+      sus.occupation.toLowerCase().includes(dockQ),
+  );
 
   return (
     <div className="space-y-3">
       {/* Board Toolbar */}
       <div className="cyber-dock-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200">
-            INTERACTIVE EVIDENCE CONNECTION BOARD
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200">
+              INTERACTIVE EVIDENCE CONNECTION BOARD
+            </span>
+            <span className="px-2 py-0.5 rounded-full border border-sky-400/25 bg-slate-900/70 font-mono text-[10px] text-sky-200">
+              {boardState.nodes.length} NODES · {boardState.edges.length} STRINGS
+            </span>
           </div>
-          <div className="text-xs text-slate-300">
-            Drag exhibits or suspects onto the board, arrange freely, and connect leads with forensic strings.
+          <div className="text-xs text-slate-300 mt-0.5">
+            Drag exhibits or suspects onto the canvas, color-code cards, and wire forensic strings.
           </div>
         </div>
 
@@ -248,7 +304,7 @@ export default function DetectiveBoardView({
                 key={c}
                 type="button"
                 onClick={() => setEdgeColor(c)}
-                className={`w-4 h-4 rounded-full border-2 cursor-pointer ${
+                className={`w-4 h-4 rounded-full border-2 cursor-pointer transition ${
                   edgeColor === c ? 'border-white scale-110' : 'border-transparent opacity-60'
                 }`}
                 style={{ backgroundColor: EDGE_COLORS[c].stroke }}
@@ -274,8 +330,11 @@ export default function DetectiveBoardView({
           </button>
           <button
             type="button"
-            onClick={() => onChangeBoard({ ...boardState, zoom: Math.max(0.6, +(zoom - 0.1).toFixed(2)) })}
+            onClick={() =>
+              onChangeBoard({ ...boardState, zoom: Math.max(0.6, +(zoom - 0.1).toFixed(2)) })
+            }
             className="rounded-xl border border-sky-400/30 bg-slate-800/75 hover:border-cyan-300 p-1.5 text-sky-100 cursor-pointer"
+            title="Zoom Out"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
@@ -284,23 +343,42 @@ export default function DetectiveBoardView({
           </span>
           <button
             type="button"
-            onClick={() => onChangeBoard({ ...boardState, zoom: Math.min(1.4, +(zoom + 0.1).toFixed(2)) })}
+            onClick={() =>
+              onChangeBoard({ ...boardState, zoom: Math.min(1.4, +(zoom + 0.1).toFixed(2)) })
+            }
             className="rounded-xl border border-sky-400/30 bg-slate-800/75 hover:border-cyan-300 p-1.5 text-sky-100 cursor-pointer"
+            title="Zoom In"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
+
+          {boardState.nodes.length > 0 && (
+            <button
+              type="button"
+              onClick={clearBoard}
+              onBlur={() => setConfirmClear(false)}
+              className={`rounded-xl border px-2.5 py-1.5 font-mono text-[10px] cursor-pointer transition ${
+                confirmClear
+                  ? 'border-rose-400 bg-rose-500/30 text-white font-bold'
+                  : 'border-sky-400/25 bg-slate-800/75 text-slate-300 hover:border-rose-400/60 hover:text-rose-200'
+              }`}
+            >
+              {confirmClear ? 'CONFIRM CLEAR?' : 'CLEAR'}
+            </button>
+          )}
         </div>
       </div>
 
       {connectFromId && (
-        <div className="rounded-xl border border-rose-400/70 bg-rose-500/20 px-4 py-2 font-mono text-xs text-rose-100 flex items-center justify-between">
+        <div className="rounded-xl border border-rose-400/70 bg-rose-500/20 px-4 py-2.5 font-mono text-xs text-rose-100 flex items-center justify-between gap-2">
           <span>
-            LINK MODE ACTIVE — Click any destination card on the board to attach a “{edgeLabel}” string.
+            LINK MODE ACTIVE — Click any destination card on the board to attach a “{edgeLabel}”
+            string.
           </span>
           <button
             type="button"
             onClick={() => setConnectFromId(null)}
-            className="underline text-white cursor-pointer"
+            className="underline text-white cursor-pointer shrink-0"
           >
             CANCEL
           </button>
@@ -335,9 +413,22 @@ export default function DetectiveBoardView({
             </button>
           </div>
 
+          <div className="p-2.5 border-b border-sky-400/15">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-sky-300/70 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={dockQuery}
+                onChange={(e) => setDockQuery(e.target.value)}
+                placeholder={`Filter ${dockTab}...`}
+                className="cyber-input w-full rounded-xl pl-8 pr-2.5 py-1.5 font-mono text-[11px]"
+              />
+            </div>
+          </div>
+
           <div className="p-2.5 space-y-1.5 overflow-y-auto flex-1">
             {dockTab === 'evidence'
-              ? allEvidence.map((ev) => {
+              ? visibleDockEvidence.map((ev) => {
                   const onBoard = boardState.nodes.some((n) => n.refId === ev.id);
                   return (
                     <div
@@ -349,13 +440,13 @@ export default function DetectiveBoardView({
                           JSON.stringify({ kind: 'evidence', id: ev.id }),
                         )
                       }
-                      className="rounded border border-[#222937] bg-[#131822] hover:border-[#c88a2e]/70 p-2 text-xs flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing"
+                      className="rounded-xl border border-sky-400/20 bg-slate-900/65 hover:border-cyan-300/60 p-2.5 text-xs flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing transition"
                     >
                       <div className="min-w-0">
-                        <div className="font-mono text-[10px] text-[#e3a74c] font-semibold">
+                        <div className="font-mono text-[10px] text-cyan-200 font-semibold">
                           {ev.evidenceCode}
                         </div>
-                        <div className="text-[11px] text-[#dce2ec] truncate">{ev.title}</div>
+                        <div className="text-[11px] text-slate-100 truncate">{ev.title}</div>
                       </div>
                       <button
                         type="button"
@@ -367,17 +458,17 @@ export default function DetectiveBoardView({
                             code: ev.evidenceCode,
                             title: ev.title,
                             subtitle: ev.viewerType.toUpperCase(),
-                            color: ev.isHiddenClue ? 'emerald' : 'slate',
+                            color: ev.isHiddenClue ? 'emerald' : 'cyan',
                           })
                         }
-                        className="shrink-0 rounded border border-[#2e384b] px-1.5 py-1 font-mono text-[10px] text-[#cbd5e1] disabled:opacity-40 hover:border-[#c88a2e] cursor-pointer"
+                        className="shrink-0 rounded-lg border border-sky-400/30 bg-slate-800/80 px-2 py-1 font-mono text-[10px] text-sky-100 disabled:opacity-45 hover:border-cyan-300 cursor-pointer"
                       >
                         {onBoard ? 'PINNED' : <Plus className="w-3 h-3" />}
                       </button>
                     </div>
                   );
                 })
-              : suspects.map((sus) => {
+              : visibleDockSuspects.map((sus) => {
                   const onBoard = boardState.nodes.some((n) => n.refId === sus.id);
                   return (
                     <div
@@ -389,13 +480,13 @@ export default function DetectiveBoardView({
                           JSON.stringify({ kind: 'suspect', id: sus.id }),
                         )
                       }
-                      className="rounded border border-[#222937] bg-[#131822] hover:border-[#9e1b24] p-2 text-xs flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing"
+                      className="rounded-xl border border-sky-400/20 bg-slate-900/65 hover:border-rose-400/60 p-2.5 text-xs flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing transition"
                     >
                       <div className="min-w-0">
-                        <div className="font-mono text-[10px] text-[#f87171] font-semibold">
+                        <div className="font-mono text-[10px] text-rose-300 font-semibold">
                           {sus.suspectCode}
                         </div>
-                        <div className="text-[11px] text-[#dce2ec] truncate">{sus.fullName}</div>
+                        <div className="text-[11px] text-slate-100 truncate">{sus.fullName}</div>
                       </div>
                       <button
                         type="button"
@@ -410,7 +501,7 @@ export default function DetectiveBoardView({
                             color: 'red',
                           })
                         }
-                        className="shrink-0 rounded border border-[#2e384b] px-1.5 py-1 font-mono text-[10px] text-[#cbd5e1] disabled:opacity-40 hover:border-[#c88a2e] cursor-pointer"
+                        className="shrink-0 rounded-lg border border-sky-400/30 bg-slate-800/80 px-2 py-1 font-mono text-[10px] text-sky-100 disabled:opacity-45 hover:border-rose-300 cursor-pointer"
                       >
                         {onBoard ? 'PINNED' : <Plus className="w-3 h-3" />}
                       </button>
@@ -445,13 +536,13 @@ export default function DetectiveBoardView({
                 const a = boardState.nodes.find((n) => n.id === edge.fromNodeId);
                 const b = boardState.nodes.find((n) => n.id === edge.toNodeId);
                 if (!a || !b) return null;
-                const ax = a.x + 106;
-                const ay = a.y + 44;
-                const bx = b.x + 106;
-                const by = b.y + 44;
+                const ax = a.x + 110;
+                const ay = a.y + 46;
+                const bx = b.x + 110;
+                const by = b.y + 46;
                 const mx = (ax + bx) / 2;
                 const my = (ay + by) / 2;
-                const stroke = EDGE_COLORS[edge.color]?.stroke ?? '#dc2626';
+                const stroke = EDGE_COLORS[edge.color]?.stroke ?? '#fb7185';
                 return (
                   <g key={edge.id}>
                     <line
@@ -460,19 +551,19 @@ export default function DetectiveBoardView({
                       x2={bx}
                       y2={by}
                       stroke={stroke}
-                      strokeWidth="2.2"
+                      strokeWidth="2.4"
                       strokeDasharray={edge.color === 'cyan' ? '6 4' : undefined}
-                      opacity={0.85}
+                      opacity={0.9}
                     />
-                    <circle cx={ax} cy={ay} r="4" fill={stroke} />
-                    <circle cx={bx} cy={by} r="4" fill={stroke} />
+                    <circle cx={ax} cy={ay} r="4.5" fill={stroke} />
+                    <circle cx={bx} cy={by} r="4.5" fill={stroke} />
                     <rect
-                      x={mx - 48}
+                      x={mx - 50}
                       y={my - 10}
-                      width="96"
-                      height="18"
-                      rx="3"
-                      fill="#0b0e14"
+                      width="100"
+                      height="19"
+                      rx="6"
+                      fill="#09152b"
                       stroke={stroke}
                       strokeWidth="1"
                     />
@@ -480,11 +571,11 @@ export default function DetectiveBoardView({
                       x={mx}
                       y={my + 3}
                       textAnchor="middle"
-                      fill="#e8ecf2"
+                      fill="#f0f9ff"
                       fontSize="9"
                       fontFamily="monospace"
                     >
-                      {edge.label.slice(0, 14)}
+                      {edge.label.slice(0, 15)}
                     </text>
                   </g>
                 );
@@ -496,15 +587,15 @@ export default function DetectiveBoardView({
               const a = boardState.nodes.find((n) => n.id === edge.fromNodeId);
               const b = boardState.nodes.find((n) => n.id === edge.toNodeId);
               if (!a || !b) return null;
-              const mx = (a.x + b.x) / 2 + 106;
-              const my = (a.y + b.y) / 2 + 44;
+              const mx = (a.x + b.x) / 2 + 110;
+              const my = (a.y + b.y) / 2 + 46;
               return (
                 <button
                   key={`del-${edge.id}`}
                   type="button"
                   onClick={() => removeEdge(edge.id)}
-                  style={{ left: mx + 44, top: my - 10 }}
-                  className="absolute w-4 h-4 rounded-full bg-[#1a1f2b] border border-[#3a455d] hover:bg-[#dc2626] text-[#cbd5e1] hover:text-white flex items-center justify-center cursor-pointer z-10"
+                  style={{ left: mx + 46, top: my - 10 }}
+                  className="absolute w-4 h-4 rounded-full bg-slate-900 border border-sky-400/50 hover:bg-rose-500 text-sky-100 hover:text-white flex items-center justify-center cursor-pointer z-10 transition"
                   title="Remove connection"
                 >
                   <X className="w-2.5 h-2.5" />
@@ -513,11 +604,11 @@ export default function DetectiveBoardView({
             })}
 
             {boardState.nodes.length === 0 && (
-              <div className="absolute top-28 left-1/2 -translate-x-1/2 max-w-md text-center rounded-lg border border-dashed border-[#2f394e] bg-[#0e1219]/90 p-6">
-                <div className="font-mono text-xs text-[#e3a74c] uppercase tracking-wider">
+              <div className="absolute top-28 left-1/2 -translate-x-1/2 max-w-md text-center rounded-2xl border border-dashed border-sky-400/45 bg-slate-900/80 backdrop-blur-md p-6 shadow-xl">
+                <div className="font-mono text-xs text-cyan-200 uppercase tracking-wider font-semibold">
                   DETECTIVE BOARD READY
                 </div>
-                <p className="text-xs text-[#8d99ad] mt-2 leading-relaxed">
+                <p className="text-xs text-slate-300 mt-2 leading-relaxed">
                   Drag exhibits or suspect cards from the left dock onto this tactical grid, or
                   click <strong className="text-white">+</strong> to pin items and draw forensic
                   connections.
@@ -532,25 +623,37 @@ export default function DetectiveBoardView({
                 <div
                   key={node.id}
                   onPointerDown={(e) => handlePointerDownNode(e, node)}
-                  style={{ left: node.x, top: node.y, width: 212 }}
-                  className={`absolute rounded-md border p-3 shadow-xl transition-shadow cursor-move ${
+                  style={{ left: node.x, top: node.y, width: 220 }}
+                  className={`absolute rounded-xl border p-3 transition-shadow cursor-move touch-none ${
                     NODE_BORDERS[node.color]
-                  } ${isConnectingSource ? 'ring-2 ring-[#dc2626]' : ''}`}
+                  } ${
+                    isConnectingSource
+                      ? 'ring-2 ring-rose-400 shadow-[0_0_24px_rgba(251,113,133,0.55)]'
+                      : ''
+                  }`}
                 >
                   <div className="flex items-center justify-between gap-1.5 mb-1.5">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#e3a74c]">
+                    <span className="font-mono text-[10px] font-bold uppercase text-cyan-200">
                       {node.code || node.type}
                     </span>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
+                        onClick={() => cycleNodeColor(node.id)}
+                        className="p-1 rounded-lg border border-sky-400/25 bg-slate-950/65 text-slate-300 hover:text-cyan-200 cursor-pointer"
+                        title="Cycle Card Color"
+                      >
+                        <Palette className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() =>
                           setConnectFromId(connectFromId === node.id ? null : node.id)
                         }
-                        className={`p-1 rounded border cursor-pointer ${
+                        className={`p-1 rounded-lg border cursor-pointer ${
                           isConnectingSource
-                            ? 'border-[#dc2626] bg-[#dc2626] text-white'
-                            : 'border-[#2f394d] bg-[#0c0f15] text-[#9aa5b8] hover:text-[#e3a74c]'
+                            ? 'border-rose-400 bg-rose-500 text-white'
+                            : 'border-sky-400/25 bg-slate-950/65 text-slate-300 hover:text-cyan-200'
                         }`}
                         title="Connect String"
                       >
@@ -559,7 +662,7 @@ export default function DetectiveBoardView({
                       <button
                         type="button"
                         onClick={() => removeNode(node.id)}
-                        className="p-1 rounded border border-[#2f394d] bg-[#0c0f15] text-[#9aa5b8] hover:text-[#f87171] cursor-pointer"
+                        className="p-1 rounded-lg border border-sky-400/25 bg-slate-950/65 text-slate-300 hover:text-rose-300 cursor-pointer"
                         title="Remove from Board"
                       >
                         <Trash2 className="w-3 h-3" />
@@ -579,15 +682,15 @@ export default function DetectiveBoardView({
                           ),
                         })
                       }
-                      className="w-full bg-[#090b10]/80 border border-[#2c3547] rounded p-1.5 text-[11px] text-[#fef3c7] focus:border-[#c88a2e] focus:outline-none resize-none"
+                      className="cyber-input w-full rounded-lg p-2 text-[11px] text-amber-50 resize-none"
                     />
                   ) : (
                     <>
-                      <div className="text-xs font-semibold text-[#e8ecf2] leading-snug line-clamp-2">
+                      <div className="text-xs font-semibold text-white leading-snug line-clamp-2">
                         {node.title}
                       </div>
                       {node.subtitle && (
-                        <div className="font-mono text-[10px] text-[#8894a8] truncate mt-1">
+                        <div className="font-mono text-[10px] text-sky-200/75 truncate mt-1">
                           {node.subtitle}
                         </div>
                       )}
@@ -599,7 +702,7 @@ export default function DetectiveBoardView({
                               ? onOpenEvidence(node.refId!)
                               : onOpenSuspect(node.refId!)
                           }
-                          className="mt-2 font-mono text-[10px] text-[#c88a2e] hover:underline cursor-pointer"
+                          className="mt-2 font-mono text-[10px] text-cyan-300 hover:text-white cursor-pointer"
                         >
                           INSPECT FILE →
                         </button>

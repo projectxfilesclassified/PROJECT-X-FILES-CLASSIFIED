@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { ensureSeeded } from '@/lib/db/seed';
 import { checkCaseEntitlement, extractRequestIp, getCurrentUser } from '@/lib/auth';
 import { startInvestigationSession } from '@/lib/engine/timer';
 
@@ -10,6 +11,7 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ caseId: string }> },
 ) {
+  await ensureSeeded();
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });

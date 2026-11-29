@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { and, eq } from 'drizzle-orm';
 import { getDb, schema } from '@/lib/db';
+import { ensureSeeded } from '@/lib/db/seed';
 import { getCurrentUser } from '@/lib/auth';
 import { getPrivateObject, verifySignedAssetToken } from '@/lib/storage';
 
@@ -12,6 +13,7 @@ import { getPrivateObject, verifySignedAssetToken } from '@/lib/storage';
  * - Never allows public caching (`Cache-Control: private, no-store`).
  */
 export async function GET(request: Request) {
+  await ensureSeeded();
   const url = new URL(request.url);
   const token = url.searchParams.get('token');
   if (!token) {

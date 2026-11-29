@@ -28,6 +28,12 @@ import {
   AlertTriangle,
   ExternalLink,
   ArrowUpDown,
+  Eye,
+  EyeOff,
+  Copy,
+  Check,
+  SkipBack,
+  SkipForward,
 } from 'lucide-react';
 import type {
   ClientEvidence,
@@ -85,13 +91,15 @@ export default function UniversalEvidenceViewer({
   const [unlockError, setUnlockError] = useState('');
   const [unlocking, setUnlocking] = useState(false);
 
-  // PDF view toggle (native signed PDF vs high-contrast forensic reader)
+  // PDF view toggle & copy feedback
   const [pdfMode, setPdfMode] = useState<'embed' | 'reader'>('reader');
+  const [copiedPage, setCopiedPage] = useState<number | null>(null);
 
   // Image forensic controls
   const [imgZoom, setImgZoom] = useState(1);
   const [imgFilter, setImgFilter] = useState<'normal' | 'contrast' | 'invert' | 'mono'>('normal');
   const [activeHotspotId, setActiveHotspotId] = useState<string | null>(null);
+  const [showHotspots, setShowHotspots] = useState(true);
 
   // Audio player state
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -99,9 +107,14 @@ export default function UniversalEvidenceViewer({
   const [audioTime, setAudioTime] = useState(0);
   const [audioDuration, setAudioDuration] = useState(0);
   const [audioSpeed, setAudioSpeed] = useState(1);
+  const [audioError, setAudioError] = useState('');
+  const [audioSpeakerFilter, setAudioSpeakerFilter] = useState<string>('all');
 
-  // Transcript / Spreadsheet search & sort
+  // Shared viewer search, filters & sort
   const [localSearch, setLocalSearch] = useState('');
+  const [keyOnlyFilter, setKeyOnlyFilter] = useState(false);
+  const [anomaliesOnly, setAnomaliesOnly] = useState(false);
+  const [deletedOnly, setDeletedOnly] = useState(false);
   const [sortCol, setSortCol] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
@@ -119,12 +132,19 @@ export default function UniversalEvidenceViewer({
     setImgZoom(1);
     setImgFilter('normal');
     setActiveHotspotId(null);
+    setShowHotspots(true);
     setLocalSearch('');
+    setKeyOnlyFilter(false);
+    setAnomaliesOnly(false);
+    setDeletedOnly(false);
     setSortCol(null);
     setPasscodeInput('');
     setUnlockError('');
     setAudioPlaying(false);
     setAudioTime(0);
+    setAudioError('');
+    setAudioSpeakerFilter('all');
+    setCopiedPage(null);
     setPdfMode(evidence.structuredContent?.documentPages?.length ? 'reader' : 'embed');
   }, [evidence.id, evidence.structuredContent?.documentPages?.length]);
 
@@ -152,6 +172,19 @@ export default function UniversalEvidenceViewer({
     [suspects, evidence.relatedSuspectIds],
   );
 
+  const audioSpeakers = useMemo(() => {
+    const lines = evidence.structuredContent?.transcriptLines ?? [];
+    return Array.from(new Set(lines.map((l) => l.speaker).filter(Boolean)));
+  }, [evidence.structuredContent?.transcriptLines]);
+
+  const activeHotspot = useMemo(() => {
+    const hsList = evidence.structuredContent?.hotspots ?? [];
+    if (!activeHotspotId) return null;
+    const idx = hsList.findIndex((h) => h.id === activeHotspotId);
+    if (idx === -1) return null;
+    return { hs: hsList[idx], idx };
+  }, [evidence.structuredContent?.hotspots, activeHotspotId]);
+
   async function handleUnlockSubmit(e: React.FormEvent) {
     e.preventDefault();
     setUnlockError('');
@@ -176,6 +209,15 @@ export default function UniversalEvidenceViewer({
     });
   }
 
+  function handleCopyExcerpt(pageNumber: number, heading: string | undefined, body: string) {
+    const formatted = `[${evidence.evidenceCode}] ${heading || `Page ${pageNumber}`}\n${body}`;
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(formatted);
+      setCopiedPage(pageNumber);
+      setTimeout(() => setCopiedPage((curr) => (curr === pageNumber ? null : curr)), 1800);
+    }
+  }
+
   const imgFilterCss =
     imgFilter === 'contrast'
       ? 'contrast(1.45) brightness(1.08)'
@@ -187,42 +229,46 @@ export default function UniversalEvidenceViewer({
 
   // Render Lock Gate for server-locked Hidden Clues
   if (evidence.accessRules?.locked) {
+    const unlockType = evidence.accessRules.unlockType ?? 'passcode';
     return (
       <div className="cyber-dock-glass rounded-2xl border-amber-300/45 overflow-hidden">
         <div className="border-b border-sky-400/20 bg-slate-900/65 px-5 py-4 flex items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 font-mono text-[11px]">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
               <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-300/50 text-amber-200 font-semibold">
                 {evidence.evidenceCode}
               </span>
               <span className="text-rose-300 flex items-center gap-1">
                 <Lock className="w-3.5 h-3.5" /> ENCRYPTED / RESTRICTED ACCESS
               </span>
+              <span className="px-2 py-0.5 rounded-full border border-sky-400/30 bg-slate-800/75 text-sky-200 text-[10px] uppercase">
+                PROTOCOL: {unlockType.replace(/_/g, ' ')}
+              </span>
             </div>
-            <h2 className="text-lg font-semibold text-white mt-1">{evidence.title}</h2>
+            <h2 className="text-lg font-semibold text-white mt-1.5">{evidence.title}</h2>
           </div>
         </div>
 
         <div className="p-8 max-w-xl mx-auto text-center">
-          <div className="w-14 h-14 mx-auto rounded-full bg-amber-500/15 border border-amber-300/55 flex items-center justify-center mb-4">
-            <Lock className="w-6 h-6 text-amber-300" />
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-300/55 flex items-center justify-center mb-4 shadow-[0_0_24px_rgba(251,191,36,0.2)]">
+            <Lock className="w-7 h-7 text-amber-300" />
           </div>
           <div className="font-mono text-xs tracking-[0.2em] text-amber-200 uppercase">
             {evidence.accessRules.lockReason || 'RESTRICTED FORENSIC VAULT'}
           </div>
-          <p className="text-sm text-slate-300 mt-3 leading-relaxed">
+          <p className="text-sm text-slate-200 mt-3 leading-relaxed">
             {evidence.accessRules.hint ||
               'Cross-reference other case exhibits to discover the authorization credential.'}
           </p>
 
           <form onSubmit={handleUnlockSubmit} className="mt-6 space-y-3">
-            {evidence.accessRules.unlockType === 'passcode' && (
+            {unlockType === 'passcode' && (
               <input
                 type="text"
                 value={passcodeInput}
                 onChange={(e) => setPasscodeInput(e.target.value)}
                 placeholder="ENTER DECRYPTION CODE..."
-                className="cyber-input w-full max-w-xs mx-auto block text-center rounded-xl px-4 py-2.5 font-mono text-sm tracking-[0.25em] uppercase"
+                className="cyber-input w-full max-w-xs mx-auto block text-center rounded-xl px-4 py-2.5 font-mono text-sm tracking-[0.22em] uppercase"
               />
             )}
 
@@ -235,7 +281,7 @@ export default function UniversalEvidenceViewer({
             <button
               type="submit"
               disabled={unlocking}
-              className="cyber-dock-pill inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-300 to-orange-400 hover:brightness-110 text-slate-950 font-mono text-xs font-bold uppercase tracking-wider px-5 py-2.5 transition cursor-pointer"
+              className="cyber-dock-pill inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-300 to-orange-400 hover:brightness-110 text-slate-950 font-mono text-xs font-bold uppercase tracking-wider px-5 py-2.5 transition cursor-pointer disabled:opacity-60"
             >
               <Unlock className="w-4 h-4" />
               {unlocking ? 'VERIFYING ON SERVER...' : 'DECRYPT & UNLOCK EXHIBIT'}
@@ -330,16 +376,16 @@ export default function UniversalEvidenceViewer({
         {/* 1. PDF VIEWER */}
         {evidence.viewerType === 'pdf' && (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 font-mono text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-400/20 bg-slate-900/55 px-3 py-2">
+              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
                 {evidence.structuredContent?.documentPages?.length ? (
                   <button
                     type="button"
                     onClick={() => setPdfMode('reader')}
-                    className={`px-3 py-1 rounded border cursor-pointer ${
+                    className={`cyber-dock-pill px-3 py-1 rounded-lg border cursor-pointer ${
                       pdfMode === 'reader'
-                        ? 'border-[#c88a2e] bg-[#c88a2e]/20 text-[#e3a74c]'
-                        : 'border-[#273042] bg-[#141821] text-[#9aa5b8]'
+                        ? 'cyber-dock-pill-active font-semibold'
+                        : 'border-sky-400/25 bg-slate-800/75 text-slate-300 hover:text-white'
                     }`}
                   >
                     FORENSIC TEXT READER
@@ -349,10 +395,10 @@ export default function UniversalEvidenceViewer({
                   <button
                     type="button"
                     onClick={() => setPdfMode('embed')}
-                    className={`px-3 py-1 rounded border cursor-pointer ${
+                    className={`cyber-dock-pill px-3 py-1 rounded-lg border cursor-pointer ${
                       pdfMode === 'embed'
-                        ? 'border-[#c88a2e] bg-[#c88a2e]/20 text-[#e3a74c]'
-                        : 'border-[#273042] bg-[#141821] text-[#9aa5b8]'
+                        ? 'cyber-dock-pill-active font-semibold'
+                        : 'border-sky-400/25 bg-slate-800/75 text-slate-300 hover:text-white'
                     }`}
                   >
                     ORIGINAL PDF ({Math.max(1, Math.round(primaryAsset.byteSize / 1024))} KB)
@@ -365,7 +411,7 @@ export default function UniversalEvidenceViewer({
                   href={primaryAsset.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-mono text-[11px] text-[#c88a2e] hover:text-[#e3a74c]"
+                  className="inline-flex items-center gap-1 font-mono text-[11px] text-cyan-300 hover:text-white transition"
                 >
                   OPEN SIGNED PDF <ExternalLink className="w-3 h-3" />
                 </a>
@@ -373,38 +419,92 @@ export default function UniversalEvidenceViewer({
             </div>
 
             {pdfMode === 'embed' && primaryAsset ? (
-              <div className="rounded border border-[#2a3345] bg-[#0a0c10] overflow-hidden">
+              <div className="rounded-xl border border-sky-400/30 bg-slate-950 overflow-hidden shadow-lg">
                 <iframe
                   src={primaryAsset.url}
                   title={evidence.title}
-                  className="w-full h-[500px] bg-white"
+                  className="w-full h-[520px] bg-white"
                 />
               </div>
             ) : (
               <div className="space-y-3">
-                {(evidence.structuredContent?.documentPages ?? []).map((page) => (
-                  <div
-                    key={page.pageNumber}
-                    className="rounded border border-[#293245] bg-[#121620] p-5 relative"
-                  >
-                    <div className="flex items-center justify-between border-b border-[#222937] pb-2 mb-3">
-                      <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#e3a74c]">
-                        {page.heading || `Document Page ${page.pageNumber}`}
-                      </span>
-                      <span className="font-mono text-[10px] text-[#667389]">
-                        PAGE {page.pageNumber} // {evidence.evidenceCode}
-                      </span>
-                    </div>
-                    <p className="text-sm text-[#dce2ec] leading-relaxed whitespace-pre-line font-sans">
-                      {page.body}
-                    </p>
-                  </div>
-                ))}
-                {!evidence.structuredContent?.documentPages?.length && (
-                  <div className="rounded border border-[#242c3b] bg-[#121620] p-5 text-sm text-[#9aa5b8]">
-                    {evidence.description || 'Open the signed PDF above to inspect this exhibit.'}
+                {(evidence.structuredContent?.documentPages?.length ?? 0) > 1 && (
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-sky-300/70 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={localSearch}
+                      onChange={(e) => setLocalSearch(e.target.value)}
+                      placeholder="Filter document pages by keyword, time, or substance..."
+                      className="cyber-input w-full rounded-xl pl-9 pr-3 py-2 text-xs font-mono"
+                    />
                   </div>
                 )}
+
+                {(() => {
+                  const pages = (evidence.structuredContent?.documentPages ?? []).filter((page) => {
+                    if (!localSearch.trim()) return true;
+                    const q = localSearch.toLowerCase();
+                    return (
+                      (page.heading ?? '').toLowerCase().includes(q) ||
+                      page.body.toLowerCase().includes(q)
+                    );
+                  });
+
+                  if (!evidence.structuredContent?.documentPages?.length) {
+                    return (
+                      <div className="rounded-xl border border-sky-400/20 bg-slate-900/60 p-5 text-sm text-slate-300">
+                        {evidence.description || 'Open the signed PDF above to inspect this exhibit.'}
+                      </div>
+                    );
+                  }
+
+                  if (pages.length === 0) {
+                    return (
+                      <div className="rounded-xl border border-sky-400/20 bg-slate-900/60 p-5 text-center font-mono text-xs text-slate-400">
+                        No pages matched &quot;{localSearch}&quot;.
+                      </div>
+                    );
+                  }
+
+                  return pages.map((page) => (
+                    <div
+                      key={page.pageNumber}
+                      className="rounded-xl border border-sky-400/25 bg-slate-900/60 p-5 relative"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-400/15 pb-2.5 mb-3">
+                        <span className="font-mono text-xs font-semibold uppercase tracking-wider text-cyan-200">
+                          {page.heading || `Document Page ${page.pageNumber}`}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[10px] text-slate-400">
+                            PAGE {page.pageNumber} // {evidence.evidenceCode}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCopyExcerpt(page.pageNumber, page.heading, page.body)
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-sky-400/25 bg-slate-800/75 hover:border-cyan-300 px-2 py-0.5 font-mono text-[10px] text-sky-200 cursor-pointer transition"
+                          >
+                            {copiedPage === page.pageNumber ? (
+                              <>
+                                <Check className="w-3 h-3 text-emerald-300" /> COPIED
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3" /> COPY
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                      <p className="text-sm text-slate-100 leading-relaxed whitespace-pre-line font-sans">
+                        {page.body}
+                      </p>
+                    </div>
+                  ));
+                })()}
               </div>
             )}
           </div>
@@ -413,23 +513,23 @@ export default function UniversalEvidenceViewer({
         {/* 2. IMAGE & INTERACTIVE CRIME SCENE VIEWER */}
         {evidence.viewerType === 'image' && (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#232b3a] bg-[#12161f] px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-400/25 bg-slate-900/65 px-3 py-2">
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setImgZoom((z) => Math.max(0.6, +(z - 0.25).toFixed(2)))}
-                  className="rounded border border-[#2a3345] bg-[#171d29] p-1.5 text-[#cbd5e1] hover:border-[#c88a2e] cursor-pointer"
+                  className="cyber-dock-pill rounded-lg border border-sky-400/25 bg-slate-800/75 p-1.5 text-sky-100 hover:border-cyan-300 cursor-pointer"
                   title="Zoom Out"
                 >
                   <ZoomOut className="w-3.5 h-3.5" />
                 </button>
-                <span className="font-mono text-[11px] text-[#e3a74c] w-12 text-center">
+                <span className="font-mono text-[11px] text-cyan-200 font-semibold w-12 text-center">
                   {Math.round(imgZoom * 100)}%
                 </span>
                 <button
                   type="button"
                   onClick={() => setImgZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))}
-                  className="rounded border border-[#2a3345] bg-[#171d29] p-1.5 text-[#cbd5e1] hover:border-[#c88a2e] cursor-pointer"
+                  className="cyber-dock-pill rounded-lg border border-sky-400/25 bg-slate-800/75 p-1.5 text-sky-100 hover:border-cyan-300 cursor-pointer"
                   title="Zoom In"
                 >
                   <ZoomIn className="w-3.5 h-3.5" />
@@ -440,14 +540,28 @@ export default function UniversalEvidenceViewer({
                     setImgZoom(1);
                     setImgFilter('normal');
                   }}
-                  className="rounded border border-[#2a3345] bg-[#171d29] p-1.5 text-[#cbd5e1] hover:border-[#c88a2e] cursor-pointer"
+                  className="cyber-dock-pill rounded-lg border border-sky-400/25 bg-slate-800/75 p-1.5 text-sky-100 hover:border-cyan-300 cursor-pointer"
                   title="Reset View"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
+                {(evidence.structuredContent?.hotspots?.length ?? 0) > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowHotspots((v) => !v)}
+                    className={`cyber-dock-pill ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-mono text-[10px] cursor-pointer ${
+                      showHotspots
+                        ? 'cyber-dock-pill-active font-semibold'
+                        : 'border-sky-400/25 bg-slate-800/75 text-slate-300'
+                    }`}
+                  >
+                    {showHotspots ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                    PINS {showHotspots ? 'ON' : 'OFF'}
+                  </button>
+                )}
               </div>
 
-              <div className="flex items-center gap-1 font-mono text-[10px]">
+              <div className="flex flex-wrap items-center gap-1 font-mono text-[10px]">
                 {(
                   [
                     ['normal', 'RAW'],
@@ -460,10 +574,10 @@ export default function UniversalEvidenceViewer({
                     key={key}
                     type="button"
                     onClick={() => setImgFilter(key)}
-                    className={`px-2 py-1 rounded border cursor-pointer ${
+                    className={`cyber-dock-pill px-2.5 py-1 rounded-lg border cursor-pointer ${
                       imgFilter === key
-                        ? 'border-[#c88a2e] bg-[#c88a2e]/20 text-[#e3a74c]'
-                        : 'border-[#273042] bg-[#151a24] text-[#8d99ad]'
+                        ? 'cyber-dock-pill-active font-semibold'
+                        : 'border-sky-400/25 bg-slate-800/75 text-slate-300 hover:text-white'
                     }`}
                   >
                     {label}
@@ -472,7 +586,7 @@ export default function UniversalEvidenceViewer({
               </div>
             </div>
 
-            <div className="rounded border border-[#262f40] bg-[#07090d] overflow-auto max-h-[520px] p-3">
+            <div className="rounded-xl border border-sky-400/30 bg-slate-950/90 overflow-auto max-h-[520px] p-3">
               {primaryAsset ? (
                 <div
                   className="relative inline-block origin-top-left transition-transform"
@@ -483,37 +597,67 @@ export default function UniversalEvidenceViewer({
                     src={primaryAsset.url}
                     alt={evidence.title}
                     style={{ filter: imgFilterCss }}
-                    className="w-full h-auto rounded block select-none"
+                    className="w-full h-auto rounded-lg block select-none"
                   />
 
                   {/* Interactive Crime Scene / Photo Hotspots */}
-                  {(evidence.structuredContent?.hotspots ?? []).map((hs, idx) => (
-                    <button
-                      key={hs.id}
-                      type="button"
-                      onClick={() =>
-                        setActiveHotspotId(activeHotspotId === hs.id ? null : hs.id)
-                      }
-                      style={{ left: `${hs.xPercent}%`, top: `${hs.yPercent}%` }}
-                      className={`absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full font-mono text-[11px] font-bold flex items-center justify-center border-2 transition cursor-pointer shadow-lg ${
-                        activeHotspotId === hs.id
-                          ? 'bg-[#dc2626] border-white text-white scale-125'
-                          : 'bg-[#c88a2e] border-[#090b10] text-[#090b10] hover:scale-110'
-                      }`}
-                      title={hs.label}
-                    >
-                      {idx + 1}
-                    </button>
-                  ))}
+                  {showHotspots &&
+                    (evidence.structuredContent?.hotspots ?? []).map((hs, idx) => (
+                      <button
+                        key={hs.id}
+                        type="button"
+                        onClick={() =>
+                          setActiveHotspotId(activeHotspotId === hs.id ? null : hs.id)
+                        }
+                        style={{ left: `${hs.xPercent}%`, top: `${hs.yPercent}%` }}
+                        className={`absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full font-mono text-[11px] font-bold flex items-center justify-center border-2 transition cursor-pointer shadow-lg ${
+                          activeHotspotId === hs.id
+                            ? 'bg-rose-500 border-white text-white scale-125 ring-4 ring-rose-400/40'
+                            : 'bg-cyan-400 border-slate-950 text-slate-950 hover:scale-110 shadow-[0_0_12px_rgba(34,211,238,0.7)]'
+                        }`}
+                        title={hs.label}
+                      >
+                        {idx + 1}
+                      </button>
+                    ))}
                 </div>
               ) : (
-                <div className="py-12 text-center font-mono text-xs text-[#667389]">
+                <div className="py-12 text-center font-mono text-xs text-slate-400">
                   No image asset attached to this exhibit.
                 </div>
               )}
             </div>
 
-            {/* Active Hotspot Inspector */}
+            {/* Active Hotspot Live Callout Banner */}
+            {activeHotspot && (
+              <div className="rounded-xl border border-cyan-300/60 bg-cyan-500/15 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-mono text-[11px] font-bold text-cyan-100">
+                    PIN #{activeHotspot.idx + 1} · {activeHotspot.hs.label}
+                  </div>
+                  <p className="text-xs text-slate-100 mt-1 leading-relaxed">
+                    {activeHotspot.hs.detail}
+                  </p>
+                </div>
+                {activeHotspot.hs.linkedEvidenceCode &&
+                  (() => {
+                    const linked = allEvidence.find(
+                      (e) => e.evidenceCode === activeHotspot.hs.linkedEvidenceCode,
+                    );
+                    return linked ? (
+                      <button
+                        type="button"
+                        onClick={() => onSelectEvidenceById(linked.id)}
+                        className="cyber-dock-pill shrink-0 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-3 py-1.5 font-mono text-[11px] font-bold text-slate-950 cursor-pointer"
+                      >
+                        OPEN {linked.evidenceCode} →
+                      </button>
+                    ) : null;
+                  })()}
+              </div>
+            )}
+
+            {/* Interactive Hotspot Index */}
             {evidence.structuredContent?.hotspots?.length ? (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {evidence.structuredContent.hotspots.map((hs, idx) => {
@@ -525,14 +669,14 @@ export default function UniversalEvidenceViewer({
                     <div
                       key={hs.id}
                       onClick={() => setActiveHotspotId(hs.id)}
-                      className={`rounded border p-2.5 text-xs transition cursor-pointer ${
+                      className={`rounded-xl border p-3 text-xs transition cursor-pointer ${
                         active
-                          ? 'border-[#dc2626] bg-[#9e1b24]/15'
-                          : 'border-[#232b3a] bg-[#131722] hover:border-[#c88a2e]/60'
+                          ? 'border-cyan-300/80 bg-cyan-500/18 shadow-[0_0_16px_rgba(34,211,238,0.18)]'
+                          : 'border-sky-400/20 bg-slate-900/60 hover:border-cyan-300/50'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
-                        <span className="font-semibold text-[#e3a74c]">
+                        <span className="font-semibold text-cyan-200">
                           [{idx + 1}] {hs.label}
                         </span>
                         {linked && (
@@ -542,13 +686,13 @@ export default function UniversalEvidenceViewer({
                               e.stopPropagation();
                               onSelectEvidenceById(linked.id);
                             }}
-                            className="text-[10px] px-1.5 py-0.5 rounded bg-[#9e1b24]/30 border border-[#9e1b24] text-[#fca5a5] hover:bg-[#9e1b24] hover:text-white cursor-pointer"
+                            className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-100 hover:bg-rose-500 hover:text-white cursor-pointer transition"
                           >
                             OPEN {linked.evidenceCode}
                           </button>
                         )}
                       </div>
-                      <p className="text-[11px] text-[#9aa5b8] mt-1 leading-snug">{hs.detail}</p>
+                      <p className="text-[11px] text-slate-300 mt-1 leading-snug">{hs.detail}</p>
                     </div>
                   );
                 })}
@@ -560,34 +704,51 @@ export default function UniversalEvidenceViewer({
         {/* 3. AUDIO ARCHIVE PLAYER + SYNCHRONIZED TRANSCRIPT */}
         {evidence.viewerType === 'audio' && (
           <div className="space-y-4">
-            <div className="rounded border border-[#262f40] bg-[#10141c] p-4 space-y-3">
+            <div className="rounded-xl border border-sky-400/25 bg-slate-900/65 p-4 space-y-3">
               {primaryAsset && (
                 <audio
                   ref={audioRef}
                   src={primaryAsset.url}
                   onTimeUpdate={(e) => setAudioTime(e.currentTarget.currentTime)}
-                  onLoadedMetadata={(e) => setAudioDuration(e.currentTarget.duration)}
+                  onLoadedMetadata={(e) => {
+                    setAudioDuration(e.currentTarget.duration);
+                    setAudioError('');
+                  }}
                   onEnded={() => setAudioPlaying(false)}
+                  onError={() => {
+                    setAudioPlaying(false);
+                    setAudioError('Audio stream could not be decoded in this browser. Read the synchronized transcript below.');
+                  }}
                   className="hidden"
                 />
               )}
 
-              {/* Stylized Forensic Waveform Bars */}
-              <div className="h-16 rounded bg-[#07090d] border border-[#1d2432] px-3 flex items-center gap-1 overflow-hidden">
+              {audioError && (
+                <div className="rounded-xl border border-amber-300/50 bg-amber-500/15 px-3 py-2 font-mono text-[11px] text-amber-100">
+                  {audioError}
+                </div>
+              )}
+
+              {/* Stylized Cyber Neon Forensic Waveform Bars */}
+              <div className="h-16 rounded-xl bg-slate-950/90 border border-sky-400/20 px-3 flex items-center gap-1 overflow-hidden">
                 {Array.from({ length: 56 }, (_, idx) => {
-                  const pct = audioDuration > 0 ? audioTime / audioDuration : 0;
+                  const effectiveDur =
+                    audioDuration || evidence.structuredContent?.mediaDurationSeconds || 0;
+                  const pct = effectiveDur > 0 ? audioTime / effectiveDur : 0;
                   const played = idx / 56 <= pct;
                   const barHeight = 20 + Math.abs(Math.sin(idx * 0.72 + 1.3) * 65);
                   return (
                     <div
                       key={idx}
                       onClick={() => {
-                        if (audioRef.current && audioDuration > 0) {
-                          audioRef.current.currentTime = (idx / 56) * audioDuration;
+                        if (audioRef.current && effectiveDur > 0) {
+                          audioRef.current.currentTime = (idx / 56) * effectiveDur;
                         }
                       }}
                       className={`flex-1 rounded-sm transition-all cursor-pointer ${
-                        played ? 'bg-[#dc2626]' : 'bg-[#2a3447] hover:bg-[#c88a2e]/70'
+                        played
+                          ? 'bg-gradient-to-t from-cyan-400 to-sky-300 shadow-[0_0_8px_rgba(34,211,238,0.6)]'
+                          : 'bg-slate-700/80 hover:bg-cyan-400/60'
                       }`}
                       style={{ height: `${barHeight}%` }}
                     />
@@ -596,7 +757,7 @@ export default function UniversalEvidenceViewer({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -605,17 +766,45 @@ export default function UniversalEvidenceViewer({
                         audioRef.current.pause();
                         setAudioPlaying(false);
                       } else {
-                        void audioRef.current.play();
+                        void audioRef.current.play().catch(() => {
+                          setAudioError('Playback blocked or audio file unavailable.');
+                        });
                         setAudioPlaying(true);
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 rounded bg-[#9e1b24] hover:bg-[#b5222c] px-3.5 py-1.5 font-mono text-xs font-semibold text-white cursor-pointer"
+                    className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 hover:brightness-110 px-3.5 py-1.5 font-mono text-xs font-bold text-slate-950 cursor-pointer"
                   >
                     {audioPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                     {audioPlaying ? 'PAUSE' : 'PLAY AUDIO'}
                   </button>
-                  <span className="font-mono text-xs text-[#e3a74c]">
-                    {audioTime.toFixed(1)}s / {(audioDuration || evidence.structuredContent?.mediaDurationSeconds || 0).toFixed(1)}s
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (audioRef.current) {
+                        audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 5);
+                      }
+                    }}
+                    className="cyber-dock-pill rounded-xl border border-sky-400/25 bg-slate-800/75 px-2.5 py-1.5 font-mono text-[11px] text-sky-100 hover:border-cyan-300 cursor-pointer"
+                    title="Rewind 5 seconds"
+                  >
+                    <SkipBack className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (audioRef.current) {
+                        const maxDur = audioDuration || evidence.structuredContent?.mediaDurationSeconds || 60;
+                        audioRef.current.currentTime = Math.min(maxDur, audioRef.current.currentTime + 5);
+                      }
+                    }}
+                    className="cyber-dock-pill rounded-xl border border-sky-400/25 bg-slate-800/75 px-2.5 py-1.5 font-mono text-[11px] text-sky-100 hover:border-cyan-300 cursor-pointer"
+                    title="Forward 5 seconds"
+                  >
+                    <SkipForward className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="font-mono text-xs text-cyan-200 font-semibold ml-1">
+                    {audioTime.toFixed(1)}s /{' '}
+                    {(audioDuration || evidence.structuredContent?.mediaDurationSeconds || 0).toFixed(1)}s
                   </span>
                 </div>
 
@@ -628,10 +817,10 @@ export default function UniversalEvidenceViewer({
                         setAudioSpeed(r);
                         if (audioRef.current) audioRef.current.playbackRate = r;
                       }}
-                      className={`px-2 py-1 rounded border cursor-pointer ${
+                      className={`cyber-dock-pill px-2.5 py-1 rounded-lg border cursor-pointer ${
                         audioSpeed === r
-                          ? 'border-[#c88a2e] bg-[#c88a2e]/20 text-[#e3a74c]'
-                          : 'border-[#262f40] bg-[#151a24] text-[#9aa5b8]'
+                          ? 'cyber-dock-pill-active font-bold'
+                          : 'border-sky-400/25 bg-slate-800/75 text-slate-300 hover:text-white'
                       }`}
                     >
                       {r}x
@@ -643,73 +832,133 @@ export default function UniversalEvidenceViewer({
 
             {/* Synchronized Audio Transcript */}
             {evidence.structuredContent?.transcriptLines?.length ? (
-              <div className="rounded border border-[#232b3a] bg-[#11151e] p-4 space-y-2">
-                <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#7f8ca1] mb-2">
-                  SYNCHRONIZED AUDIO TRANSCRIPT (CLICK LINE TO SEEK)
-                </div>
-                {evidence.structuredContent.transcriptLines.map((line) => {
-                  const isActive =
-                    typeof line.seconds === 'number' &&
-                    audioTime >= line.seconds &&
-                    audioTime < line.seconds + 5;
-                  return (
-                    <div
-                      key={line.id}
-                      onClick={() => {
-                        if (audioRef.current && typeof line.seconds === 'number') {
-                          audioRef.current.currentTime = line.seconds;
-                          void audioRef.current.play();
-                          setAudioPlaying(true);
-                        }
-                      }}
-                      className={`rounded border px-3 py-2 text-xs transition cursor-pointer ${
-                        isActive
-                          ? 'border-[#c88a2e] bg-[#c88a2e]/15'
-                          : line.highlight
-                            ? 'border-[#9e1b24]/60 bg-[#9e1b24]/10'
-                            : 'border-[#1f2634] bg-[#0c1017] hover:border-[#323d52]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 font-mono text-[10px]">
-                        <span className="text-[#c88a2e]">[{line.timestamp}]</span>
-                        <span className="font-bold text-[#e8ecf2]">{line.speaker}</span>
-                        {line.role && <span className="text-[#667389]">({line.role})</span>}
-                      </div>
-                      <p className="text-[#dce2ec] mt-1 leading-relaxed">{line.text}</p>
+              <div className="rounded-xl border border-sky-400/25 bg-slate-900/60 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-200">
+                    SYNCHRONIZED AUDIO TRANSCRIPT (CLICK LINE TO SEEK)
+                  </div>
+                  {audioSpeakers.length > 1 && (
+                    <div className="flex flex-wrap items-center gap-1 font-mono text-[10px]">
+                      <button
+                        type="button"
+                        onClick={() => setAudioSpeakerFilter('all')}
+                        className={`px-2 py-0.5 rounded-full border cursor-pointer ${
+                          audioSpeakerFilter === 'all'
+                            ? 'cyber-dock-pill-active'
+                            : 'border-sky-400/25 bg-slate-800/70 text-slate-300'
+                        }`}
+                      >
+                        ALL
+                      </button>
+                      {audioSpeakers.map((sp) => (
+                        <button
+                          key={sp}
+                          type="button"
+                          onClick={() => setAudioSpeakerFilter(sp)}
+                          className={`px-2 py-0.5 rounded-full border cursor-pointer ${
+                            audioSpeakerFilter === sp
+                              ? 'cyber-dock-pill-active'
+                              : 'border-sky-400/25 bg-slate-800/70 text-slate-300'
+                          }`}
+                        >
+                          {sp}
+                        </button>
+                      ))}
                     </div>
-                  );
-                })}
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  {evidence.structuredContent.transcriptLines
+                    .filter((l) => audioSpeakerFilter === 'all' || l.speaker === audioSpeakerFilter)
+                    .map((line) => {
+                      const isActive =
+                        typeof line.seconds === 'number' &&
+                        audioTime >= line.seconds &&
+                        audioTime < line.seconds + 5;
+                      return (
+                        <div
+                          key={line.id}
+                          onClick={() => {
+                            if (audioRef.current && typeof line.seconds === 'number') {
+                              audioRef.current.currentTime = line.seconds;
+                              void audioRef.current.play().catch(() => {});
+                              setAudioPlaying(true);
+                            }
+                          }}
+                          className={`rounded-xl border px-3.5 py-2.5 text-xs transition cursor-pointer ${
+                            isActive
+                              ? 'border-cyan-300/80 bg-cyan-500/20 shadow-[0_0_16px_rgba(34,211,238,0.18)]'
+                              : line.highlight
+                                ? 'border-rose-400/50 bg-rose-500/12'
+                                : 'border-sky-400/20 bg-slate-900/70 hover:border-cyan-300/50'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 font-mono text-[10px]">
+                            <span className="text-cyan-300 font-semibold">[{line.timestamp}]</span>
+                            <span className="font-bold text-white">{line.speaker}</span>
+                            {line.role && <span className="text-slate-400">({line.role})</span>}
+                            {line.highlight && (
+                              <span className="ml-auto px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-100 text-[9px]">
+                                KEY CUE
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-slate-100 mt-1 leading-relaxed">{line.text}</p>
+                        </div>
+                      );
+                    })}
+                </div>
               </div>
             ) : null}
           </div>
         )}
 
         {/* 4. VIDEO / CCTV VIEWER */}
-        {evidence.viewerType === 'video' && primaryAsset && (
-          <CctvCanvasPlayer
-            assetUrl={primaryAsset.url}
-            mimeType={primaryAsset.mimeType}
-            fallbackMarkers={evidence.structuredContent?.mediaMarkers}
-          />
-        )}
+        {evidence.viewerType === 'video' &&
+          (primaryAsset ? (
+            <CctvCanvasPlayer
+              assetUrl={primaryAsset.url}
+              mimeType={primaryAsset.mimeType}
+              fallbackMarkers={evidence.structuredContent?.mediaMarkers}
+            />
+          ) : (
+            <div className="rounded-xl border border-sky-400/25 bg-slate-900/60 p-8 text-center font-mono text-xs text-slate-400">
+              No CCTV video or telemetry stream attached to this exhibit.
+            </div>
+          ))}
 
         {/* 5. TRANSCRIPT VIEWER (Witness Statements & Interrogations) */}
         {evidence.viewerType === 'transcript' && (
           <div className="space-y-3">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#667389] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={localSearch}
-                onChange={(e) => setLocalSearch(e.target.value)}
-                placeholder="Filter transcript keywords or speaker..."
-                className="w-full rounded border border-[#283143] bg-[#090b10] pl-9 pr-3 py-2 text-xs font-mono text-[#e8ecf2] focus:border-[#c88a2e] focus:outline-none"
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="w-3.5 h-3.5 text-sky-300/70 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={localSearch}
+                  onChange={(e) => setLocalSearch(e.target.value)}
+                  placeholder="Filter transcript keywords or speaker..."
+                  className="cyber-input w-full rounded-xl pl-9 pr-3 py-2 text-xs font-mono"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setKeyOnlyFilter((v) => !v)}
+                className={`cyber-dock-pill rounded-xl border px-3 py-2 font-mono text-[11px] cursor-pointer ${
+                  keyOnlyFilter
+                    ? 'border-rose-400/75 bg-rose-500/25 text-rose-100 font-semibold'
+                    : 'border-sky-400/25 bg-slate-800/75 text-slate-300 hover:text-white'
+                }`}
+              >
+                {keyOnlyFilter ? 'KEY STATEMENTS ONLY ✓' : 'KEY STATEMENTS'}
+              </button>
             </div>
 
-            <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
               {(evidence.structuredContent?.transcriptLines ?? [])
                 .filter((ln) => {
+                  if (keyOnlyFilter && !ln.highlight) return false;
                   if (!localSearch.trim()) return true;
                   const q = localSearch.toLowerCase();
                   return (
@@ -719,25 +968,25 @@ export default function UniversalEvidenceViewer({
                 .map((ln) => (
                   <div
                     key={ln.id}
-                    className={`rounded border p-3.5 ${
+                    className={`rounded-xl border p-3.5 ${
                       ln.highlight
-                        ? 'border-[#9e1b24]/70 bg-[#9e1b24]/10'
-                        : 'border-[#212836] bg-[#121620]'
+                        ? 'border-rose-400/55 bg-rose-500/14'
+                        : 'border-sky-400/20 bg-slate-900/60'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
                       <div className="flex items-center gap-2">
-                        <span className="text-[#c88a2e]">{ln.timestamp}</span>
-                        <span className="font-semibold text-[#e8ecf2]">{ln.speaker}</span>
-                        {ln.role && <span className="text-[#6c798f]">· {ln.role}</span>}
+                        <span className="text-cyan-300">{ln.timestamp}</span>
+                        <span className="font-semibold text-white">{ln.speaker}</span>
+                        {ln.role && <span className="text-slate-400">· {ln.role}</span>}
                       </div>
                       {ln.highlight && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#9e1b24]/30 text-[#fca5a5]">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-100">
                           KEY STATEMENT
                         </span>
                       )}
                     </div>
-                    <p className="text-sm text-[#dde3ed] mt-1.5 leading-relaxed">{ln.text}</p>
+                    <p className="text-sm text-slate-100 mt-1.5 leading-relaxed">{ln.text}</p>
                   </div>
                 ))}
             </div>
@@ -748,25 +997,38 @@ export default function UniversalEvidenceViewer({
         {evidence.viewerType === 'spreadsheet' && evidence.structuredContent?.spreadsheet && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-mono text-xs text-[#e3a74c]">
+              <div className="font-mono text-xs text-cyan-200 font-semibold">
                 SHEET: {evidence.structuredContent.spreadsheet.sheetName}
               </div>
-              <div className="relative w-full sm:w-64">
-                <Search className="w-3.5 h-3.5 text-[#667389] absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={localSearch}
-                  onChange={(e) => setLocalSearch(e.target.value)}
-                  placeholder="Filter rows..."
-                  className="w-full rounded border border-[#283143] bg-[#090b10] pl-8 pr-3 py-1.5 text-xs font-mono text-[#e8ecf2] focus:border-[#c88a2e] focus:outline-none"
-                />
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setAnomaliesOnly((v) => !v)}
+                  className={`cyber-dock-pill rounded-xl border px-3 py-1.5 font-mono text-[10px] cursor-pointer ${
+                    anomaliesOnly
+                      ? 'border-rose-400/75 bg-rose-500/25 text-rose-100 font-semibold'
+                      : 'border-sky-400/25 bg-slate-800/75 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {anomaliesOnly ? 'FLAGGED ONLY ✓' : 'FLAGGED ONLY'}
+                </button>
+                <div className="relative flex-1 sm:w-60">
+                  <Search className="w-3.5 h-3.5 text-sky-300/70 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={localSearch}
+                    onChange={(e) => setLocalSearch(e.target.value)}
+                    placeholder="Filter rows..."
+                    className="cyber-input w-full rounded-xl pl-8 pr-3 py-1.5 text-xs font-mono"
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="rounded border border-[#252e3f] overflow-x-auto">
+            <div className="rounded-xl border border-sky-400/25 bg-slate-900/60 overflow-x-auto">
               <table className="w-full text-left border-collapse font-mono text-xs">
                 <thead>
-                  <tr className="bg-[#151a25] border-b border-[#283143] text-[#9aa5b8]">
+                  <tr className="bg-slate-900/90 border-b border-sky-400/25 text-sky-200">
                     {evidence.structuredContent.spreadsheet.columns.map((col) => (
                       <th
                         key={col.key}
@@ -781,16 +1043,30 @@ export default function UniversalEvidenceViewer({
                         className="px-3 py-2.5 uppercase text-[10px] tracking-wider cursor-pointer hover:text-white select-none"
                       >
                         <span className="inline-flex items-center gap-1">
-                          {col.label} <ArrowUpDown className="w-3 h-3 opacity-60" />
+                          {col.label}{' '}
+                          <ArrowUpDown
+                            className={`w-3 h-3 ${sortCol === col.key ? 'text-cyan-300' : 'opacity-50'}`}
+                          />
                         </span>
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1d2432]">
+                <tbody className="divide-y divide-sky-400/15">
                   {(() => {
                     const sheet = evidence.structuredContent.spreadsheet!;
                     let rows = [...sheet.rows];
+                    if (anomaliesOnly) {
+                      rows = rows.filter((r) => {
+                        const fv = String(r.flag ?? '').toUpperCase();
+                        return (
+                          fv.includes('CRITICAL') ||
+                          fv.includes('ANOMALY') ||
+                          fv.includes('CHECK') ||
+                          fv.includes('VERIFY')
+                        );
+                      });
+                    }
                     if (localSearch.trim()) {
                       const q = localSearch.toLowerCase();
                       rows = rows.filter((r) =>
@@ -816,22 +1092,22 @@ export default function UniversalEvidenceViewer({
                           key={idx}
                           className={
                             isCrit
-                              ? 'bg-[#9e1b24]/18 text-[#fee2e2]'
+                              ? 'bg-rose-500/18 text-rose-50'
                               : isWarn
-                                ? 'bg-[#c88a2e]/12 text-[#fef3c7]'
-                                : 'bg-[#0c1017] hover:bg-[#131823] text-[#d4dce8]'
+                                ? 'bg-amber-500/14 text-amber-50'
+                                : 'bg-slate-900/45 hover:bg-sky-500/10 text-slate-200'
                           }
                         >
                           {sheet.columns.map((col) => (
-                            <td key={col.key} className="px-3 py-2 whitespace-nowrap">
+                            <td key={col.key} className="px-3 py-2.5 whitespace-nowrap">
                               {col.type === 'flag' ? (
                                 <span
-                                  className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                                     isCrit
-                                      ? 'bg-[#dc2626] text-white'
+                                      ? 'bg-rose-500/80 text-white'
                                       : isWarn
-                                        ? 'bg-[#c88a2e]/30 text-[#e3a74c]'
-                                        : 'bg-[#1c2331] text-[#8592a6]'
+                                        ? 'bg-amber-400/25 border border-amber-300/50 text-amber-100'
+                                        : 'bg-slate-800/80 border border-sky-400/20 text-slate-300'
                                   }`}
                                 >
                                   {String(row[col.key] ?? '')}
@@ -849,7 +1125,7 @@ export default function UniversalEvidenceViewer({
               </table>
             </div>
             {evidence.structuredContent.spreadsheet.summaryNote && (
-              <div className="text-[11px] font-mono text-[#7f8ca1]">
+              <div className="rounded-xl border border-sky-400/20 bg-slate-900/55 px-3 py-2 text-[11px] font-mono text-sky-200/85">
                 NOTE: {evidence.structuredContent.spreadsheet.summaryNote}
               </div>
             )}
@@ -860,62 +1136,106 @@ export default function UniversalEvidenceViewer({
         {evidence.viewerType === 'digital_comm' && (
           <div className="space-y-3">
             {evidence.structuredContent?.commHeader && (
-              <div className="rounded border border-[#242c3b] bg-[#121620] p-3 grid sm:grid-cols-2 gap-2 font-mono text-[11px]">
+              <div className="rounded-xl border border-sky-400/25 bg-slate-900/60 p-3.5 grid sm:grid-cols-2 gap-2.5 font-mono text-[11px]">
                 <div>
-                  <span className="text-[#667389]">SOURCE: </span>
-                  <span className="text-[#e8ecf2]">{evidence.structuredContent.commHeader.deviceOwner}</span>
+                  <span className="text-slate-400">SOURCE: </span>
+                  <span className="text-white font-semibold">
+                    {evidence.structuredContent.commHeader.deviceOwner}
+                  </span>
                 </div>
                 <div>
-                  <span className="text-[#667389]">EXTRACTION: </span>
-                  <span className="text-[#e3a74c]">{evidence.structuredContent.commHeader.extractionTool}</span>
+                  <span className="text-slate-400">EXTRACTION: </span>
+                  <span className="text-cyan-200">
+                    {evidence.structuredContent.commHeader.extractionTool}
+                  </span>
                 </div>
                 <div>
-                  <span className="text-[#667389]">CHANNELS: </span>
-                  <span className="text-[#cbd5e1]">{evidence.structuredContent.commHeader.account}</span>
+                  <span className="text-slate-400">CHANNELS: </span>
+                  <span className="text-slate-200">
+                    {evidence.structuredContent.commHeader.account}
+                  </span>
                 </div>
                 <div>
-                  <span className="text-[#667389]">WINDOW: </span>
-                  <span className="text-[#cbd5e1]">{evidence.structuredContent.commHeader.dateRange}</span>
+                  <span className="text-slate-400">WINDOW: </span>
+                  <span className="text-slate-200">
+                    {evidence.structuredContent.commHeader.dateRange}
+                  </span>
                 </div>
               </div>
             )}
 
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="w-3.5 h-3.5 text-sky-300/70 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={localSearch}
+                  onChange={(e) => setLocalSearch(e.target.value)}
+                  placeholder="Search sender, subject, or message text..."
+                  className="cyber-input w-full rounded-xl pl-9 pr-3 py-2 text-xs font-mono"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeletedOnly((v) => !v)}
+                className={`cyber-dock-pill rounded-xl border px-3 py-2 font-mono text-[11px] cursor-pointer ${
+                  deletedOnly
+                    ? 'border-rose-400/75 bg-rose-500/25 text-rose-100 font-semibold'
+                    : 'border-sky-400/25 bg-slate-800/75 text-slate-300 hover:text-white'
+                }`}
+              >
+                {deletedOnly ? 'RECOVERED DELETED ONLY ✓' : 'RECOVERED DELETED'}
+              </button>
+            </div>
+
             <div className="space-y-2.5">
-              {(evidence.structuredContent?.messages ?? []).map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`rounded-lg border p-3.5 ${
-                    msg.deletedRecovered
-                      ? 'border-[#9e1b24]/65 bg-[#171117]'
-                      : msg.direction === 'internal'
-                        ? 'border-[#3b82a6]/50 bg-[#0f1620]'
-                        : 'border-[#252e3f] bg-[#121620]'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-[#e8ecf2]">{msg.sender}</span>
-                      {msg.recipient && (
-                        <span className="text-[#6d7a90]">→ {msg.recipient}</span>
-                      )}
+              {(evidence.structuredContent?.messages ?? [])
+                .filter((msg) => {
+                  if (deletedOnly && !msg.deletedRecovered) return false;
+                  if (!localSearch.trim()) return true;
+                  const q = localSearch.toLowerCase();
+                  return (
+                    msg.sender.toLowerCase().includes(q) ||
+                    (msg.recipient ?? '').toLowerCase().includes(q) ||
+                    (msg.subject ?? '').toLowerCase().includes(q) ||
+                    msg.body.toLowerCase().includes(q)
+                  );
+                })
+                .map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`rounded-xl border p-3.5 ${
+                      msg.deletedRecovered
+                        ? 'border-rose-400/55 bg-rose-500/14'
+                        : msg.direction === 'internal'
+                          ? 'border-cyan-400/40 bg-cyan-500/10'
+                          : 'border-sky-400/20 bg-slate-900/60'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-white">{msg.sender}</span>
+                        {msg.recipient && (
+                          <span className="text-slate-400">→ {msg.recipient}</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {msg.deletedRecovered && (
+                          <span className="px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/55 text-rose-100 text-[10px]">
+                            RECOVERED DELETED
+                          </span>
+                        )}
+                        <span className="text-cyan-200">{msg.timestamp}</span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      {msg.deletedRecovered && (
-                        <span className="px-1.5 py-0.5 rounded bg-[#9e1b24]/30 border border-[#9e1b24] text-[#fca5a5] text-[10px]">
-                          RECOVERED DELETED
-                        </span>
-                      )}
-                      <span className="text-[#c88a2e]">{msg.timestamp}</span>
-                    </div>
+                    {msg.subject && (
+                      <div className="font-mono text-xs text-sky-300 mt-1">
+                        SUBJ: {msg.subject}
+                      </div>
+                    )}
+                    <p className="text-sm text-slate-100 mt-2 leading-relaxed">{msg.body}</p>
                   </div>
-                  {msg.subject && (
-                    <div className="font-mono text-xs text-[#7dd3fc] mt-1">
-                      SUBJ: {msg.subject}
-                    </div>
-                  )}
-                  <p className="text-sm text-[#e1e6ef] mt-2 leading-relaxed">{msg.body}</p>
-                </div>
-              ))}
+                ))}
             </div>
           </div>
         )}
@@ -923,58 +1243,82 @@ export default function UniversalEvidenceViewer({
         {/* 8. STRUCTURED METADATA / FORENSIC LOG VIEWER */}
         {evidence.viewerType === 'metadata' && (
           <div className="space-y-4">
-            {(evidence.structuredContent?.metadataSections ?? []).map((sec, idx) => (
-              <div
-                key={idx}
-                className="rounded border border-[#262f40] bg-[#10141c] overflow-hidden"
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setAnomaliesOnly((v) => !v)}
+                className={`cyber-dock-pill rounded-xl border px-3 py-1.5 font-mono text-[10px] cursor-pointer ${
+                  anomaliesOnly
+                    ? 'border-rose-400/75 bg-rose-500/25 text-rose-100 font-semibold'
+                    : 'border-sky-400/25 bg-slate-800/75 text-slate-300 hover:text-white'
+                }`}
               >
-                <div className="bg-[#161c28] border-b border-[#242c3b] px-4 py-2 font-mono text-xs font-semibold text-[#e3a74c]">
-                  {sec.section}
-                </div>
-                <div className="divide-y divide-[#1d2432]">
-                  {sec.entries.map((entry, eIdx) => (
-                    <div
-                      key={eIdx}
-                      className={`px-4 py-2.5 grid sm:grid-cols-12 gap-2 text-xs ${
-                        entry.anomaly ? 'bg-[#9e1b24]/15' : ''
-                      }`}
-                    >
-                      <div className="sm:col-span-4 font-mono text-[#8b98ae] flex items-center gap-1.5">
-                        {entry.anomaly && <AlertTriangle className="w-3.5 h-3.5 text-[#f87171] shrink-0" />}
-                        {entry.key}
+                {anomaliesOnly ? 'ANOMALIES ONLY ✓' : 'FILTER ANOMALIES'}
+              </button>
+            </div>
+
+            {(evidence.structuredContent?.metadataSections ?? []).map((sec, idx) => {
+              const entries = anomaliesOnly
+                ? sec.entries.filter((e) => e.anomaly)
+                : sec.entries;
+              if (anomaliesOnly && entries.length === 0) return null;
+              return (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-sky-400/25 bg-slate-900/60 overflow-hidden"
+                >
+                  <div className="bg-slate-900/85 border-b border-sky-400/20 px-4 py-2.5 font-mono text-xs font-semibold text-cyan-200">
+                    {sec.section}
+                  </div>
+                  <div className="divide-y divide-sky-400/15">
+                    {entries.map((entry, eIdx) => (
+                      <div
+                        key={eIdx}
+                        className={`px-4 py-2.5 grid sm:grid-cols-12 gap-2 text-xs ${
+                          entry.anomaly ? 'bg-rose-500/16' : ''
+                        }`}
+                      >
+                        <div className="sm:col-span-4 font-mono text-sky-200/80 flex items-center gap-1.5">
+                          {entry.anomaly && (
+                            <AlertTriangle className="w-3.5 h-3.5 text-rose-300 shrink-0" />
+                          )}
+                          {entry.key}
+                        </div>
+                        <div className="sm:col-span-8 font-mono text-white break-all">
+                          <div>{entry.value}</div>
+                          {entry.note && (
+                            <div className="text-[11px] font-sans text-rose-200 mt-1">
+                              {entry.note}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                      <div className="sm:col-span-8 font-mono text-[#e8ecf2] break-all">
-                        <div>{entry.value}</div>
-                        {entry.note && (
-                          <div className="text-[11px] font-sans text-[#fca5a5] mt-1">
-                            {entry.note}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
         {/* Technical Metadata & Chain of Custody Grid */}
         {!compact && (
-          <div className="grid lg:grid-cols-2 gap-4 pt-3 border-t border-[#202736]">
+          <div className="grid lg:grid-cols-2 gap-4 pt-4 border-t border-sky-400/20">
             {/* Exhibit Technical Metadata */}
-            <div className="rounded border border-[#212836] bg-[#11151e] p-3.5">
-              <div className="flex items-center justify-between mb-2">
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#7f8ca1] flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-[#c88a2e]" /> EXHIBIT METADATA
+            <div className="rounded-xl border border-sky-400/20 bg-slate-900/60 p-4">
+              <div className="flex items-center justify-between mb-2.5">
+                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-200 flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5 text-cyan-300" /> EXHIBIT METADATA
                 </span>
                 {evidence.chainOfCustody?.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setShowChain((v) => !v)}
-                    className="font-mono text-[10px] text-[#c88a2e] hover:underline cursor-pointer"
+                    className="font-mono text-[10px] text-cyan-300 hover:text-white cursor-pointer transition"
                   >
-                    {showChain ? 'HIDE CUSTODY' : `CHAIN OF CUSTODY (${evidence.chainOfCustody.length})`}
+                    {showChain
+                      ? 'HIDE CUSTODY'
+                      : `CHAIN OF CUSTODY (${evidence.chainOfCustody.length})`}
                   </button>
                 )}
               </div>
@@ -982,26 +1326,28 @@ export default function UniversalEvidenceViewer({
               <dl className="space-y-1.5 text-xs">
                 {evidence.sourceOrigin && (
                   <div className="flex justify-between gap-3">
-                    <dt className="font-mono text-[11px] text-[#6d7a90]">Origin</dt>
-                    <dd className="text-right text-[#dce2ec]">{evidence.sourceOrigin}</dd>
+                    <dt className="font-mono text-[11px] text-slate-400">Origin</dt>
+                    <dd className="text-right text-slate-100">{evidence.sourceOrigin}</dd>
                   </div>
                 )}
                 {evidence.collectedAt && (
                   <div className="flex justify-between gap-3">
-                    <dt className="font-mono text-[11px] text-[#6d7a90]">Collected</dt>
-                    <dd className="text-right font-mono text-[11px] text-[#cbd5e1]">{evidence.collectedAt}</dd>
+                    <dt className="font-mono text-[11px] text-slate-400">Collected</dt>
+                    <dd className="text-right font-mono text-[11px] text-slate-200">
+                      {evidence.collectedAt}
+                    </dd>
                   </div>
                 )}
                 {evidence.locationFound && (
                   <div className="flex justify-between gap-3">
-                    <dt className="font-mono text-[11px] text-[#6d7a90]">Location</dt>
-                    <dd className="text-right text-[#cbd5e1]">{evidence.locationFound}</dd>
+                    <dt className="font-mono text-[11px] text-slate-400">Location</dt>
+                    <dd className="text-right text-slate-200">{evidence.locationFound}</dd>
                   </div>
                 )}
                 {Object.entries(evidence.metadata ?? {}).map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-3">
-                    <dt className="font-mono text-[11px] text-[#6d7a90]">{k}</dt>
-                    <dd className="text-right font-mono text-[11px] text-[#cbd5e1] break-words max-w-[65%]">
+                    <dt className="font-mono text-[11px] text-slate-400">{k}</dt>
+                    <dd className="text-right font-mono text-[11px] text-slate-200 break-words max-w-[65%]">
                       {v}
                     </dd>
                   </div>
@@ -1009,13 +1355,17 @@ export default function UniversalEvidenceViewer({
               </dl>
 
               {showChain && evidence.chainOfCustody?.length > 0 && (
-                <div className="mt-3 pt-2.5 border-t border-[#222937] space-y-1.5">
+                <div className="mt-3 pt-2.5 border-t border-sky-400/20 space-y-1.5">
                   {evidence.chainOfCustody.map((c, idx) => (
-                    <div key={idx} className="font-mono text-[10px] text-[#9aa5b8] flex justify-between gap-2">
+                    <div
+                      key={idx}
+                      className="font-mono text-[10px] text-slate-300 flex justify-between gap-2"
+                    >
                       <span>
-                        {c.timestamp} · <strong className="text-[#e8ecf2]">{c.handler}</strong> — {c.action}
+                        {c.timestamp} · <strong className="text-white">{c.handler}</strong> —{' '}
+                        {c.action}
                       </span>
-                      {c.sealId && <span className="text-[#c88a2e]">{c.sealId}</span>}
+                      {c.sealId && <span className="text-cyan-300 shrink-0">{c.sealId}</span>}
                     </div>
                   ))}
                 </div>
@@ -1023,9 +1373,9 @@ export default function UniversalEvidenceViewer({
             </div>
 
             {/* Investigator Personal Annotation & Cross-References */}
-            <div className="rounded border border-[#212836] bg-[#11151e] p-3.5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#7f8ca1]">
+            <div className="rounded-xl border border-sky-400/20 bg-slate-900/60 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-200">
                   INVESTIGATOR ANNOTATION (AUTO-SAVED)
                 </span>
                 <div className="flex items-center gap-1 font-mono text-[10px]">
@@ -1041,14 +1391,16 @@ export default function UniversalEvidenceViewer({
                       key={flag}
                       type="button"
                       onClick={() => persistAnnotation(noteText, flag)}
-                      className={`px-1.5 py-0.5 rounded border cursor-pointer ${
+                      className={`px-2 py-0.5 rounded-full border cursor-pointer transition ${
                         noteFlag === flag
                           ? flag === 'contradiction'
-                            ? 'border-[#dc2626] bg-[#dc2626]/25 text-[#fca5a5]'
+                            ? 'border-rose-400/75 bg-rose-500/25 text-rose-100 font-semibold'
                             : flag === 'key'
-                              ? 'border-[#c88a2e] bg-[#c88a2e]/25 text-[#e3a74c]'
-                              : 'border-[#475569] bg-[#1e2636] text-white'
-                          : 'border-[#252e3f] text-[#6d7a90]'
+                              ? 'border-amber-300/75 bg-amber-500/25 text-amber-100 font-semibold'
+                              : flag === 'verify'
+                                ? 'border-cyan-300/75 bg-cyan-500/25 text-cyan-100 font-semibold'
+                                : 'border-sky-400/45 bg-slate-800/80 text-white'
+                          : 'border-sky-400/20 text-slate-400 hover:text-white'
                       }`}
                     >
                       {lbl}
@@ -1062,7 +1414,7 @@ export default function UniversalEvidenceViewer({
                 value={noteText}
                 onChange={(e) => persistAnnotation(e.target.value, noteFlag)}
                 placeholder="Record forensic deductions, alibi discrepancies, or lead codes for this exhibit..."
-                className="w-full rounded border border-[#273042] bg-[#090b10] p-2.5 text-xs text-[#e8ecf2] focus:border-[#c88a2e] focus:outline-none resize-none"
+                className="cyber-input w-full rounded-xl p-2.5 text-xs resize-none"
               />
 
               {/* Related Evidence & Suspect Chips */}
@@ -1070,18 +1422,18 @@ export default function UniversalEvidenceViewer({
                 <div className="space-y-2 pt-1">
                   {relatedExhibits.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-[10px] text-[#6d7a90] inline-flex items-center gap-1">
-                        <Link2 className="w-3 h-3" /> RELATED:
+                      <span className="font-mono text-[10px] text-slate-400 inline-flex items-center gap-1">
+                        <Link2 className="w-3 h-3 text-cyan-300" /> RELATED:
                       </span>
                       {relatedExhibits.map(({ item, relationType }) => (
                         <button
                           key={item.id}
                           type="button"
                           onClick={() => onSelectEvidenceById(item.id)}
-                          className={`px-2 py-0.5 rounded border font-mono text-[10px] transition cursor-pointer ${
+                          className={`px-2.5 py-0.5 rounded-full border font-mono text-[10px] transition cursor-pointer ${
                             relationType === 'contradicts'
-                              ? 'border-[#9e1b24]/70 bg-[#9e1b24]/15 text-[#fca5a5] hover:bg-[#9e1b24]/30'
-                              : 'border-[#2b3549] bg-[#161c28] text-[#cbd5e1] hover:border-[#c88a2e]'
+                              ? 'border-rose-400/60 bg-rose-500/18 text-rose-100 hover:bg-rose-500/30'
+                              : 'border-sky-400/30 bg-slate-800/75 text-sky-100 hover:border-cyan-300'
                           }`}
                         >
                           {item.evidenceCode} · {relationType}
@@ -1092,15 +1444,15 @@ export default function UniversalEvidenceViewer({
 
                   {linkedSuspects.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-[10px] text-[#6d7a90] inline-flex items-center gap-1">
-                        <Users className="w-3 h-3" /> SUBJECTS:
+                      <span className="font-mono text-[10px] text-slate-400 inline-flex items-center gap-1">
+                        <Users className="w-3 h-3 text-cyan-300" /> SUBJECTS:
                       </span>
                       {linkedSuspects.map((s) => (
                         <button
                           key={s.id}
                           type="button"
                           onClick={() => onSelectSuspectById(s.id)}
-                          className="px-2 py-0.5 rounded border border-[#2b3549] bg-[#161c28] hover:border-[#c88a2e] font-mono text-[10px] text-[#e3a74c] transition cursor-pointer"
+                          className="px-2.5 py-0.5 rounded-full border border-cyan-400/35 bg-cyan-500/12 hover:border-cyan-300 hover:bg-cyan-500/22 font-mono text-[10px] text-cyan-100 transition cursor-pointer"
                         >
                           {s.suspectCode} {s.fullName}
                         </button>

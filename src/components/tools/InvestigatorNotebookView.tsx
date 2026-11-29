@@ -217,8 +217,8 @@ export default function InvestigatorNotebookView({
                 <div className="font-mono text-[10px] uppercase tracking-wider text-sky-200/80">
                   QUICK-LINK EXHIBITS &amp; SUBJECTS INTO THIS NOTE
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {allEvidence.slice(0, 12).map((ev) => (
+                <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+                  {allEvidence.map((ev) => (
                     <button
                       key={ev.id}
                       type="button"
