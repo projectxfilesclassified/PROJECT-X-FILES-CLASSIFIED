@@ -24,7 +24,9 @@ import type {
   EvidenceSection,
   EvidenceViewerType,
   ExpiryPolicy,
+  HostLockdownLevel,
   InvestigationSessionStatus,
+  LoginSecurityOutcome,
   NotebookEntry,
   RelationshipType,
   ScoringConfig,
@@ -62,6 +64,7 @@ export const authSessions = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     tokenHash: text('token_hash').notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    elevatedUntil: timestamp('elevated_until', { withTimezone: true }),
     ipAddress: text('ip_address'),
     userAgent: text('user_agent'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -440,5 +443,54 @@ export const auditLogs = pgTable(
     index('audit_logs_case_idx').on(table.caseId),
     index('audit_logs_action_idx').on(table.action),
     index('audit_logs_created_idx').on(table.createdAt),
+  ],
+);
+
+/**
+ * Authoritative Master Hosting Protocol control plane (singleton row `master-host-default`).
+ * Enforces maintenance mode, emergency lockdown, brute-force limits, session TTLs,
+ * admin MFA clearance passcodes, IP allowlists, and account suspensions server-side.
+ */
+export const masterHostProtocols = pgTable('master_host_protocols', {
+  id: text('id').primaryKey(),
+  maintenanceMode: boolean('maintenance_mode').notNull().default(false),
+  maintenanceMessage: text('maintenance_message')
+    .notNull()
+    .default('Scheduled forensic infrastructure maintenance in progress. Master Host access remains online.'),
+  lockdownLevel: text('lockdown_level').$type<HostLockdownLevel>().notNull().default('normal'),
+  allowSelfRegistration: boolean('allow_self_registration').notNull().default(true),
+  allowDemoQuickLogin: boolean('allow_demo_quick_login').notNull().default(true),
+  enforceAdminMfaPasskey: boolean('enforce_admin_mfa_passkey').notNull().default(false),
+  masterKeyHash: text('master_key_hash').notNull(),
+  maxFailedLoginAttempts: integer('max_failed_login_attempts').notNull().default(5),
+  lockoutWindowMinutes: integer('lockout_window_minutes').notNull().default(15),
+  sessionTtlHours: integer('session_ttl_hours').notNull().default(168),
+  adminSessionTtlHours: integer('admin_session_ttl_hours').notNull().default(12),
+  ipAllowlist: jsonb('ip_allowlist').$type<string[]>().notNull().default([]),
+  blockedEmails: jsonb('blocked_emails').$type<string[]>().notNull().default([]),
+  securityHeadersEnforced: boolean('security_headers_enforced').notNull().default(true),
+  auditRetentionDays: integer('audit_retention_days').notNull().default(90),
+  protocolVersion: integer('protocol_version').notNull().default(1),
+  updatedBy: text('updated_by').references(() => users.id, { onDelete: 'set null' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const loginSecurityEvents = pgTable(
+  'login_security_events',
+  {
+    id: text('id').primaryKey(),
+    email: text('email').notNull(),
+    userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+    attemptedRole: text('attempted_role').notNull().default('unknown'),
+    outcome: text('outcome').$type<LoginSecurityOutcome>().notNull(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    protocolSnapshot: jsonb('protocol_snapshot').$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('login_security_events_email_created_idx').on(table.email, table.createdAt),
+    index('login_security_events_outcome_idx').on(table.outcome),
+    index('login_security_events_created_idx').on(table.createdAt),
   ],
 );

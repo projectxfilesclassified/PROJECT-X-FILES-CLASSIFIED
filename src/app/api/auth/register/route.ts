@@ -11,6 +11,10 @@ import {
   recordAuditLog,
   setSessionCookie,
 } from '@/lib/auth';
+import {
+  getMasterHostProtocol,
+  recordLoginSecurityEvent,
+} from '@/lib/security/master-host';
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -21,6 +25,38 @@ const registerSchema = z.object({
 export async function POST(request: Request) {
   try {
     await ensureSeeded();
+    const protocol = await getMasterHostProtocol();
+    const ipAddress = extractRequestIp(request);
+    const userAgent = request.headers.get('user-agent');
+
+    if (
+      !protocol.allowSelfRegistration ||
+      protocol.lockdownLevel !== 'normal' ||
+      protocol.maintenanceMode
+    ) {
+      await recordLoginSecurityEvent({
+        email: 'registration-blocked',
+        attemptedRole: 'investigator',
+        outcome: 'blocked_registration_disabled',
+        ipAddress,
+        userAgent,
+        protocolSnapshot: {
+          allowSelfRegistration: protocol.allowSelfRegistration,
+          lockdownLevel: protocol.lockdownLevel,
+          maintenanceMode: protocol.maintenanceMode,
+        },
+      });
+      return NextResponse.json(
+        {
+          error:
+            protocol.lockdownLevel === 'lockdown'
+              ? 'New badge issuance is frozen under Emergency Hosting Lockdown.'
+              : 'Self-registration is currently disabled by the Master Host Administrator.',
+        },
+        { status: 403 },
+      );
+    }
+
     const body = await request.json();
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {
@@ -32,6 +68,15 @@ export async function POST(request: Request) {
 
     const db = await getDb();
     const email = parsed.data.email.trim().toLowerCase();
+
+    const blockedSet = new Set((protocol.blockedEmails ?? []).map((e) => e.trim().toLowerCase()));
+    if (blockedSet.has(email)) {
+      return NextResponse.json(
+        { error: 'This email address is restricted by Master Host policy.' },
+        { status: 403 },
+      );
+    }
+
     const existing = await db
       .select({ id: schema.users.id })
       .from(schema.users)
@@ -67,8 +112,9 @@ export async function POST(request: Request) {
       .onConflictDoNothing();
 
     const { rawToken, expiresAt } = await createAuthSession(userId, {
-      ipAddress: extractRequestIp(request),
-      userAgent: request.headers.get('user-agent'),
+      ipAddress,
+      userAgent,
+      ttlHours: protocol.sessionTtlHours,
     });
     await setSessionCookie(rawToken, expiresAt);
 
@@ -78,8 +124,8 @@ export async function POST(request: Request) {
       action: 'USER_REGISTERED',
       targetType: 'user',
       targetId: userId,
-      details: { email, badgeNumber },
-      ipAddress: extractRequestIp(request),
+      details: { email, badgeNumber, protocolVersion: protocol.protocolVersion },
+      ipAddress,
     });
 
     return NextResponse.json(

@@ -29,7 +29,12 @@ import MarqueeTrack from '@/components/MarqueeTrack';
 import { formatDurationHms, type ClientUser } from '@/lib/client-types';
 import type { PublicCaseShowcase } from '@/lib/seo/catalog';
 import { COMMERCIAL_FAQS } from '@/lib/seo/schema';
-import type { CaseDifficulty, CaseMetadata, CaseStatus } from '@/lib/types';
+import type {
+  CaseDifficulty,
+  CaseMetadata,
+  CaseStatus,
+  PublicHostProtocolStatus,
+} from '@/lib/types';
 
 interface CaseCatalogItem {
   id: string;
@@ -56,17 +61,32 @@ interface CaseCatalogItem {
   remainingSeconds: number;
 }
 
+const DEFAULT_HOST_STATUS: PublicHostProtocolStatus = {
+  maintenanceMode: false,
+  maintenanceMessage: '',
+  lockdownLevel: 'normal',
+  allowSelfRegistration: true,
+  allowDemoQuickLogin: true,
+  enforceAdminMfaPasskey: false,
+  protocolVersion: 1,
+};
+
 export default function CaseLibraryClient({
   initialUser,
   publicCases,
+  initialHostStatus = DEFAULT_HOST_STATUS,
 }: {
   initialUser: ClientUser | null;
   publicCases: PublicCaseShowcase[];
+  initialHostStatus?: PublicHostProtocolStatus;
 }) {
   const [user, setUser] = useState<ClientUser | null>(initialUser);
+  const [hostStatus, setHostStatus] = useState<PublicHostProtocolStatus>(initialHostStatus);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('detective@casefiles.local');
   const [password, setPassword] = useState('DetectivePassword123!');
+  const [masterPasscode, setMasterPasscode] = useState('');
+  const [mfaPrompted, setMfaPrompted] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
@@ -92,6 +112,13 @@ export default function CaseLibraryClient({
   useEffect(() => {
     if (user) {
       void loadCases();
+    } else {
+      void fetch('/api/host/status', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.status) setHostStatus(d.status);
+        })
+        .catch(() => undefined);
     }
   }, [user, loadCases]);
 
@@ -102,7 +129,13 @@ export default function CaseLibraryClient({
     try {
       const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
       const payload =
-        authMode === 'login' ? { email, password } : { email, password, displayName };
+        authMode === 'login'
+          ? {
+              email,
+              password,
+              ...(masterPasscode.trim() ? { masterPasscode: masterPasscode.trim() } : {}),
+            }
+          : { email, password, displayName };
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -110,9 +143,14 @@ export default function CaseLibraryClient({
       });
       const data = await res.json();
       if (!res.ok) {
+        if (data.mfaRequired) {
+          setMfaPrompted(true);
+        }
         setAuthError(data.error || 'Authentication failed.');
         return;
       }
+      setMfaPrompted(false);
+      setMasterPasscode('');
       setUser(data.user);
     } catch {
       setAuthError('Network error while authenticating.');
@@ -128,13 +166,24 @@ export default function CaseLibraryClient({
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: presetEmail, password: presetPassword }),
+        body: JSON.stringify({
+          email: presetEmail,
+          password: presetPassword,
+          ...(masterPasscode.trim() ? { masterPasscode: masterPasscode.trim() } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
+        if (data.mfaRequired) {
+          setEmail(presetEmail);
+          setPassword(presetPassword);
+          setMfaPrompted(true);
+        }
         setAuthError(data.error || 'Sign-in failed.');
         return;
       }
+      setMfaPrompted(false);
+      setMasterPasscode('');
       setUser(data.user);
     } finally {
       setAuthLoading(false);
@@ -424,20 +473,40 @@ export default function CaseLibraryClient({
               <div className="lg:col-span-5 cyborg-panel rounded-xl p-7 flex flex-col justify-between relative overflow-hidden">
                 <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-[#dc2626] via-[#e3a74c] to-[#22d3ee]" />
                 <div>
+                  {(hostStatus.lockdownLevel === 'lockdown' || hostStatus.maintenanceMode) && (
+                    <div className="mb-4 rounded-lg border border-[#dc2626]/70 bg-[#9e1b24]/20 px-3.5 py-2.5 text-xs text-[#fca5a5]">
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#f87171]">
+                        {hostStatus.lockdownLevel === 'lockdown'
+                          ? 'EMERGENCY HOST LOCKDOWN ACTIVE'
+                          : 'SCHEDULED MAINTENANCE MODE'}
+                      </div>
+                      <p className="mt-0.5 text-[11px] leading-snug">
+                        {hostStatus.maintenanceMessage ||
+                          'Investigator logins are temporarily paused. Master Host Administrators retain recovery access.'}
+                      </p>
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between mb-5">
                     <h2 className="font-mono text-sm tracking-[0.16em] uppercase text-[#e8ecf2] font-semibold">
                       {authMode === 'login' ? 'Investigator Sign-In' : 'Issue Investigator Badge'}
                     </h2>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthMode(authMode === 'login' ? 'register' : 'login');
-                        setAuthError('');
-                      }}
-                      className="font-mono text-[11px] text-[#22d3ee] hover:text-[#67e8f9] underline underline-offset-4 cursor-pointer"
-                    >
-                      {authMode === 'login' ? 'New Badge?' : 'Have Credentials?'}
-                    </button>
+                    {hostStatus.allowSelfRegistration ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthMode(authMode === 'login' ? 'register' : 'login');
+                          setAuthError('');
+                        }}
+                        className="font-mono text-[11px] text-[#22d3ee] hover:text-[#67e8f9] underline underline-offset-4 cursor-pointer"
+                      >
+                        {authMode === 'login' ? 'New Badge?' : 'Have Credentials?'}
+                      </button>
+                    ) : (
+                      <span className="font-mono text-[10px] text-[#e3a74c] uppercase">
+                        INVITE ONLY
+                      </span>
+                    )}
                   </div>
 
                   <form onSubmit={handleAuthSubmit} className="space-y-4">
@@ -483,6 +552,22 @@ export default function CaseLibraryClient({
                       />
                     </div>
 
+                    {authMode === 'login' &&
+                      (hostStatus.enforceAdminMfaPasskey || mfaPrompted) && (
+                        <div>
+                          <label className="block font-mono text-[11px] uppercase tracking-wider text-[#67e8f9] mb-1.5">
+                            Master Host Clearance Passcode (Admin MFA)
+                          </label>
+                          <input
+                            type="password"
+                            value={masterPasscode}
+                            onChange={(e) => setMasterPasscode(e.target.value)}
+                            placeholder="Required for Master Host Administrators"
+                            className="w-full rounded border border-[#22d3ee]/60 bg-[#070a10]/90 px-3 py-2 text-sm text-[#e8ecf2] font-mono focus:border-[#22d3ee] focus:outline-none"
+                          />
+                        </div>
+                      )}
+
                     {authError && (
                       <div className="rounded border border-[#dc2626] bg-[#9e1b24]/20 px-3 py-2 text-xs text-[#fca5a5]">
                         {authError}
@@ -503,47 +588,55 @@ export default function CaseLibraryClient({
                   </form>
                 </div>
 
-                <div className="mt-7 pt-5 border-t border-[#222f43]">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#7f8ca1] mb-2.5 flex items-center gap-1.5">
-                    <KeyRound className="w-3.5 h-3.5 text-[#22d3ee]" />
-                    INSTANT DEMO ACCESS
-                  </div>
-                  <div className="grid grid-cols-1 gap-2">
-                    <button
-                      type="button"
-                      disabled={authLoading}
-                      onClick={() => quickLogin('detective@casefiles.local', 'DetectivePassword123!')}
-                      className="w-full text-left rounded-lg border border-[#26354d] bg-[#0d131e]/90 hover:border-[#22d3ee] px-3.5 py-2.5 transition cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-xs font-semibold text-[#e8ecf2]">
-                          Det. Alex Morgan (Investigator)
-                        </span>
-                        <span className="font-mono text-[10px] text-[#67e8f9]">INV-4409</span>
-                      </div>
-                      <div className="text-[11px] text-[#8392a8] mt-0.5">
-                        Launch Ashford Estate Homicide immediately; test Meridian Express unlock.
-                      </div>
-                    </button>
+                {hostStatus.allowDemoQuickLogin ? (
+                  <div className="mt-7 pt-5 border-t border-[#222f43]">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#7f8ca1] mb-2.5 flex items-center gap-1.5">
+                      <KeyRound className="w-3.5 h-3.5 text-[#22d3ee]" />
+                      INSTANT DEMO ACCESS
+                    </div>
+                    <div className="grid grid-cols-1 gap-2">
+                      <button
+                        type="button"
+                        disabled={authLoading}
+                        onClick={() =>
+                          quickLogin('detective@casefiles.local', 'DetectivePassword123!')
+                        }
+                        className="w-full text-left rounded-lg border border-[#26354d] bg-[#0d131e]/90 hover:border-[#22d3ee] px-3.5 py-2.5 transition cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-xs font-semibold text-[#e8ecf2]">
+                            Det. Alex Morgan (Investigator)
+                          </span>
+                          <span className="font-mono text-[10px] text-[#67e8f9]">INV-4409</span>
+                        </div>
+                        <div className="text-[11px] text-[#8392a8] mt-0.5">
+                          Launch Ashford Estate Homicide immediately; test Meridian Express unlock.
+                        </div>
+                      </button>
 
-                    <button
-                      type="button"
-                      disabled={authLoading}
-                      onClick={() => quickLogin('admin@casefiles.local', 'AdminPassword123!')}
-                      className="w-full text-left rounded-lg border border-[#26354d] bg-[#0d131e]/90 hover:border-[#dc2626] px-3.5 py-2.5 transition cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-xs font-semibold text-[#e8ecf2]">
-                          Dir. Claire Mercer (Admin CMS)
-                        </span>
-                        <span className="font-mono text-[10px] text-[#f87171]">ADM-0001</span>
-                      </div>
-                      <div className="text-[11px] text-[#8392a8] mt-0.5">
-                        Create cases, bulk-upload private files, run validator &amp; extend timers.
-                      </div>
-                    </button>
+                      <button
+                        type="button"
+                        disabled={authLoading}
+                        onClick={() => quickLogin('admin@casefiles.local', 'AdminPassword123!')}
+                        className="w-full text-left rounded-lg border border-[#26354d] bg-[#0d131e]/90 hover:border-[#dc2626] px-3.5 py-2.5 transition cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-xs font-semibold text-[#e8ecf2]">
+                            Dir. Claire Mercer (Admin CMS)
+                          </span>
+                          <span className="font-mono text-[10px] text-[#f87171]">ADM-0001</span>
+                        </div>
+                        <div className="text-[11px] text-[#8392a8] mt-0.5">
+                          Master Hosting Protocols, Security Login Preview &amp; Case CMS.
+                        </div>
+                      </button>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="mt-7 pt-4 border-t border-[#222f43] font-mono text-[10px] text-[#72829b] uppercase tracking-wider">
+                    HARDENED HOST MODE // PROTOCOL v{hostStatus.protocolVersion} · DEMO SHORTCUTS DISABLED
+                  </div>
+                )}
               </div>
             </div>
           </section>

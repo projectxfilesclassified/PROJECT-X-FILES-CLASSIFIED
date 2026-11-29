@@ -6,6 +6,95 @@ export type CaseDifficulty = 'standard' | 'advanced' | 'expert';
 
 export type ExpiryPolicy = 'lock_and_auto_submit' | 'allow_late_penalty' | 'hard_lock';
 
+export type HostLockdownLevel = 'normal' | 'elevated' | 'lockdown';
+
+export type LoginSecurityOutcome =
+  | 'success'
+  | 'failed_credentials'
+  | 'blocked_lockdown'
+  | 'blocked_maintenance'
+  | 'blocked_suspended'
+  | 'blocked_rate_limit'
+  | 'blocked_ip_policy'
+  | 'blocked_mfa_required'
+  | 'blocked_registration_disabled'
+  | 'preview_simulation';
+
+export interface PublicHostProtocolStatus {
+  maintenanceMode: boolean;
+  maintenanceMessage: string;
+  lockdownLevel: HostLockdownLevel;
+  allowSelfRegistration: boolean;
+  allowDemoQuickLogin: boolean;
+  enforceAdminMfaPasskey: boolean;
+  protocolVersion: number;
+}
+
+export interface MasterHostProtocolView extends PublicHostProtocolStatus {
+  id: string;
+  maxFailedLoginAttempts: number;
+  lockoutWindowMinutes: number;
+  sessionTtlHours: number;
+  adminSessionTtlHours: number;
+  ipAllowlist: string[];
+  blockedEmails: string[];
+  securityHeadersEnforced: boolean;
+  auditRetentionDays: number;
+  updatedBy: string | null;
+  updatedAt: string;
+}
+
+export interface SecurityGateEvaluation {
+  gate: string;
+  status: 'pass' | 'block' | 'skip';
+  detail: string;
+}
+
+export interface LoginPreviewResult {
+  allowed: boolean;
+  httpStatus: number;
+  outcome: LoginSecurityOutcome;
+  error?: string;
+  mfaRequired?: boolean;
+  retryAfterSeconds?: number;
+  resolvedRole: UserRole | 'unknown';
+  destination: '/admin' | '/' | 'denied';
+  issuedSessionTtlHours: number | null;
+  gates: SecurityGateEvaluation[];
+  effectiveProtocol: {
+    lockdownLevel: HostLockdownLevel;
+    maintenanceMode: boolean;
+    enforceAdminMfaPasskey: boolean;
+    maxFailedLoginAttempts: number;
+    ipAllowlistCount: number;
+    protocolVersion: number;
+  };
+}
+
+export interface SecurityLoginMatrixScenario {
+  id: string;
+  name: string;
+  category: 'rbac' | 'auth' | 'rate_limit' | 'mfa' | 'lockdown' | 'policy';
+  expectedAllowed: boolean;
+  expectedHttpStatus: number;
+  actualAllowed: boolean;
+  actualHttpStatus: number;
+  outcome: LoginSecurityOutcome;
+  passed: boolean;
+  summary: string;
+  gates: SecurityGateEvaluation[];
+}
+
+export interface SecurityLoginMatrixReport {
+  executedAt: string;
+  protocolVersion: number;
+  totalScenarios: number;
+  passedScenarios: number;
+  failedScenarios: number;
+  allPassed: boolean;
+  scenarios: SecurityLoginMatrixScenario[];
+}
+
 export type NavSectionId =
   | 'case_overview'
   | 'original_case_files'

@@ -23,6 +23,7 @@ import {
   Sliders,
   KeyRound,
   Activity,
+  Shield,
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 import type { ClientUser } from '@/lib/client-types';
@@ -31,9 +32,11 @@ import {
   EVIDENCE_SECTIONS,
   VIEWER_TYPES,
   type CaseValidationReport,
+  type MasterHostProtocolView,
   type ScoringConfig,
 } from '@/lib/types';
 import AdminSessionsAuditTab from './AdminSessionsAuditTab';
+import AdminMasterHostTab from './AdminMasterHostTab';
 
 interface AdminCaseSummary {
   id: string;
@@ -60,6 +63,7 @@ interface AdminCaseDetail {
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 type AdminTab =
+  | 'master_host'
   | 'config'
   | 'suspects'
   | 'evidence'
@@ -72,7 +76,9 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
   const [cases, setCases] = useState<AdminCaseSummary[]>([]);
   const [selectedCaseId, setSelectedCaseId] = useState<string>('');
   const [detail, setDetail] = useState<AdminCaseDetail | null>(null);
-  const [tab, setTab] = useState<AdminTab>('config');
+  const [tab, setTab] = useState<AdminTab>('master_host');
+  const [hostProtocol, setHostProtocol] = useState<MasterHostProtocolView | null>(null);
+  const [masterElevated, setMasterElevated] = useState(false);
   const [banner, setBanner] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -592,7 +598,24 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
           <BrandLogo variant="wordmark" size="sm" subtitle="ADMINISTRATOR CMS" />
         </div>
 
-        <div className="flex items-center gap-3 font-mono text-[11px]">
+        <div className="flex items-center gap-2.5 font-mono text-[11px]">
+          <button
+            type="button"
+            onClick={() => setTab('master_host')}
+            className={`hidden md:inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-[10px] uppercase cursor-pointer transition ${
+              hostProtocol?.lockdownLevel === 'lockdown'
+                ? 'border-[#dc2626] bg-[#9e1b24]/30 text-[#fca5a5]'
+                : hostProtocol?.lockdownLevel === 'elevated'
+                  ? 'border-[#e3a74c] bg-[#c88a2e]/20 text-[#fcd34d]'
+                  : 'border-[#22d3ee]/45 bg-[#0b1622] text-[#67e8f9]'
+            }`}
+            title="Open Master Hosting Protocols & Security Login Console"
+          >
+            <Shield className="w-3 h-3" />
+            HOST v{hostProtocol?.protocolVersion ?? 1} ·{' '}
+            {hostProtocol?.lockdownLevel ?? 'normal'}
+            {masterElevated ? ' · ELEVATED' : ''}
+          </button>
           <span className="hidden sm:inline text-[#7f8ca1]">
             {adminUser.displayName} ({adminUser.badgeNumber})
           </span>
@@ -731,6 +754,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
               <div className="flex flex-wrap gap-1.5 border-b border-[#222937] pb-2 font-mono text-xs">
                 {(
                   [
+                    ['master_host', 'Master Hosting & Security', Shield],
                     ['config', 'Config & Scoring', Sliders],
                     ['suspects', `Suspects (${detail.suspects.length})`, Users],
                     ['evidence', `Evidence & Bulk Upload (${detail.evidence.length})`, FileSearch],
@@ -748,7 +772,9 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                       tab === id
                         ? id === 'solution'
                           ? 'bg-[#9e1b24] text-white font-semibold'
-                          : 'bg-[#1a2130] text-[#e3a74c] border border-[#c88a2e]/50 font-semibold'
+                          : id === 'master_host'
+                            ? 'bg-[#0b1f2e] text-[#67e8f9] border border-[#22d3ee]/60 font-semibold'
+                            : 'bg-[#1a2130] text-[#e3a74c] border border-[#c88a2e]/50 font-semibold'
                         : 'text-[#8d99ad] hover:bg-[#121620] hover:text-white'
                     }`}
                   >
@@ -756,6 +782,16 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                   </button>
                 ))}
               </div>
+
+              {/* TAB 0: MASTER HOSTING PROTOCOLS & SECURITY LOGIN PREVIEW */}
+              {tab === 'master_host' && (
+                <AdminMasterHostTab
+                  onProtocolChanged={(p, elevated) => {
+                    setHostProtocol(p);
+                    setMasterElevated(elevated);
+                  }}
+                />
+              )}
 
               {/* TAB 1: CASE CONFIG & SCORING */}
               {tab === 'config' && (

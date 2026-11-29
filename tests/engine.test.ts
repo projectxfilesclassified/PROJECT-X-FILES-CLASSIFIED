@@ -16,6 +16,13 @@ import { runCaseValidationSuite } from '@/lib/validation/case-validator';
 import { getPublishedPublicCases } from '@/lib/seo/catalog';
 import { buildCaseProductJsonLd, buildHomeJsonLd } from '@/lib/seo/schema';
 import {
+  evaluateLoginSecurityPolicy,
+  getDefaultMasterPasscode,
+  getMasterHostProtocol,
+  isIpAllowlisted,
+  runSecurityLoginPreviewMatrix,
+} from '@/lib/security/master-host';
+import {
   createSignedAssetToken,
   getPrivateObject,
   putPrivateObject,
@@ -299,5 +306,62 @@ describe('THE CASE FILES — Core Engine, Security & Published Case Validation',
     expect(productJson).toContain('"@type":"Product"');
     expect(productJson).toContain('"@type":"BreadcrumbList"');
     expect(productJson).toContain('https://schema.org/InStock');
+  });
+
+  it('enforces all 6 Master Hosting security gates and passes the 7-scenario Security Login Preview Matrix', async () => {
+    const protocol = await getMasterHostProtocol();
+    expect(protocol.protocolVersion).toBeGreaterThanOrEqual(1);
+    expect(protocol.lockdownLevel).toBe('normal');
+
+    // IP allowlist prefix & exact matching
+    expect(isIpAllowlisted('10.240.0.15', ['10.240.0.*'])).toBe(true);
+    expect(isIpAllowlisted('203.0.113.99', ['10.240.0.*'])).toBe(false);
+    expect(isIpAllowlisted('203.0.113.99', [])).toBe(true);
+
+    // Admin MFA gate rejects without Master Passcode and passes with valid Master Passcode
+    const mfaBlocked = await evaluateLoginSecurityPolicy({
+      email: SEED_USERS.admin.email,
+      password: SEED_USERS.admin.password,
+      masterPasscode: '',
+      ipAddress: '127.0.0.1',
+      protocol,
+      protocolOverrides: { enforceAdminMfaPasskey: true },
+      simulatedRecentFailures: 0,
+    });
+    expect(mfaBlocked.result.allowed).toBe(false);
+    expect(mfaBlocked.result.httpStatus).toBe(403);
+    expect(mfaBlocked.result.mfaRequired).toBe(true);
+
+    const mfaPassed = await evaluateLoginSecurityPolicy({
+      email: SEED_USERS.admin.email,
+      password: SEED_USERS.admin.password,
+      masterPasscode: getDefaultMasterPasscode(),
+      ipAddress: '127.0.0.1',
+      protocol,
+      protocolOverrides: { enforceAdminMfaPasskey: true },
+      simulatedRecentFailures: 0,
+    });
+    expect(mfaPassed.result.allowed).toBe(true);
+    expect(mfaPassed.result.httpStatus).toBe(200);
+    expect(mfaPassed.result.destination).toBe('/admin');
+
+    // Suspended identity blocked immediately
+    const suspended = await evaluateLoginSecurityPolicy({
+      email: SEED_USERS.investigator.email,
+      password: SEED_USERS.investigator.password,
+      ipAddress: '127.0.0.1',
+      protocol,
+      protocolOverrides: { blockedEmails: [SEED_USERS.investigator.email] },
+      simulatedRecentFailures: 0,
+    });
+    expect(suspended.result.allowed).toBe(false);
+    expect(suspended.result.httpStatus).toBe(403);
+    expect(suspended.result.outcome).toBe('blocked_suspended');
+
+    // Full 7-Scenario Security Login Preview Matrix must pass 7/7
+    const matrix = await runSecurityLoginPreviewMatrix({ callerIp: '127.0.0.1', protocol });
+    expect(matrix.totalScenarios).toBe(7);
+    expect(matrix.passedScenarios).toBe(7);
+    expect(matrix.allPassed).toBe(true);
   });
 });

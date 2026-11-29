@@ -2,10 +2,12 @@ import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
 import { and, eq, gt } from 'drizzle-orm';
 import { getDb, schema } from '@/lib/db';
+import { hashSecret, verifySecret } from '@/lib/security/crypto';
+import { getMasterHostProtocol } from '@/lib/security/master-host';
 import type { UserRole } from '@/lib/types';
 
 export const SESSION_COOKIE_NAME = 'casefiles_session';
-const SESSION_TTL_DAYS = 7;
+const DEFAULT_SESSION_TTL_HOURS = 168;
 
 export interface AuthenticatedUser {
   id: string;
@@ -13,21 +15,17 @@ export interface AuthenticatedUser {
   displayName: string;
   role: UserRole;
   badgeNumber: string;
+  sessionId?: string;
+  isElevated?: boolean;
+  elevatedUntil?: string | null;
 }
 
 export function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
-  return `${salt}:${derived}`;
+  return hashSecret(password);
 }
 
 export function verifyPassword(password: string, storedHash: string): boolean {
-  const [salt, keyHex] = storedHash.split(':');
-  if (!salt || !keyHex) return false;
-  const derived = crypto.scryptSync(password, salt, 64);
-  const storedKey = Buffer.from(keyHex, 'hex');
-  if (derived.length !== storedKey.length) return false;
-  return crypto.timingSafeEqual(derived, storedKey);
+  return verifySecret(password, storedHash);
 }
 
 export function hashSessionToken(rawToken: string): string {
@@ -39,23 +37,35 @@ export function hashSessionToken(rawToken: string): string {
 
 export async function createAuthSession(
   userId: string,
-  meta?: { ipAddress?: string | null; userAgent?: string | null },
-): Promise<{ rawToken: string; expiresAt: Date }> {
+  meta?: {
+    ipAddress?: string | null;
+    userAgent?: string | null;
+    ttlHours?: number;
+    elevatedMinutes?: number;
+  },
+): Promise<{ sessionId: string; rawToken: string; expiresAt: Date; elevatedUntil: Date | null }> {
   const db = await getDb();
+  const sessionId = crypto.randomUUID();
   const rawToken = crypto.randomBytes(32).toString('base64url');
   const tokenHash = hashSessionToken(rawToken);
-  const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000);
+  const ttlHours = Math.max(1, Math.min(720, meta?.ttlHours ?? DEFAULT_SESSION_TTL_HOURS));
+  const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
+  const elevatedUntil =
+    meta?.elevatedMinutes && meta.elevatedMinutes > 0
+      ? new Date(Date.now() + meta.elevatedMinutes * 60 * 1000)
+      : null;
 
   await db.insert(schema.authSessions).values({
-    id: crypto.randomUUID(),
+    id: sessionId,
     userId,
     tokenHash,
     expiresAt,
+    elevatedUntil,
     ipAddress: meta?.ipAddress ?? null,
     userAgent: meta?.userAgent ?? null,
   });
 
-  return { rawToken, expiresAt };
+  return { sessionId, rawToken, expiresAt, elevatedUntil };
 }
 
 export async function setSessionCookie(rawToken: string, expiresAt: Date): Promise<void> {
@@ -102,12 +112,32 @@ export async function getCurrentUser(explicitToken?: string): Promise<Authentica
   const row = rows[0];
   if (!row) return null;
 
+  // Enforce active Master Hosting Protocols immediately on every authenticated request
+  const protocol = await getMasterHostProtocol();
+  const blockedSet = new Set((protocol.blockedEmails ?? []).map((e) => e.trim().toLowerCase()));
+  if (blockedSet.has(row.user.email.trim().toLowerCase())) {
+    return null;
+  }
+  if (
+    row.user.role !== 'admin' &&
+    (protocol.lockdownLevel === 'lockdown' || protocol.maintenanceMode)
+  ) {
+    return null;
+  }
+
+  const isElevated = Boolean(
+    row.session.elevatedUntil && row.session.elevatedUntil.getTime() > now.getTime(),
+  );
+
   return {
     id: row.user.id,
     email: row.user.email,
     displayName: row.user.displayName,
     role: row.user.role,
     badgeNumber: row.user.badgeNumber,
+    sessionId: row.session.id,
+    isElevated,
+    elevatedUntil: row.session.elevatedUntil ? row.session.elevatedUntil.toISOString() : null,
   };
 }
 
