@@ -14,7 +14,6 @@ import {
   Cpu,
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
-import LogoHeaderMarquee from '@/components/LogoHeaderMarquee';
 import MarqueeTrack from '@/components/MarqueeTrack';
 import { getPublishedPublicCaseBySlug } from '@/lib/seo/catalog';
 import { buildCaseProductJsonLd, getSiteUrl } from '@/lib/seo/schema';
@@ -96,17 +95,14 @@ export default async function PublicCaseDetailPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <header className="sticky top-0 z-30 border-b border-[#222a3a] bg-[#070a10]/88 backdrop-blur-md px-5 py-2.5 flex items-center justify-between gap-4">
-        <Link href="/" className="inline-flex items-center gap-2.5 hover:opacity-90 transition">
-          <BrandLogo variant="mark" size="sm" />
-          <div className="leading-tight">
-            <div className="font-mono text-xs font-bold tracking-[0.18em] text-white uppercase">
-              PROJECT X FILES
-            </div>
-            <div className="font-mono text-[9px] tracking-[0.2em] text-[#67e8f9] uppercase">
-              CLASSIFIED CASE BRIEFING
-            </div>
-          </div>
+      <header className="sticky top-0 z-30 border-b border-[#222a3a] bg-[#070a10]/88 backdrop-blur-md px-5 py-3 flex items-center justify-between gap-4">
+        <Link href="/" className="hover:opacity-95 transition">
+          <BrandLogo
+            variant="wordmark"
+            size="md"
+            subtitle="CLASSIFIED CASE BRIEFING"
+            className="cyborg-logo-glow"
+          />
         </Link>
         <div className="flex items-center gap-2.5">
           <Link
@@ -125,20 +121,7 @@ export default async function PublicCaseDetailPage({
       </header>
 
       <main className="flex-1">
-        {/* MAIN BODY TOP HEADER — CASE-CONTEXT LOGO SCROLL MARQUEE */}
-        <LogoHeaderMarquee
-          speedSeconds={28}
-          telemetryItems={[
-            `${item.caseNumber} // ${item.title.toUpperCase()}`,
-            item.classification,
-            `${item.difficulty.toUpperCase()} DIFFICULTY`,
-            `${item.evidenceCount} FORENSIC EXHIBITS · ${item.suspectCount} PROFILES`,
-            `${hours}-HOUR SERVER CLOCK`,
-            'ZERO-SPOILER PUBLIC BRIEFING',
-          ]}
-        />
-
-        <div className="max-w-5xl w-full mx-auto px-5 py-9 space-y-8">
+        <div className="max-w-5xl w-full mx-auto px-5 py-10 space-y-8">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="font-mono text-[11px] text-[#7f8ca1] flex items-center gap-2">
           <Link href="/" className="hover:text-[#22d3ee]">

@@ -25,7 +25,6 @@ import {
   Radio,
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
-import LogoHeaderMarquee from '@/components/LogoHeaderMarquee';
 import MarqueeTrack from '@/components/MarqueeTrack';
 import { formatDurationHms, type ClientUser } from '@/lib/client-types';
 import type { PublicCaseShowcase } from '@/lib/seo/catalog';
@@ -265,18 +264,15 @@ export default function CaseLibraryClient({
 
     return (
       <div className="min-h-screen flex flex-col">
-        {/* Commercial Sticky Navigation */}
-        <header className="sticky top-0 z-30 border-b border-[#223047]/80 bg-[#060910]/88 backdrop-blur-md px-5 sm:px-8 py-2.5 flex items-center justify-between gap-4">
-          <Link href="/" className="inline-flex items-center gap-2.5 hover:opacity-95 transition">
-            <BrandLogo variant="mark" size="sm" />
-            <div className="leading-tight">
-              <div className="font-mono text-xs font-bold tracking-[0.18em] text-white uppercase">
-                PROJECT X FILES
-              </div>
-              <div className="font-mono text-[9px] tracking-[0.22em] text-[#67e8f9] uppercase">
-                CLASSIFIED TERMINAL
-              </div>
-            </div>
+        {/* Commercial Sticky Navigation — Logo as Main Header Centerpiece */}
+        <header className="sticky top-0 z-30 border-b border-[#223047]/80 bg-[#060910]/88 backdrop-blur-md px-5 sm:px-8 py-3 flex items-center justify-between gap-4">
+          <Link href="/" className="hover:opacity-95 transition">
+            <BrandLogo
+              variant="wordmark"
+              size="lg"
+              subtitle="NEURAL FORENSIC INVESTIGATION PLATFORM"
+              className="cyborg-logo-glow"
+            />
           </Link>
 
           <nav
@@ -312,23 +308,10 @@ export default function CaseLibraryClient({
         </header>
 
         <main className="flex-1">
-          {/* MAIN BODY TOP HEADER — INFINITE SCROLL LOGO MARQUEE */}
-          <LogoHeaderMarquee
-            speedSeconds={28}
-            telemetryItems={[
-              'NEURAL FORENSIC INVESTIGATION PLATFORM',
-              `${publicCases.length} PUBLISHED CLASSIFIED CASE${publicCases.length === 1 ? '' : 'S'} LIVE`,
-              '4-HOUR SERVER-AUTHORITATIVE CLOCK',
-              '8-FORMAT UNIVERSAL EVIDENCE VIEWER',
-              'PRIVATE SIGNED ASSET VAULT',
-              'ZERO-SPOILER SERVER SCORING ENGINE',
-            ]}
-          />
-
           {/* HERO + LIVE TERMINAL ACCESS */}
           <section
             id="terminal-access"
-            className="max-w-7xl mx-auto px-5 sm:px-8 pt-8 pb-12 lg:pt-12 lg:pb-16"
+            className="max-w-7xl mx-auto px-5 sm:px-8 pt-10 pb-12 lg:pt-14 lg:pb-16"
           >
             <div className="grid lg:grid-cols-12 gap-8 items-stretch">
               {/* Left Commercial Hero Pitch */}
