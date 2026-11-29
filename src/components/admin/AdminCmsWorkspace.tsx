@@ -27,6 +27,10 @@ import {
   LogOut,
   ExternalLink,
   Database,
+  Search,
+  Sparkles,
+  Cloud,
+  X,
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 import type { ClientUser } from '@/lib/client-types';
@@ -81,6 +85,14 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
   const [tab, setTab] = useState<AdminTab>('config');
   const [banner, setBanner] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Interactive Cyber Dock filters & drag state
+  const [caseSearch, setCaseSearch] = useState('');
+  const [caseStatusFilter, setCaseStatusFilter] = useState<'all' | 'published' | 'draft' | 'archived'>('all');
+  const [suspectSearch, setSuspectSearch] = useState('');
+  const [evidenceSearch, setEvidenceSearch] = useState('');
+  const [evidenceSectionFilter, setEvidenceSectionFilter] = useState('all');
+  const [dragActive, setDragActive] = useState(false);
 
   async function handleAdminSignOut() {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -670,46 +682,117 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
     cfg.scoringConfig.weights.timeline +
     cfg.scoringConfig.weights.evidence;
 
+  const publishedCount = cases.filter((c) => c.status === 'published').length;
+  const totalSuspects = cases.reduce((acc, c) => acc + c.suspectCount, 0);
+  const totalExhibits = cases.reduce((acc, c) => acc + c.evidenceCount, 0);
+  const totalSessions = cases.reduce((acc, c) => acc + c.sessionCount, 0);
+
+  const filteredCases = cases.filter((c) => {
+    if (caseStatusFilter !== 'all' && c.status !== caseStatusFilter) return false;
+    const q = caseSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      c.title.toLowerCase().includes(q) ||
+      c.caseNumber.toLowerCase().includes(q) ||
+      c.difficulty.toLowerCase().includes(q)
+    );
+  });
+
+  const readinessSteps: Array<{ label: string; ok: boolean; target: AdminTab }> = detail
+    ? [
+        {
+          label: 'Briefing & Meta',
+          ok: Boolean(detail.case.title && detail.case.summary && detail.case.briefingMarkdown),
+          target: 'config',
+        },
+        { label: `Suspects (${detail.suspects.length})`, ok: detail.suspects.length >= 2, target: 'suspects' },
+        { label: `Exhibits (${detail.evidence.length})`, ok: detail.evidence.length >= 3, target: 'evidence' },
+        {
+          label: `Timeline (${detail.timelineEvents.length})`,
+          ok: detail.timelineEvents.length >= 2,
+          target: 'timeline',
+        },
+        {
+          label: 'Answer Key',
+          ok: Boolean(detail.solution?.killerSuspectId && (detail.solution?.requiredEvidenceIds?.length ?? 0) > 0),
+          target: 'solution',
+        },
+      ]
+    : [];
+  const readinessPct = readinessSteps.length
+    ? Math.round((readinessSteps.filter((s) => s.ok).length / readinessSteps.length) * 100)
+    : 0;
+
+  const filteredSuspects = (detail?.suspects ?? []).filter((s) => {
+    const q = suspectSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      s.fullName?.toLowerCase().includes(q) ||
+      s.suspectCode?.toLowerCase().includes(q) ||
+      s.occupation?.toLowerCase().includes(q)
+    );
+  });
+
+  const filteredEvidence = (detail?.evidence ?? []).filter((ev) => {
+    if (evidenceSectionFilter !== 'all' && ev.section !== evidenceSectionFilter) return false;
+    const q = evidenceSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      ev.title?.toLowerCase().includes(q) ||
+      ev.evidenceCode?.toLowerCase().includes(q) ||
+      ev.viewerType?.toLowerCase().includes(q)
+    );
+  });
+
   return (
-    <div className="min-h-screen bg-[#060910]/74 backdrop-blur-[2px] text-[#e8ecf2] flex flex-col">
-      {/* Top CMS Bar */}
-      <header className="h-14 border-b border-[#223047] bg-[#080c14]/90 backdrop-blur-md px-5 flex items-center justify-between gap-4 sticky top-0 z-30">
+    <div className="min-h-screen cyber-dock-shell text-[#f1f5f9] flex flex-col">
+      {/* Luminous Neon Cyber Dock Top Bar */}
+      <header className="cyber-dock-header px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded border border-[#2a3345] bg-[#131722] hover:border-[#c88a2e] px-2.5 py-1.5 font-mono text-[11px] text-[#cbd5e1]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/30 bg-slate-800/70 hover:border-cyan-300 hover:bg-slate-700/80 px-3 py-1.5 font-mono text-[11px] text-sky-100 transition"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> DIRECTORY
+            <ArrowLeft className="w-3.5 h-3.5 text-cyan-300" /> DIRECTORY
           </Link>
-          <BrandLogo variant="wordmark" size="sm" subtitle="ADMINISTRATOR CMS" />
+          <BrandLogo
+            variant="wordmark"
+            size="sm"
+            subtitle="NEON CYBER DOCK // CASE STUDIO"
+            className="cyborg-logo-glow"
+          />
         </div>
 
-        <div className="flex items-center gap-2.5 font-mono text-[11px]">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
           <Link
             href="/admin/master-hosting"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded border border-[#22d3ee]/55 bg-[#0b1826] hover:border-[#22d3ee] hover:bg-[#0e2236] px-3 py-1.5 text-[11px] font-semibold uppercase text-[#67e8f9] transition"
+            className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-lg border border-cyan-300/60 bg-gradient-to-r from-cyan-500/20 to-indigo-500/25 hover:from-cyan-400/30 hover:to-indigo-400/35 px-3.5 py-1.5 text-[11px] font-semibold uppercase text-cyan-100 shadow-[0_0_20px_-6px_rgba(34,211,238,0.65)] transition"
             title="Open Master Hosting & Security Control Center in an Independent Tab"
           >
-            <Shield className="w-3.5 h-3.5" />
+            <Shield className="w-3.5 h-3.5 text-cyan-300" />
             MASTER HOSTING &amp; SECURITY
-            <ExternalLink className="w-3 h-3 opacity-80" />
+            <ExternalLink className="w-3 h-3 text-cyan-200" />
           </Link>
-          <span className="hidden lg:inline text-[#7f8ca1]">
-            {adminUser.displayName} ({adminUser.badgeNumber})
+
+          <span className="hidden xl:inline-flex items-center gap-2 rounded-lg border border-sky-400/25 bg-slate-800/60 px-3 py-1.5 text-sky-200">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+            {adminUser.displayName} · {adminUser.badgeNumber}
           </span>
+
           <button
             type="button"
             onClick={() => setCreatingOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded bg-[#9e1b24] hover:bg-[#b8202b] px-3 py-1.5 font-mono text-xs font-semibold text-white cursor-pointer"
+            className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 hover:brightness-110 px-3.5 py-1.5 font-mono text-xs font-bold text-slate-950 shadow-[0_0_22px_-4px_rgba(56,189,248,0.75)] cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" /> ADD NEW CASE
           </button>
+
           <button
             type="button"
             onClick={handleAdminSignOut}
-            className="inline-flex items-center gap-1.5 rounded border border-[#2a384f] hover:border-[#dc2626] bg-[#0e1420] px-2.5 py-1.5 font-mono text-xs text-[#9aa5b8] hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-500/40 hover:border-rose-400 bg-slate-800/70 px-2.5 py-1.5 font-mono text-xs text-slate-200 hover:text-rose-200 cursor-pointer transition"
             title="Sign Out"
           >
             <LogOut className="w-3.5 h-3.5" />
@@ -718,110 +801,259 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
       </header>
 
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-        {/* Left Case Selector Sidebar */}
-        <aside className="lg:w-72 border-b lg:border-b-0 lg:border-r border-[#212836] bg-[#0b0e14] p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between px-1">
-            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#728096]">
-              CONFIGURABLE CASES ({cases.length})
+        {/* Left Luminous Case Selector Dock Rail */}
+        <aside className="lg:w-80 border-b lg:border-b-0 lg:border-r border-sky-400/20 bg-slate-900/45 backdrop-blur-md p-4 space-y-3 shrink-0">
+          <div className="flex items-center justify-between">
+            <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200 flex items-center gap-1.5 font-semibold">
+              <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
+              CASE VAULT ({filteredCases.length}/{cases.length})
             </div>
             <button
               type="button"
               onClick={() => setCreatingOpen(true)}
-              className="font-mono text-[10px] text-[#67e8f9] hover:text-white uppercase cursor-pointer"
+              className="rounded-md border border-cyan-400/45 bg-cyan-500/15 hover:bg-cyan-500/25 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-200 cursor-pointer transition"
             >
-              + ADD
+              + NEW
             </button>
           </div>
 
-          <div className="space-y-1.5">
-            {cases.map((c) => {
-              const active = c.id === selectedCaseId;
-              return (
+          {/* Search & Status Filter Pills */}
+          <div className="space-y-2">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-sky-300/75 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={caseSearch}
+                onChange={(e) => setCaseSearch(e.target.value)}
+                placeholder="Filter cases by code or title..."
+                className="cyber-input w-full rounded-lg pl-8 pr-7 py-1.5 text-xs"
+              />
+              {caseSearch && (
                 <button
-                  key={c.id}
                   type="button"
-                  onClick={() => setSelectedCaseId(c.id)}
-                  className={`w-full text-left rounded-lg border p-3 transition cursor-pointer ${
-                    active
-                      ? 'border-[#c88a2e] bg-[#161c28]'
-                      : 'border-[#202736] bg-[#10141c] hover:border-[#323d52]'
-                  }`}
+                  onClick={() => setCaseSearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
                 >
-                  <div className="flex items-center justify-between font-mono text-[10px]">
-                    <span className="text-[#e3a74c] font-bold">{c.caseNumber}</span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded uppercase ${
-                        c.status === 'published'
-                          ? 'bg-[#2e7d5b]/25 text-[#86efac]'
-                          : c.status === 'archived'
-                            ? 'bg-[#273042] text-[#94a3b8]'
-                            : 'bg-[#c88a2e]/20 text-[#e3a74c]'
-                      }`}
-                    >
-                      {c.status}
-                    </span>
-                  </div>
-                  <div className="text-xs font-semibold text-[#e8ecf2] mt-1 truncate">{c.title}</div>
-                  <div className="font-mono text-[10px] text-[#728096] mt-1">
-                    {c.suspectCount} profiles · {c.evidenceCount} exhibits · {c.sessionCount} sessions
-                  </div>
+                  <X className="w-3 h-3" />
                 </button>
-              );
-            })}
-          </div>
-        </aside>
-
-        {/* Main CMS Editor Pane */}
-        <main className="flex-1 min-w-0 p-5 space-y-5 overflow-y-auto">
-          {banner && (
-            <div
-              className={`rounded border px-4 py-2.5 font-mono text-xs flex items-center justify-between ${
-                banner.kind === 'ok'
-                  ? 'border-[#2e7d5b] bg-[#2e7d5b]/15 text-[#86efac]'
-                  : 'border-[#dc2626] bg-[#9e1b24]/20 text-[#fca5a5]'
-              }`}
-            >
-              <span>{banner.text}</span>
-              <button type="button" onClick={() => setBanner(null)} className="cursor-pointer">
-                ×
-              </button>
+              )}
             </div>
-          )}
 
-          {/* Case Studio Navigation Tabs (Master Hosting lives in its own independent tab /admin/master-hosting) */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222937] pb-2 font-mono text-xs">
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  ['config', 'Config & Scoring', Sliders],
-                  ['suspects', `Suspects (${detail?.suspects.length ?? 0})`, Users],
-                  ['evidence', `Evidence & Bulk Upload (${detail?.evidence.length ?? 0})`, FileSearch],
-                  ['timeline', `Timeline (${detail?.timelineEvents.length ?? 0})`, CalendarClock],
-                  ['solution', 'Confidential Solution', KeyRound],
-                  ['validate', 'Validation Tests', FlaskConical],
-                  ['supabase', 'Supabase Storage & DB', Database],
-                  ['sessions', 'Sessions, Extensions & Audit', Activity],
-                ] as const
-              ).map(([id, label, Icon]) => (
+            <div className="grid grid-cols-4 gap-1 font-mono text-[10px]">
+              {(['all', 'published', 'draft', 'archived'] as const).map((st) => (
                 <button
-                  key={id}
+                  key={st}
                   type="button"
-                  onClick={() => setTab(id)}
-                  className={`inline-flex items-center gap-1.5 rounded px-3 py-2 transition cursor-pointer ${
-                    tab === id
-                      ? id === 'solution'
-                        ? 'bg-[#9e1b24] text-white font-semibold'
-                        : id === 'supabase'
-                          ? 'bg-[#0b231e] text-[#6ee7b7] border border-[#2e7d5b]/70 font-semibold'
-                          : 'bg-[#1a2130] text-[#e3a74c] border border-[#c88a2e]/50 font-semibold'
-                      : 'text-[#8d99ad] hover:bg-[#121620] hover:text-white'
+                  onClick={() => setCaseStatusFilter(st)}
+                  className={`rounded-md py-1 uppercase transition cursor-pointer ${
+                    caseStatusFilter === st
+                      ? 'bg-cyan-400/25 text-cyan-100 border border-cyan-300/60 font-semibold'
+                      : 'bg-slate-800/55 text-slate-300 border border-slate-700/60 hover:text-white'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" /> {label}
+                  {st === 'published' ? 'LIVE' : st}
                 </button>
               ))}
             </div>
           </div>
+
+          {/* Interactive Case Cards */}
+          <div className="space-y-2 max-h-[58vh] lg:max-h-[calc(100vh-220px)] overflow-y-auto pr-0.5">
+            {filteredCases.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-sky-400/30 bg-slate-900/40 p-4 text-center font-mono text-[11px] text-sky-200/70">
+                No cases match this filter.
+              </div>
+            ) : (
+              filteredCases.map((c) => {
+                const active = c.id === selectedCaseId;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setSelectedCaseId(c.id)}
+                    className={`w-full text-left rounded-xl border p-3.5 transition cursor-pointer ${
+                      active
+                        ? 'border-cyan-300/75 bg-gradient-to-br from-cyan-500/20 via-slate-800/90 to-indigo-500/20 shadow-[0_0_20px_-6px_rgba(34,211,238,0.55)]'
+                        : 'border-sky-300/20 bg-slate-800/50 hover:border-cyan-300/45 hover:bg-slate-800/75'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                      <span className="text-cyan-300 font-bold tracking-wider">{c.caseNumber}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full uppercase font-semibold ${
+                          c.status === 'published'
+                            ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-400/40'
+                            : c.status === 'archived'
+                              ? 'bg-slate-600/40 text-slate-200 border border-slate-500/40'
+                              : 'bg-amber-400/20 text-amber-200 border border-amber-400/40'
+                        }`}
+                      >
+                        {c.status}
+                      </span>
+                    </div>
+                    <div className="text-sm font-semibold text-white mt-1.5 leading-snug line-clamp-1">
+                      {c.title}
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-sky-200/80">
+                      <span className="rounded bg-slate-900/65 px-1.5 py-0.5">
+                        {c.suspectCount} suspects
+                      </span>
+                      <span className="rounded bg-slate-900/65 px-1.5 py-0.5">
+                        {c.evidenceCount} exhibits
+                      </span>
+                      <span className="rounded bg-slate-900/65 px-1.5 py-0.5 text-cyan-200 uppercase">
+                        {c.difficulty}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        {/* Main Neon Cyber Dock Workspace */}
+        <main className="flex-1 min-w-0 p-4 sm:p-6 space-y-5 overflow-y-auto">
+          {/* Live Toast Banner */}
+          {banner && (
+            <div
+              className={`rounded-xl border px-4 py-3 font-mono text-xs flex items-center justify-between gap-3 shadow-lg ${
+                banner.kind === 'ok'
+                  ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-100'
+                  : 'border-rose-400/70 bg-rose-500/20 text-rose-100'
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                {banner.kind === 'ok' ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+                ) : (
+                  <AlertTriangle className="w-4 h-4 text-rose-300 shrink-0" />
+                )}
+                {banner.text}
+              </span>
+              <button
+                type="button"
+                onClick={() => setBanner(null)}
+                className="text-current opacity-80 hover:opacity-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Concise Live KPI Telemetry Ribbon */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 font-mono">
+            <div className="cyber-kpi rounded-xl p-3.5">
+              <div className="text-[10px] text-sky-200/80 uppercase">TOTAL CASES</div>
+              <div className="mt-1 flex items-baseline justify-between">
+                <span className="text-xl font-bold text-white">{cases.length}</span>
+                <span className="text-[10px] text-emerald-300">{publishedCount} LIVE</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setTab('suspects')}
+              className="cyber-kpi rounded-xl p-3.5 text-left cursor-pointer"
+            >
+              <div className="text-[10px] text-sky-200/80 uppercase">SUSPECT PROFILES</div>
+              <div className="mt-1 flex items-baseline justify-between">
+                <span className="text-xl font-bold text-white">{totalSuspects}</span>
+                <span className="text-[10px] text-amber-300">
+                  {detail?.suspects.length ?? 0} active
+                </span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTab('evidence')}
+              className="cyber-kpi rounded-xl p-3.5 text-left cursor-pointer"
+            >
+              <div className="text-[10px] text-sky-200/80 uppercase">FORENSIC EXHIBITS</div>
+              <div className="mt-1 flex items-baseline justify-between">
+                <span className="text-xl font-bold text-white">{totalExhibits}</span>
+                <span className="text-[10px] text-cyan-300">
+                  {detail?.evidence.length ?? 0} active
+                </span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTab('sessions')}
+              className="cyber-kpi rounded-xl p-3.5 text-left cursor-pointer"
+            >
+              <div className="text-[10px] text-sky-200/80 uppercase">PLAYER SESSIONS</div>
+              <div className="mt-1 flex items-baseline justify-between">
+                <span className="text-xl font-bold text-white">{totalSessions}</span>
+                <span className="text-[10px] text-violet-300">AUDIT ↗</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTab('supabase')}
+              className="cyber-kpi rounded-xl p-3.5 text-left cursor-pointer col-span-2 sm:col-span-1"
+            >
+              <div className="text-[10px] text-sky-200/80 uppercase flex items-center gap-1">
+                <Cloud className="w-3 h-3 text-emerald-300" /> SUPABASE VAULT
+              </div>
+              <div className="mt-1 flex items-baseline justify-between">
+                <span className="text-sm font-bold text-emerald-300">CLOUD SYNCED</span>
+                <span className="text-[10px] text-cyan-200">MANAGE →</span>
+              </div>
+            </button>
+          </div>
+
+          {/* Floating Neon Cyber Dock Navigation Bar */}
+          <nav
+            aria-label="Admin Cyber Dock Navigation"
+            className="cyber-dock-bar rounded-2xl p-2 flex flex-wrap items-center gap-1.5 font-mono text-xs"
+          >
+            {(
+              [
+                ['config', 'Config & Scoring', null, Sliders],
+                ['suspects', 'Suspects', detail?.suspects.length ?? 0, Users],
+                ['evidence', 'Evidence & Vault', detail?.evidence.length ?? 0, FileSearch],
+                ['timeline', 'Timeline', detail?.timelineEvents.length ?? 0, CalendarClock],
+                ['solution', 'Solution Key', null, KeyRound],
+                ['validate', 'Validator', null, FlaskConical],
+                ['supabase', 'Supabase Cloud', null, Database],
+                ['sessions', 'Sessions & Audit', null, Activity],
+              ] as const
+            ).map(([id, label, count, Icon]) => {
+              const active = tab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTab(id)}
+                  className={`cyber-dock-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 cursor-pointer ${
+                    active
+                      ? id === 'solution'
+                        ? 'bg-gradient-to-r from-rose-500/35 to-red-600/35 border border-rose-300/70 text-white font-semibold shadow-[0_0_18px_-4px_rgba(244,63,94,0.65)]'
+                        : id === 'supabase'
+                          ? 'bg-gradient-to-r from-emerald-500/30 to-teal-500/30 border border-emerald-300/70 text-emerald-50 font-semibold shadow-[0_0_18px_-4px_rgba(52,211,153,0.6)]'
+                          : 'cyber-dock-pill-active font-semibold'
+                      : 'text-sky-100/80 border border-transparent hover:bg-sky-400/10 hover:text-white'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{label}</span>
+                  {count !== null && (
+                    <span
+                      className={`ml-0.5 rounded-full px-1.5 py-0.2 text-[10px] ${
+                        active ? 'bg-white/20 text-white' : 'bg-slate-900/65 text-sky-200'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
 
           {/* TAB: SUPABASE STORAGE & DATABASE CONNECTIVITY */}
           {tab === 'supabase' && (
@@ -838,177 +1070,273 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
           {tab === 'sessions' && <AdminSessionsAuditTab />}
 
           {tab !== 'supabase' && tab !== 'sessions' && !detail && (
-            <div className="py-16 text-center font-mono text-xs text-[#7f8ca1]">
-              LOADING CASE CONFIGURATION DOSSIER...
+            <div className="cyber-dock-glass rounded-2xl py-16 text-center font-mono text-xs text-cyan-200 tracking-widest">
+              SYNCHRONIZING CASE STUDIO DOSSIER...
             </div>
           )}
 
           {tab !== 'supabase' && tab !== 'sessions' && detail && (
             <>
-              {/* Case Action Toolbar */}
-              <div className="rounded-lg border border-[#242c3b] bg-[#10141c] p-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="font-mono text-[10px] text-[#c88a2e] uppercase">
-                    EDITING CASE // {detail.case.caseNumber} ({detail.case.status.toUpperCase()})
+              {/* Concise Interactive Case Command Header + 5-Pillar Readiness Tracker */}
+              <div className="cyber-dock-glass rounded-2xl p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase">
+                      <span className="rounded-full border border-cyan-300/50 bg-cyan-400/15 px-2.5 py-0.5 text-cyan-200 font-bold">
+                        {detail.case.caseNumber}
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 font-semibold ${
+                          detail.case.status === 'published'
+                            ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-400/40'
+                            : 'bg-amber-400/20 text-amber-200 border border-amber-400/40'
+                        }`}
+                      >
+                        {detail.case.status}
+                      </span>
+                      <span className="text-sky-200/75">{detail.case.classification}</span>
+                    </div>
+                    <h1 className="text-xl sm:text-2xl font-semibold text-white mt-1.5">
+                      {detail.case.title}
+                    </h1>
                   </div>
-                  <h1 className="text-xl font-semibold text-[#e8ecf2]">{detail.case.title}</h1>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/cases/${detail.case.id}`}
+                      className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-lg border border-sky-300/50 bg-sky-400/15 hover:bg-sky-400/25 px-3 py-1.5 font-mono text-xs text-sky-100"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-cyan-300" /> PREVIEW
+                    </Link>
+
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={handleDuplicateCase}
+                      className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-lg border border-slate-500/45 bg-slate-800/70 hover:border-cyan-300 px-3 py-1.5 font-mono text-xs text-slate-100 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" /> CLONE
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={handleRunValidation}
+                      className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-lg border border-amber-300/55 bg-amber-400/15 hover:bg-amber-400/25 px-3 py-1.5 font-mono text-xs text-amber-200 cursor-pointer"
+                    >
+                      <FlaskConical className="w-3.5 h-3.5" /> VALIDATE
+                    </button>
+
+                    {detail.case.status !== 'published' ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleSaveConfig('published')}
+                        className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-400 to-teal-400 hover:brightness-110 px-4 py-1.5 font-mono text-xs font-bold text-slate-950 shadow-[0_0_20px_-5px_rgba(52,211,153,0.75)] cursor-pointer"
+                      >
+                        <Rocket className="w-3.5 h-3.5" /> PUBLISH LIVE
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleSaveConfig('archived')}
+                        className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-lg border border-slate-400/50 bg-slate-700/60 hover:bg-slate-600/70 px-3 py-1.5 font-mono text-xs text-slate-100 cursor-pointer"
+                      >
+                        <Archive className="w-3.5 h-3.5" /> ARCHIVE
+                      </button>
+                    )}
+
+                    {detail.case.status !== 'published' && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleDeleteSelectedCase()}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-400/55 bg-rose-500/20 hover:bg-rose-500/35 px-2.5 py-1.5 font-mono text-xs text-rose-200 cursor-pointer"
+                        title="Delete Draft Case & Purge Supabase Storage"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href={`/cases/${detail.case.id}`}
-                    className="inline-flex items-center gap-1.5 rounded border border-[#3b82a6] bg-[#3b82a6]/15 hover:bg-[#3b82a6]/25 px-3 py-1.5 font-mono text-xs text-[#7dd3fc]"
-                  >
-                    <Eye className="w-3.5 h-3.5" /> PREVIEW CASE
-                  </Link>
+                {/* Friendly Interactive 5-Pillar Readiness Bar */}
+                <div className="pt-3 border-t border-sky-300/15 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                    {readinessSteps.map((st) => (
+                      <button
+                        key={st.label}
+                        type="button"
+                        onClick={() => setTab(st.target)}
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 border transition cursor-pointer ${
+                          st.ok
+                            ? 'border-emerald-400/45 bg-emerald-400/15 text-emerald-200 hover:bg-emerald-400/25'
+                            : 'border-amber-300/45 bg-amber-400/12 text-amber-200 hover:bg-amber-400/25'
+                        }`}
+                      >
+                        {st.ok ? (
+                          <CheckCircle2 className="w-3 h-3 text-emerald-300" />
+                        ) : (
+                          <AlertTriangle className="w-3 h-3 text-amber-300" />
+                        )}
+                        {st.label}
+                      </button>
+                    ))}
+                  </div>
 
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={handleDuplicateCase}
-                    className="inline-flex items-center gap-1.5 rounded border border-[#2a3345] bg-[#151a24] hover:border-[#c88a2e] px-3 py-1.5 font-mono text-xs text-[#cbd5e1] cursor-pointer"
-                  >
-                    <Copy className="w-3.5 h-3.5" /> DUPLICATE
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={handleRunValidation}
-                    className="inline-flex items-center gap-1.5 rounded border border-[#c88a2e]/60 bg-[#c88a2e]/15 hover:bg-[#c88a2e]/25 px-3 py-1.5 font-mono text-xs text-[#e3a74c] cursor-pointer"
-                  >
-                    <FlaskConical className="w-3.5 h-3.5" /> VALIDATE
-                  </button>
-
-                  {detail.case.status !== 'published' ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => handleSaveConfig('published')}
-                      className="inline-flex items-center gap-1.5 rounded bg-[#2e7d5b] hover:bg-[#38946c] px-3.5 py-1.5 font-mono text-xs font-semibold text-white cursor-pointer"
-                    >
-                      <Rocket className="w-3.5 h-3.5" /> PUBLISH CASE
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => handleSaveConfig('archived')}
-                      className="inline-flex items-center gap-1.5 rounded border border-[#475569] bg-[#1b2230] hover:bg-[#273145] px-3 py-1.5 font-mono text-xs text-[#cbd5e1] cursor-pointer"
-                    >
-                      <Archive className="w-3.5 h-3.5" /> ARCHIVE
-                    </button>
-                  )}
-
-                  {detail.case.status !== 'published' && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleDeleteSelectedCase()}
-                      className="inline-flex items-center gap-1 rounded border border-[#dc2626]/60 bg-[#9e1b24]/20 hover:bg-[#9e1b24]/40 px-2.5 py-1.5 font-mono text-xs text-[#fca5a5] cursor-pointer"
-                      title="Delete Draft Case & Purge Supabase Storage"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
+                  <div className="flex items-center gap-2.5 font-mono text-[11px] min-w-[160px]">
+                    <div className="flex-1 h-2 rounded-full bg-slate-900/80 overflow-hidden border border-sky-300/20">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-sky-400 to-emerald-400 transition-all duration-300"
+                        style={{ width: `${readinessPct}%` }}
+                      />
+                    </div>
+                    <span className="text-cyan-200 font-bold">{readinessPct}%</span>
+                  </div>
                 </div>
               </div>
 
               {/* TAB 1: CASE CONFIG & SCORING */}
               {tab === 'config' && (
                 <div className="space-y-5">
-                  <div className="rounded-lg border border-[#232b3a] bg-[#0f131b] p-5 grid md:grid-cols-2 gap-4 text-xs">
-                    <div>
-                      <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">CASE TITLE</label>
-                      <input
-                        value={cfg.title}
-                        onChange={(e) => setCfg({ ...cfg, title: e.target.value })}
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 text-white"
-                      />
+                  <div className="cyber-dock-glass rounded-2xl p-5 space-y-4 text-xs">
+                    <div className="flex items-center justify-between border-b border-sky-300/15 pb-2.5">
+                      <span className="font-mono text-xs uppercase tracking-[0.16em] text-cyan-200 font-semibold">
+                        CASE METADATA &amp; OPERATIONAL BRIEFING
+                      </span>
+                      <span className="font-mono text-[10px] text-sky-200/70">
+                        AUTO-SYNCS TO SUPABASE CLOUD ON SAVE
+                      </span>
                     </div>
-                    <div>
-                      <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">CASE NUMBER</label>
-                      <input
-                        value={cfg.caseNumber}
-                        onChange={(e) => setCfg({ ...cfg, caseNumber: e.target.value })}
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 font-mono text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">SUBTITLE</label>
-                      <input
-                        value={cfg.subtitle}
-                        onChange={(e) => setCfg({ ...cfg, subtitle: e.target.value })}
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">CLASSIFICATION STAMP</label>
-                      <input
-                        value={cfg.classification}
-                        onChange={(e) => setCfg({ ...cfg, classification: e.target.value })}
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 font-mono text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">VICTIM NAME</label>
-                      <input
-                        value={cfg.victimName}
-                        onChange={(e) => setCfg({ ...cfg, victimName: e.target.value })}
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">INCIDENT LOCATION</label>
-                      <input
-                        value={cfg.incidentLocation}
-                        onChange={(e) => setCfg({ ...cfg, incidentLocation: e.target.value })}
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 text-white"
-                      />
-                    </div>
-                    <div className="md:col-span-2">
-                      <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">EXECUTIVE SUMMARY</label>
-                      <textarea
-                        rows={2}
-                        value={cfg.summary}
-                        onChange={(e) => setCfg({ ...cfg, summary: e.target.value })}
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] p-3 text-white"
-                      />
-                    </div>
-                    <div className="md:col-span-2">
-                      <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">OPERATIONAL BRIEFING (MARKDOWN)</label>
-                      <textarea
-                        rows={5}
-                        value={cfg.briefingMarkdown}
-                        onChange={(e) => setCfg({ ...cfg, briefingMarkdown: e.target.value })}
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] p-3 font-mono text-white"
-                      />
+
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block font-mono text-[10px] text-sky-200/80 mb-1">CASE TITLE</label>
+                        <input
+                          value={cfg.title}
+                          onChange={(e) => setCfg({ ...cfg, title: e.target.value })}
+                          className="cyber-input w-full rounded-lg px-3 py-2 text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-mono text-[10px] text-sky-200/80 mb-1">CASE NUMBER</label>
+                        <input
+                          value={cfg.caseNumber}
+                          onChange={(e) => setCfg({ ...cfg, caseNumber: e.target.value })}
+                          className="cyber-input w-full rounded-lg px-3 py-2 font-mono text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-mono text-[10px] text-sky-200/80 mb-1">SUBTITLE</label>
+                        <input
+                          value={cfg.subtitle}
+                          onChange={(e) => setCfg({ ...cfg, subtitle: e.target.value })}
+                          className="cyber-input w-full rounded-lg px-3 py-2 text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-mono text-[10px] text-sky-200/80 mb-1">CLASSIFICATION STAMP</label>
+                        <input
+                          value={cfg.classification}
+                          onChange={(e) => setCfg({ ...cfg, classification: e.target.value })}
+                          className="cyber-input w-full rounded-lg px-3 py-2 font-mono text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-mono text-[10px] text-sky-200/80 mb-1">VICTIM NAME</label>
+                        <input
+                          value={cfg.victimName}
+                          onChange={(e) => setCfg({ ...cfg, victimName: e.target.value })}
+                          className="cyber-input w-full rounded-lg px-3 py-2 text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-mono text-[10px] text-sky-200/80 mb-1">INCIDENT LOCATION</label>
+                        <input
+                          value={cfg.incidentLocation}
+                          onChange={(e) => setCfg({ ...cfg, incidentLocation: e.target.value })}
+                          className="cyber-input w-full rounded-lg px-3 py-2 text-white"
+                        />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="block font-mono text-[10px] text-sky-200/80 mb-1">EXECUTIVE SUMMARY (PUBLIC COMMERCIAL PREVIEW)</label>
+                        <textarea
+                          rows={2}
+                          value={cfg.summary}
+                          onChange={(e) => setCfg({ ...cfg, summary: e.target.value })}
+                          className="cyber-input w-full rounded-lg p-3 text-white"
+                        />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="block font-mono text-[10px] text-sky-200/80 mb-1">OPERATIONAL BRIEFING (MARKDOWN)</label>
+                        <textarea
+                          rows={5}
+                          value={cfg.briefingMarkdown}
+                          onChange={(e) => setCfg({ ...cfg, briefingMarkdown: e.target.value })}
+                          className="cyber-input w-full rounded-lg p-3 font-mono text-white"
+                        />
+                      </div>
                     </div>
                   </div>
 
-                  {/* Timer & Scoring Configuration */}
-                  <div className="rounded-lg border border-[#232b3a] bg-[#0f131b] p-5 space-y-4 text-xs">
-                    <div className="font-mono text-xs uppercase text-[#e3a74c] font-semibold">
-                      TIMER POLICY &amp; SERVER SCORING WEIGHTS (TOTAL: {weightSum}/100)
+                  {/* Timer & Scoring Configuration with Live Visual Balance Bar */}
+                  <div className="cyber-dock-glass rounded-2xl p-5 space-y-4 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-300/15 pb-2.5">
+                      <span className="font-mono text-xs uppercase tracking-[0.16em] text-amber-300 font-semibold">
+                        TIMER POLICY &amp; SERVER SCORING WEIGHTS
+                      </span>
+                      <span
+                        className={`font-mono text-[11px] px-2.5 py-0.5 rounded-full font-bold border ${
+                          weightSum === 100
+                            ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200'
+                            : 'border-amber-400/60 bg-amber-400/20 text-amber-200'
+                        }`}
+                      >
+                        WEIGHT BALANCE: {weightSum} / 100
+                      </span>
                     </div>
+
+                    {/* Interactive Visual 5-Pillar Weight Distribution Bar */}
+                    <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-slate-900/80 border border-sky-300/20">
+                      {(
+                        [
+                          ['killer', 'bg-rose-400'],
+                          ['motive', 'bg-amber-400'],
+                          ['method', 'bg-cyan-400'],
+                          ['timeline', 'bg-violet-400'],
+                          ['evidence', 'bg-emerald-400'],
+                        ] as const
+                      ).map(([k, colorCls]) => (
+                        <div
+                          key={k}
+                          className={`${colorCls} transition-all duration-300`}
+                          style={{
+                            width: `${weightSum > 0 ? (cfg.scoringConfig.weights[k] / weightSum) * 100 : 20}%`,
+                          }}
+                          title={`${k.toUpperCase()}: ${cfg.scoringConfig.weights[k]} pts`}
+                        />
+                      ))}
+                    </div>
+
                     <div className="grid sm:grid-cols-4 gap-3">
                       <div>
-                        <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">DURATION (SECONDS)</label>
+                        <label className="block font-mono text-[10px] text-sky-200/80 mb-1">DURATION (SECONDS)</label>
                         <input
                           type="number"
                           value={cfg.defaultDurationSeconds}
                           onChange={(e) => setCfg({ ...cfg, defaultDurationSeconds: Number(e.target.value) })}
-                          className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 font-mono text-white"
+                          className="cyber-input w-full rounded-lg px-3 py-2 font-mono text-white"
                         />
                       </div>
                       <div>
-                        <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">EXPIRY POLICY</label>
+                        <label className="block font-mono text-[10px] text-sky-200/80 mb-1">EXPIRY POLICY</label>
                         <select
                           value={cfg.expiryPolicy}
                           onChange={(e) =>
                             setCfg({ ...cfg, expiryPolicy: e.target.value as typeof cfg.expiryPolicy })
                           }
-                          className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 font-mono text-white"
+                          className="cyber-input w-full rounded-lg px-3 py-2 font-mono text-white"
                         >
                           <option value="allow_late_penalty">Allow Late (Penalty)</option>
                           <option value="hard_lock">Hard Lock on Expiry</option>
@@ -1016,29 +1344,37 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                         </select>
                       </div>
                       <div>
-                        <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">LATE PENALTY %</label>
+                        <label className="block font-mono text-[10px] text-sky-200/80 mb-1">LATE PENALTY %</label>
                         <input
                           type="number"
                           value={cfg.latePenaltyPercent}
                           onChange={(e) => setCfg({ ...cfg, latePenaltyPercent: Number(e.target.value) })}
-                          className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 font-mono text-white"
+                          className="cyber-input w-full rounded-lg px-3 py-2 font-mono text-white"
                         />
                       </div>
                       <div>
-                        <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">PRICE (CENTS)</label>
+                        <label className="block font-mono text-[10px] text-sky-200/80 mb-1">PRICE (CENTS)</label>
                         <input
                           type="number"
                           value={cfg.priceCents}
                           onChange={(e) => setCfg({ ...cfg, priceCents: Number(e.target.value) })}
-                          className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 font-mono text-white"
+                          className="cyber-input w-full rounded-lg px-3 py-2 font-mono text-white"
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                      {(['killer', 'motive', 'method', 'timeline', 'evidence'] as const).map((k) => (
+                      {(
+                        [
+                          ['killer', 'text-rose-300'],
+                          ['motive', 'text-amber-300'],
+                          ['method', 'text-cyan-300'],
+                          ['timeline', 'text-violet-300'],
+                          ['evidence', 'text-emerald-300'],
+                        ] as const
+                      ).map(([k, txtCls]) => (
                         <div key={k}>
-                          <label className="block font-mono text-[10px] uppercase text-[#8b98ae] mb-1">
+                          <label className={`block font-mono text-[10px] uppercase ${txtCls} mb-1`}>
                             {k} WT
                           </label>
                           <input
@@ -1056,7 +1392,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                                 },
                               })
                             }
-                            className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 font-mono text-white"
+                            className="cyber-input w-full rounded-lg px-3 py-2 font-mono text-white"
                           />
                         </div>
                       ))}
@@ -1067,9 +1403,9 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                         type="button"
                         disabled={busy}
                         onClick={() => handleSaveConfig()}
-                        className="inline-flex items-center gap-2 rounded bg-[#9e1b24] hover:bg-[#b8202b] px-5 py-2 font-mono text-xs font-bold text-white cursor-pointer"
+                        className="cyber-dock-pill inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 px-5 py-2.5 font-mono text-xs font-bold text-slate-950 shadow-[0_0_20px_-5px_rgba(56,189,248,0.75)] cursor-pointer"
                       >
-                        <Save className="w-4 h-4" /> SAVE CONFIGURATION
+                        <Save className="w-4 h-4" /> SAVE &amp; SYNC CONFIGURATION
                       </button>
                     </div>
                   </div>
@@ -1082,9 +1418,9 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                   <div className="lg:col-span-6 space-y-4">
                     <form
                       onSubmit={handleAddSuspect}
-                      className="rounded-lg border border-[#232b3a] bg-[#0f131b] p-4 space-y-3 text-xs"
+                      className="cyber-dock-glass rounded-2xl p-5 space-y-3 text-xs"
                     >
-                      <div className="font-mono text-xs uppercase text-[#e3a74c] font-semibold">
+                      <div className="font-mono text-xs uppercase tracking-wider text-cyan-200 font-semibold">
                         ADD SUSPECT OR WITNESS PROFILE
                       </div>
                       <div className="grid grid-cols-2 gap-2.5">
@@ -1093,12 +1429,12 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                           placeholder="Code (e.g. SUS-05)"
                           value={susForm.suspectCode}
                           onChange={(e) => setSusForm({ ...susForm, suspectCode: e.target.value })}
-                          className="rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 font-mono text-white"
+                          className="cyber-input rounded-lg px-3 py-2 font-mono"
                         />
                         <select
                           value={susForm.roleType}
                           onChange={(e) => setSusForm({ ...susForm, roleType: e.target.value })}
-                          className="rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 font-mono text-white"
+                          className="cyber-input rounded-lg px-3 py-2 font-mono"
                         >
                           <option value="suspect">Suspect</option>
                           <option value="witness">Witness</option>
@@ -1109,38 +1445,38 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                           placeholder="Full Name"
                           value={susForm.fullName}
                           onChange={(e) => setSusForm({ ...susForm, fullName: e.target.value })}
-                          className="col-span-2 rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 text-white"
+                          className="cyber-input col-span-2 rounded-lg px-3 py-2"
                         />
                         <input
                           placeholder="Occupation"
                           value={susForm.occupation}
                           onChange={(e) => setSusForm({ ...susForm, occupation: e.target.value })}
-                          className="rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 text-white"
+                          className="cyber-input rounded-lg px-3 py-2"
                         />
                         <input
                           placeholder="Relationship to Victim"
                           value={susForm.relationshipToVictim}
                           onChange={(e) => setSusForm({ ...susForm, relationshipToVictim: e.target.value })}
-                          className="rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 text-white"
+                          className="cyber-input rounded-lg px-3 py-2"
                         />
                         <textarea
                           rows={2}
                           placeholder="Potential Motive (Never spoil solution!)"
                           value={susForm.motiveSummary}
                           onChange={(e) => setSusForm({ ...susForm, motiveSummary: e.target.value })}
-                          className="col-span-2 rounded border border-[#2a3345] bg-[#090b10] p-2.5 text-white"
+                          className="cyber-input col-span-2 rounded-lg p-2.5"
                         />
                         <textarea
                           rows={2}
                           placeholder="Stated Alibi"
                           value={susForm.alibiSummary}
                           onChange={(e) => setSusForm({ ...susForm, alibiSummary: e.target.value })}
-                          className="col-span-2 rounded border border-[#2a3345] bg-[#090b10] p-2.5 text-white"
+                          className="cyber-input col-span-2 rounded-lg p-2.5"
                         />
                       </div>
                       <button
                         type="submit"
-                        className="w-full rounded bg-[#9e1b24] hover:bg-[#b8202b] py-2 font-mono text-xs font-bold text-white cursor-pointer"
+                        className="cyber-dock-pill w-full rounded-lg bg-gradient-to-r from-cyan-400 to-indigo-400 hover:brightness-110 py-2.5 font-mono text-xs font-bold text-slate-950 cursor-pointer"
                       >
                         + CREATE PROFILE (AUTO-GENERATES BIOMETRIC PORTRAIT)
                       </button>
@@ -1149,16 +1485,16 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                     {/* Suspect Relationship Linker */}
                     <form
                       onSubmit={handleAddSuspectRel}
-                      className="rounded-lg border border-[#232b3a] bg-[#0f131b] p-4 space-y-2.5 text-xs"
+                      className="cyber-dock-glass rounded-2xl p-5 space-y-2.5 text-xs"
                     >
-                      <div className="font-mono text-xs uppercase text-[#e3a74c] font-semibold">
+                      <div className="font-mono text-xs uppercase tracking-wider text-amber-300 font-semibold">
                         LINK SUSPECT RELATIONSHIP
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <select
                           value={srelForm.sourceSuspectId}
                           onChange={(e) => setSrelForm({ ...srelForm, sourceSuspectId: e.target.value })}
-                          className="rounded border border-[#2a3345] bg-[#090b10] px-2 py-1.5 font-mono text-white"
+                          className="cyber-input rounded-lg px-2.5 py-2 font-mono"
                         >
                           <option value="">Source Subject...</option>
                           {detail.suspects.map((s) => (
@@ -1170,7 +1506,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                         <select
                           value={srelForm.targetSuspectId}
                           onChange={(e) => setSrelForm({ ...srelForm, targetSuspectId: e.target.value })}
-                          className="rounded border border-[#2a3345] bg-[#090b10] px-2 py-1.5 font-mono text-white"
+                          className="cyber-input rounded-lg px-2.5 py-2 font-mono"
                         >
                           <option value="">Target Subject...</option>
                           {detail.suspects.map((s) => (
@@ -1185,12 +1521,12 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                           placeholder="Relationship label"
                           value={srelForm.relationshipLabel}
                           onChange={(e) => setSrelForm({ ...srelForm, relationshipLabel: e.target.value })}
-                          className="rounded border border-[#2a3345] bg-[#090b10] px-3 py-1.5 text-white"
+                          className="cyber-input rounded-lg px-3 py-2"
                         />
                         <select
                           value={srelForm.relationshipType}
                           onChange={(e) => setSrelForm({ ...srelForm, relationshipType: e.target.value })}
-                          className="rounded border border-[#2a3345] bg-[#090b10] px-2 py-1.5 font-mono text-white"
+                          className="cyber-input rounded-lg px-2.5 py-2 font-mono"
                         >
                           <option value="conflict">Conflict</option>
                           <option value="secret">Secret</option>
@@ -1201,77 +1537,142 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                       </div>
                       <button
                         type="submit"
-                        className="rounded border border-[#c88a2e]/60 bg-[#c88a2e]/15 px-3 py-1.5 font-mono text-xs text-[#e3a74c] cursor-pointer"
+                        className="rounded-lg border border-amber-300/60 bg-amber-400/15 hover:bg-amber-400/25 px-3.5 py-1.5 font-mono text-xs text-amber-200 cursor-pointer transition"
                       >
                         + ADD RELATIONSHIP EDGE
                       </button>
                     </form>
                   </div>
 
-                  {/* Existing Suspects List */}
-                  <div className="lg:col-span-6 space-y-2.5">
-                    {detail.suspects.map((s) => (
-                      <div
-                        key={s.id}
-                        className="rounded-lg border border-[#222937] bg-[#0f131b] p-3.5 flex items-start justify-between gap-3"
-                      >
-                        <div>
-                          <div className="font-mono text-[10px] text-[#e3a74c]">
-                            {s.suspectCode} · {s.roleType.toUpperCase()}
-                          </div>
-                          <div className="text-sm font-semibold text-[#e8ecf2]">{s.fullName}</div>
-                          <div className="text-xs text-[#8b98ae]">{s.occupation}</div>
-                          <div className="text-[11px] text-[#728096] mt-1">Alibi: {s.alibiSummary}</div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await fetch(
-                              `/api/admin/cases/${selectedCaseId}/suspects?suspectId=${s.id}`,
-                              { method: 'DELETE' },
-                            );
-                            await loadCaseDetail(selectedCaseId);
-                            await loadCasesList();
-                          }}
-                          className="p-1.5 rounded border border-[#2a3345] hover:border-[#dc2626] text-[#8b98ae] hover:text-[#f87171] cursor-pointer"
+                  {/* Searchable Existing Suspects List */}
+                  <div className="lg:col-span-6 space-y-3">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-sky-300/75 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={suspectSearch}
+                        onChange={(e) => setSuspectSearch(e.target.value)}
+                        placeholder={`Search ${detail.suspects.length} suspect profile(s)...`}
+                        className="cyber-input w-full rounded-xl pl-8 pr-3 py-2 text-xs"
+                      />
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {filteredSuspects.map((s) => (
+                        <div
+                          key={s.id}
+                          className="cyber-dock-glass rounded-xl p-4 flex items-start justify-between gap-3"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+                              <span className="rounded bg-cyan-400/20 border border-cyan-300/40 px-1.5 py-0.5 text-cyan-200 font-bold">
+                                {s.suspectCode}
+                              </span>
+                              <span className="text-amber-300 uppercase">{s.roleType}</span>
+                              {s.alibiVerified && (
+                                <span className="rounded bg-emerald-400/15 px-1.5 py-0.5 text-emerald-200">
+                                  ALIBI VERIFIED
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-sm font-semibold text-white mt-1">{s.fullName}</div>
+                            <div className="text-xs text-sky-200/80">{s.occupation}</div>
+                            {s.alibiSummary && (
+                              <div className="text-[11px] text-slate-300/80 mt-1 line-clamp-2">
+                                Alibi: {s.alibiSummary}
+                              </div>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await fetch(
+                                `/api/admin/cases/${selectedCaseId}/suspects?suspectId=${s.id}`,
+                                { method: 'DELETE' },
+                              );
+                              await loadCaseDetail(selectedCaseId);
+                              await loadCasesList();
+                            }}
+                            className="p-2 rounded-lg border border-slate-600/50 hover:border-rose-400 bg-slate-800/70 text-slate-300 hover:text-rose-200 cursor-pointer transition"
+                            title="Delete Profile"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               )}
 
-              {/* TAB 3: EVIDENCE, HIDDEN CLUES & BULK UPLOAD */}
+              {/* TAB 3: EVIDENCE, HIDDEN CLUES & INTERACTIVE NEON BULK UPLOADER */}
               {tab === 'evidence' && (
                 <div className="space-y-5">
                   <div className="grid lg:grid-cols-2 gap-5">
-                    {/* Bulk Multi-File Uploader */}
+                    {/* Interactive Drag-and-Drop Neon Bulk Uploader */}
                     <form
                       onSubmit={handleBulkUpload}
-                      className="rounded-lg border border-[#c88a2e]/50 bg-[#14120e] p-5 space-y-3 text-xs"
+                      className="cyber-dock-glass rounded-2xl p-5 space-y-3 text-xs"
                     >
-                      <div className="font-mono text-xs uppercase text-[#e3a74c] font-semibold flex items-center gap-2">
-                        <Upload className="w-4 h-4" />
-                        BULK EVIDENCE UPLOADER (PRIVATE OBJECT STORAGE)
+                      <div className="font-mono text-xs uppercase tracking-wider text-cyan-200 font-semibold flex items-center gap-2">
+                        <Upload className="w-4 h-4 text-cyan-300" />
+                        BULK EVIDENCE UPLOADER (SUPABASE PRIVATE VAULT)
                       </div>
-                      <p className="text-[11px] text-[#9aa5b8]">
-                        Drop or select multiple PDF, PNG/JPG/SVG, WAV/MP3, MP4/WebM, CSV, or TXT
-                        files. Automatically detects viewer type, computes SHA-256, and assigns
-                        sequential evidence codes.
+                      <p className="text-[11px] text-sky-100/80">
+                        Drag &amp; drop or browse PDF, PNG/JPG/SVG, WAV/MP3, MP4/WebM, CSV, or TXT
+                        files. Auto-detects viewer format, verifies SHA-256, and syncs to Supabase.
                       </p>
 
-                      <input
-                        type="file"
-                        multiple
-                        onChange={(e) => setBulkFiles(Array.from(e.target.files ?? []))}
-                        className="w-full rounded border border-dashed border-[#c88a2e]/60 bg-[#090b10] p-4 font-mono text-xs text-[#cbd5e1] cursor-pointer"
-                      />
+                      <label
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setDragActive(true);
+                        }}
+                        onDragLeave={() => setDragActive(false)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setDragActive(false);
+                          const dropped = Array.from(e.dataTransfer.files ?? []);
+                          if (dropped.length > 0) setBulkFiles((prev) => [...prev, ...dropped]);
+                        }}
+                        className={`cyber-dropzone rounded-xl p-5 flex flex-col items-center justify-center text-center cursor-pointer ${
+                          dragActive ? 'cyber-dropzone-active' : ''
+                        }`}
+                      >
+                        <Upload className="w-6 h-6 text-cyan-300 mb-2" />
+                        <span className="font-mono text-xs text-white font-semibold">
+                          {dragActive ? 'DROP FILES INTO VAULT' : 'CLICK OR DRAG FILES HERE'}
+                        </span>
+                        <span className="font-mono text-[10px] text-sky-200/75 mt-1">
+                          Multi-file batch ingestion supported
+                        </span>
+                        <input
+                          type="file"
+                          multiple
+                          onChange={(e) => setBulkFiles(Array.from(e.target.files ?? []))}
+                          className="hidden"
+                        />
+                      </label>
 
                       {bulkFiles.length > 0 && (
-                        <div className="font-mono text-[10px] text-[#86efac]">
-                          READY TO UPLOAD: {bulkFiles.map((f) => f.name).join(', ')}
+                        <div className="flex flex-wrap gap-1.5">
+                          {bulkFiles.map((f, idx) => (
+                            <span
+                              key={`${f.name}-${idx}`}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-emerald-400/15 px-2.5 py-0.5 font-mono text-[10px] text-emerald-100"
+                            >
+                              {f.name}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setBulkFiles((prev) => prev.filter((_, i) => i !== idx))
+                                }
+                                className="hover:text-white cursor-pointer"
+                              >
+                                ×
+                              </button>
+                            </span>
+                          ))}
                         </div>
                       )}
 
@@ -1279,7 +1680,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                         <select
                           value={bulkSection}
                           onChange={(e) => setBulkSection(e.target.value)}
-                          className="rounded border border-[#2a3345] bg-[#090b10] px-2.5 py-2 font-mono text-white"
+                          className="cyber-input rounded-lg px-2.5 py-2 font-mono"
                         >
                           {EVIDENCE_SECTIONS.map((s) => (
                             <option key={s.value} value={s.value}>
@@ -1290,7 +1691,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                         <select
                           value={bulkClassification}
                           onChange={(e) => setBulkClassification(e.target.value)}
-                          className="rounded border border-[#2a3345] bg-[#090b10] px-2.5 py-2 font-mono text-white"
+                          className="cyber-input rounded-lg px-2.5 py-2 font-mono"
                         >
                           <option value="CONFIDENTIAL">CONFIDENTIAL</option>
                           <option value="RESTRICTED">RESTRICTED</option>
@@ -1304,24 +1705,24 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                         value={bulkTags}
                         onChange={(e) => setBulkTags(e.target.value)}
                         placeholder="Comma-separated tags..."
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 font-mono text-white"
+                        className="cyber-input w-full rounded-lg px-3 py-2 font-mono"
                       />
 
                       <button
                         type="submit"
                         disabled={busy || bulkFiles.length === 0}
-                        className="w-full rounded bg-[#c88a2e] hover:bg-[#dfa03f] disabled:opacity-40 text-[#07080b] font-mono text-xs font-bold py-2 cursor-pointer"
+                        className="cyber-dock-pill w-full rounded-lg bg-gradient-to-r from-amber-300 to-yellow-400 hover:brightness-110 disabled:opacity-40 text-slate-950 font-mono text-xs font-bold py-2.5 cursor-pointer"
                       >
-                        UPLOAD {bulkFiles.length || ''} FILE(S) TO PRIVATE VAULT
+                        UPLOAD {bulkFiles.length || ''} FILE(S) TO SUPABASE VAULT
                       </button>
                     </form>
 
                     {/* Manual Exhibit & Hidden Clue Creator */}
                     <form
                       onSubmit={handleAddEvidence}
-                      className="rounded-lg border border-[#232b3a] bg-[#0f131b] p-5 space-y-2.5 text-xs"
+                      className="cyber-dock-glass rounded-2xl p-5 space-y-2.5 text-xs"
                     >
-                      <div className="font-mono text-xs uppercase text-[#e3a74c] font-semibold">
+                      <div className="font-mono text-xs uppercase tracking-wider text-amber-300 font-semibold">
                         CREATE EXHIBIT / CONFIGURE HIDDEN CLUE
                       </div>
                       <div className="grid grid-cols-2 gap-2">
@@ -1330,12 +1731,12 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                           placeholder="Code (EV-016)"
                           value={evForm.evidenceCode}
                           onChange={(e) => setEvForm({ ...evForm, evidenceCode: e.target.value })}
-                          className="rounded border border-[#2a3345] bg-[#090b10] px-3 py-1.5 font-mono text-white"
+                          className="cyber-input rounded-lg px-3 py-1.5 font-mono"
                         />
                         <select
                           value={evForm.section}
                           onChange={(e) => setEvForm({ ...evForm, section: e.target.value })}
-                          className="rounded border border-[#2a3345] bg-[#090b10] px-2 py-1.5 font-mono text-white"
+                          className="cyber-input rounded-lg px-2 py-1.5 font-mono"
                         >
                           {EVIDENCE_SECTIONS.map((s) => (
                             <option key={s.value} value={s.value}>
@@ -1346,7 +1747,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                         <select
                           value={evForm.viewerType}
                           onChange={(e) => setEvForm({ ...evForm, viewerType: e.target.value })}
-                          className="rounded border border-[#2a3345] bg-[#090b10] px-2 py-1.5 font-mono text-white"
+                          className="cyber-input rounded-lg px-2 py-1.5 font-mono"
                         >
                           {VIEWER_TYPES.map((v) => (
                             <option key={v.value} value={v.value}>
@@ -1359,27 +1760,28 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                           placeholder="Exhibit Title"
                           value={evForm.title}
                           onChange={(e) => setEvForm({ ...evForm, title: e.target.value })}
-                          className="rounded border border-[#2a3345] bg-[#090b10] px-3 py-1.5 text-white"
+                          className="cyber-input rounded-lg px-3 py-1.5"
                         />
                       </div>
                       <input
                         placeholder="Short forensic summary"
                         value={evForm.summary}
                         onChange={(e) => setEvForm({ ...evForm, summary: e.target.value })}
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-1.5 text-white"
+                        className="cyber-input w-full rounded-lg px-3 py-1.5"
                       />
                       <textarea
                         rows={2}
                         placeholder="Exhibit transcript / document body / metadata record text..."
                         value={evForm.bodyText}
                         onChange={(e) => setEvForm({ ...evForm, bodyText: e.target.value })}
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] p-2 text-white"
+                        className="cyber-input w-full rounded-lg p-2.5"
                       />
-                      <label className="inline-flex items-center gap-2 font-mono text-[11px] text-[#e3a74c]">
+                      <label className="inline-flex items-center gap-2 font-mono text-[11px] text-amber-200 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={evForm.locked}
                           onChange={(e) => setEvForm({ ...evForm, locked: e.target.checked })}
+                          className="accent-cyan-400 w-4 h-4"
                         />
                         LOCK AS HIDDEN CLUE (SERVER PASSCODE PROTECTED)
                       </label>
@@ -1390,19 +1792,19 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                             placeholder="Unlock Passcode (e.g. 9042)"
                             value={evForm.passcode}
                             onChange={(e) => setEvForm({ ...evForm, passcode: e.target.value })}
-                            className="rounded border border-[#c88a2e] bg-[#090b10] px-3 py-1.5 font-mono text-white"
+                            className="cyber-input rounded-lg px-3 py-1.5 font-mono border-amber-400/60"
                           />
                           <input
                             placeholder="Clue Hint for Investigator"
                             value={evForm.hint}
                             onChange={(e) => setEvForm({ ...evForm, hint: e.target.value })}
-                            className="rounded border border-[#2a3345] bg-[#090b10] px-3 py-1.5 text-white"
+                            className="cyber-input rounded-lg px-3 py-1.5"
                           />
                         </div>
                       )}
                       <button
                         type="submit"
-                        className="w-full rounded bg-[#9e1b24] hover:bg-[#b8202b] py-2 font-mono text-xs font-bold text-white cursor-pointer"
+                        className="cyber-dock-pill w-full rounded-lg bg-gradient-to-r from-cyan-400 to-indigo-400 hover:brightness-110 py-2.5 font-mono text-xs font-bold text-slate-950 cursor-pointer"
                       >
                         + CREATE EVIDENCE EXHIBIT
                       </button>
@@ -1412,12 +1814,12 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                   {/* Evidence Relationships Creator */}
                   <form
                     onSubmit={handleAddEvidenceRel}
-                    className="rounded-lg border border-[#232b3a] bg-[#0f131b] p-4 grid sm:grid-cols-12 gap-2.5 items-center text-xs"
+                    className="cyber-dock-glass rounded-2xl p-4 grid sm:grid-cols-12 gap-2.5 items-center text-xs"
                   >
                     <select
                       value={erelForm.sourceEvidenceId}
                       onChange={(e) => setErelForm({ ...erelForm, sourceEvidenceId: e.target.value })}
-                      className="sm:col-span-3 rounded border border-[#2a3345] bg-[#090b10] px-2 py-1.5 font-mono text-white"
+                      className="cyber-input sm:col-span-3 rounded-lg px-2.5 py-2 font-mono"
                     >
                       <option value="">Source Exhibit...</option>
                       {detail.evidence.map((e) => (
@@ -1429,7 +1831,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                     <select
                       value={erelForm.relationType}
                       onChange={(e) => setErelForm({ ...erelForm, relationType: e.target.value })}
-                      className="sm:col-span-2 rounded border border-[#2a3345] bg-[#090b10] px-2 py-1.5 font-mono text-white"
+                      className="cyber-input sm:col-span-2 rounded-lg px-2 py-2 font-mono"
                     >
                       <option value="corroborates">corroborates</option>
                       <option value="contradicts">contradicts</option>
@@ -1440,7 +1842,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                     <select
                       value={erelForm.targetEvidenceId}
                       onChange={(e) => setErelForm({ ...erelForm, targetEvidenceId: e.target.value })}
-                      className="sm:col-span-3 rounded border border-[#2a3345] bg-[#090b10] px-2 py-1.5 font-mono text-white"
+                      className="cyber-input sm:col-span-3 rounded-lg px-2.5 py-2 font-mono"
                     >
                       <option value="">Target Exhibit...</option>
                       {detail.evidence.map((e) => (
@@ -1453,65 +1855,94 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                       placeholder="Relation note..."
                       value={erelForm.label}
                       onChange={(e) => setErelForm({ ...erelForm, label: e.target.value })}
-                      className="sm:col-span-2 rounded border border-[#2a3345] bg-[#090b10] px-2.5 py-1.5 text-white"
+                      className="cyber-input sm:col-span-2 rounded-lg px-2.5 py-2"
                     />
                     <button
                       type="submit"
-                      className="sm:col-span-2 rounded border border-[#c88a2e] bg-[#c88a2e]/15 py-1.5 font-mono text-xs text-[#e3a74c] cursor-pointer"
+                      className="sm:col-span-2 rounded-lg border border-cyan-300/60 bg-cyan-400/15 hover:bg-cyan-400/25 py-2 font-mono text-xs text-cyan-100 cursor-pointer transition"
                     >
                       + LINK EXHIBITS
                     </button>
                   </form>
 
-                  {/* Existing Evidence Table */}
-                  <div className="rounded-lg border border-[#222937] overflow-x-auto">
-                    <table className="w-full text-left font-mono text-xs border-collapse">
-                      <thead>
-                        <tr className="bg-[#141822] text-[#8b98ae] text-[10px] uppercase border-b border-[#252e3f]">
-                          <th className="px-3 py-2">Code</th>
-                          <th className="px-3 py-2">Title</th>
-                          <th className="px-3 py-2">Section</th>
-                          <th className="px-3 py-2">Viewer</th>
-                          <th className="px-3 py-2">Access</th>
-                          <th className="px-3 py-2">Delete</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#1d2432]">
-                        {detail.evidence.map((ev) => (
-                          <tr key={ev.id} className="bg-[#0c1017]">
-                            <td className="px-3 py-2 text-[#e3a74c] font-bold">{ev.evidenceCode}</td>
-                            <td className="px-3 py-2 font-sans text-[#e8ecf2]">{ev.title}</td>
-                            <td className="px-3 py-2 text-[#9aa5b8]">{ev.section}</td>
-                            <td className="px-3 py-2 uppercase">{ev.viewerType}</td>
-                            <td className="px-3 py-2">
-                              {ev.accessRules?.locked ? (
-                                <span className="text-[#f87171] inline-flex items-center gap-1">
-                                  <Lock className="w-3 h-3" /> PIN: {ev.accessRules.passcode}
-                                </span>
-                              ) : (
-                                <span className="text-[#6ee7b7]">OPEN</span>
-                              )}
-                            </td>
-                            <td className="px-3 py-2">
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  await fetch(
-                                    `/api/admin/cases/${selectedCaseId}/evidence?evidenceId=${ev.id}`,
-                                    { method: 'DELETE' },
-                                  );
-                                  await loadCaseDetail(selectedCaseId);
-                                  await loadCasesList();
-                                }}
-                                className="text-[#8b98ae] hover:text-[#f87171] cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </td>
-                          </tr>
+                  {/* Searchable Evidence Inventory */}
+                  <div className="cyber-dock-glass rounded-2xl overflow-hidden">
+                    <div className="p-3.5 border-b border-sky-300/15 flex flex-wrap items-center justify-between gap-2.5">
+                      <div className="relative flex-1 min-w-[200px]">
+                        <Search className="w-3.5 h-3.5 text-sky-300/75 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={evidenceSearch}
+                          onChange={(e) => setEvidenceSearch(e.target.value)}
+                          placeholder={`Filter ${detail.evidence.length} exhibit(s)...`}
+                          className="cyber-input w-full rounded-lg pl-8 pr-3 py-1.5 text-xs"
+                        />
+                      </div>
+                      <select
+                        value={evidenceSectionFilter}
+                        onChange={(e) => setEvidenceSectionFilter(e.target.value)}
+                        className="cyber-input rounded-lg px-2.5 py-1.5 font-mono text-xs"
+                      >
+                        <option value="all">All Sections ({detail.evidence.length})</option>
+                        {EVIDENCE_SECTIONS.map((s) => (
+                          <option key={s.value} value={s.value}>
+                            {s.label}
+                          </option>
                         ))}
-                      </tbody>
-                    </table>
+                      </select>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left font-mono text-xs border-collapse">
+                        <thead>
+                          <tr className="bg-slate-800/75 text-sky-200/80 text-[10px] uppercase border-b border-sky-300/15">
+                            <th className="px-3.5 py-2.5">Code</th>
+                            <th className="px-3.5 py-2.5">Title</th>
+                            <th className="px-3.5 py-2.5">Section</th>
+                            <th className="px-3.5 py-2.5">Viewer</th>
+                            <th className="px-3.5 py-2.5">Access</th>
+                            <th className="px-3.5 py-2.5">Delete</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-sky-300/10">
+                          {filteredEvidence.map((ev) => (
+                            <tr key={ev.id} className="hover:bg-sky-400/5 transition">
+                              <td className="px-3.5 py-2.5 text-cyan-300 font-bold">{ev.evidenceCode}</td>
+                              <td className="px-3.5 py-2.5 font-sans text-white font-medium">{ev.title}</td>
+                              <td className="px-3.5 py-2.5 text-sky-200/80">{ev.section}</td>
+                              <td className="px-3.5 py-2.5 uppercase text-violet-200">{ev.viewerType}</td>
+                              <td className="px-3.5 py-2.5">
+                                {ev.accessRules?.locked ? (
+                                  <span className="rounded-full bg-rose-500/20 border border-rose-400/40 px-2 py-0.5 text-rose-200 inline-flex items-center gap-1 text-[10px]">
+                                    <Lock className="w-3 h-3" /> PIN: {ev.accessRules.passcode}
+                                  </span>
+                                ) : (
+                                  <span className="rounded-full bg-emerald-400/15 border border-emerald-400/35 px-2 py-0.5 text-emerald-200 text-[10px]">
+                                    OPEN
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-3.5 py-2.5">
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await fetch(
+                                      `/api/admin/cases/${selectedCaseId}/evidence?evidenceId=${ev.id}`,
+                                      { method: 'DELETE' },
+                                    );
+                                    await loadCaseDetail(selectedCaseId);
+                                    await loadCasesList();
+                                  }}
+                                  className="text-slate-300 hover:text-rose-300 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1521,9 +1952,9 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                 <div className="grid lg:grid-cols-12 gap-5">
                   <form
                     onSubmit={handleAddTimeline}
-                    className="lg:col-span-5 rounded-lg border border-[#232b3a] bg-[#0f131b] p-4 space-y-2.5 text-xs h-fit"
+                    className="lg:col-span-5 cyber-dock-glass rounded-2xl p-5 space-y-2.5 text-xs h-fit"
                   >
-                    <div className="font-mono text-xs uppercase text-[#e3a74c] font-semibold">
+                    <div className="font-mono text-xs uppercase tracking-wider text-cyan-200 font-semibold">
                       ADD TIMELINE EVENT
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -1531,13 +1962,13 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                         placeholder="Code (TL-07)"
                         value={tlForm.eventCode}
                         onChange={(e) => setTlForm({ ...tlForm, eventCode: e.target.value })}
-                        className="rounded border border-[#2a3345] bg-[#090b10] px-3 py-1.5 font-mono text-white"
+                        className="cyber-input rounded-lg px-3 py-2 font-mono"
                       />
                       <input
                         placeholder="Display Time (22:15 UTC)"
                         value={tlForm.displayTime}
                         onChange={(e) => setTlForm({ ...tlForm, displayTime: e.target.value })}
-                        className="rounded border border-[#2a3345] bg-[#090b10] px-3 py-1.5 font-mono text-white"
+                        className="cyber-input rounded-lg px-3 py-2 font-mono"
                       />
                     </div>
                     <input
@@ -1545,49 +1976,58 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                       placeholder="Event Title"
                       value={tlForm.title}
                       onChange={(e) => setTlForm({ ...tlForm, title: e.target.value })}
-                      className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-1.5 text-white"
+                      className="cyber-input w-full rounded-lg px-3 py-2"
                     />
                     <input
                       placeholder="Location"
                       value={tlForm.location}
                       onChange={(e) => setTlForm({ ...tlForm, location: e.target.value })}
-                      className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-1.5 text-white"
+                      className="cyber-input w-full rounded-lg px-3 py-2"
                     />
                     <textarea
                       rows={3}
                       placeholder="Description"
                       value={tlForm.description}
                       onChange={(e) => setTlForm({ ...tlForm, description: e.target.value })}
-                      className="w-full rounded border border-[#2a3345] bg-[#090b10] p-2.5 text-white"
+                      className="cyber-input w-full rounded-lg p-2.5"
                     />
-                    <label className="inline-flex items-center gap-2 font-mono text-[11px] text-[#e3a74c]">
+                    <label className="inline-flex items-center gap-2 font-mono text-[11px] text-amber-200 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={tlForm.isAnchor}
                         onChange={(e) => setTlForm({ ...tlForm, isAnchor: e.target.checked })}
+                        className="accent-cyan-400 w-4 h-4"
                       />
                       LOCKED CHRONOLOGICAL ANCHOR
                     </label>
                     <button
                       type="submit"
-                      className="w-full rounded bg-[#9e1b24] hover:bg-[#b8202b] py-2 font-mono text-xs font-bold text-white cursor-pointer"
+                      className="cyber-dock-pill w-full rounded-lg bg-gradient-to-r from-cyan-400 to-indigo-400 hover:brightness-110 py-2.5 font-mono text-xs font-bold text-slate-950 cursor-pointer"
                     >
                       + ADD TIMELINE EVENT
                     </button>
                   </form>
 
-                  <div className="lg:col-span-7 space-y-2">
+                  <div className="lg:col-span-7 space-y-2.5">
                     {detail.timelineEvents.map((ev) => (
                       <div
                         key={ev.id}
-                        className="rounded border border-[#222937] bg-[#0f131b] p-3.5 flex items-start justify-between gap-3"
+                        className="cyber-dock-glass rounded-xl p-4 flex items-start justify-between gap-3"
                       >
                         <div>
-                          <div className="font-mono text-[10px] text-[#e3a74c]">
-                            {ev.eventCode} · {ev.displayTime} {ev.isAnchor ? '· [ANCHOR]' : ''}
+                          <div className="flex items-center gap-2 font-mono text-[10px]">
+                            <span className="rounded bg-cyan-400/20 px-1.5 py-0.5 text-cyan-200 font-bold">
+                              {ev.eventCode}
+                            </span>
+                            <span className="text-amber-300">{ev.displayTime}</span>
+                            {ev.isAnchor && (
+                              <span className="rounded-full border border-violet-300/45 bg-violet-400/15 px-2 py-0.5 text-violet-200">
+                                ANCHOR
+                              </span>
+                            )}
                           </div>
-                          <div className="text-sm font-semibold text-[#e8ecf2]">{ev.title}</div>
-                          <div className="text-xs text-[#8b98ae] mt-0.5">{ev.description}</div>
+                          <div className="text-sm font-semibold text-white mt-1">{ev.title}</div>
+                          <div className="text-xs text-sky-100/75 mt-0.5">{ev.description}</div>
                         </div>
                         <button
                           type="button"
@@ -1598,7 +2038,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                             );
                             await loadCaseDetail(selectedCaseId);
                           }}
-                          className="text-[#8b98ae] hover:text-[#f87171] cursor-pointer"
+                          className="p-1.5 rounded-lg border border-slate-600/50 hover:border-rose-400 text-slate-300 hover:text-rose-200 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1612,22 +2052,22 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
               {tab === 'solution' && (
                 <form
                   onSubmit={handleSaveSolution}
-                  className="rounded-lg border border-[#9e1b24]/70 bg-[#140e12] p-5 space-y-4 text-xs"
+                  className="cyber-dock-glass-crimson rounded-2xl p-5 space-y-4 text-xs"
                 >
-                  <div className="font-mono text-xs uppercase tracking-[0.18em] text-[#fca5a5] font-semibold flex items-center gap-2">
-                    <Lock className="w-4 h-4 text-[#dc2626]" />
+                  <div className="font-mono text-xs uppercase tracking-[0.18em] text-rose-200 font-semibold flex items-center gap-2">
+                    <Lock className="w-4 h-4 text-rose-400" />
                     CONFIDENTIAL SOLUTION VAULT — STRICTLY ISOLATED FROM PLAYER APIS
                   </div>
 
                   <div className="grid md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block font-mono text-[10px] text-[#fca5a5] mb-1">
+                      <label className="block font-mono text-[10px] text-rose-200 mb-1">
                         TRUE PERPETRATOR (KILLER SUSPECT)
                       </label>
                       <select
                         value={solForm.killerSuspectId}
                         onChange={(e) => setSolForm({ ...solForm, killerSuspectId: e.target.value })}
-                        className="w-full rounded border border-[#9e1b24]/70 bg-[#090b10] px-3 py-2 font-mono text-white"
+                        className="cyber-input w-full rounded-lg px-3 py-2 font-mono border-rose-400/50"
                       >
                         <option value="">Select Killer Suspect...</option>
                         {detail.suspects.map((s) => (
@@ -1639,53 +2079,53 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                     </div>
 
                     <div>
-                      <label className="block font-mono text-[10px] text-[#fca5a5] mb-1">
+                      <label className="block font-mono text-[10px] text-rose-200 mb-1">
                         MOTIVE SCORING KEYWORDS (COMMA SEPARATED; USE | FOR SYNONYMS)
                       </label>
                       <input
                         value={solForm.motiveKeywordsCsv}
                         onChange={(e) => setSolForm({ ...solForm, motiveKeywordsCsv: e.target.value })}
                         placeholder="fraud|falsified, clinical trial|fda, audit|expose"
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 font-mono text-white"
+                        className="cyber-input w-full rounded-lg px-3 py-2 font-mono"
                       />
                     </div>
 
                     <div>
-                      <label className="block font-mono text-[10px] text-[#fca5a5] mb-1">
+                      <label className="block font-mono text-[10px] text-rose-200 mb-1">
                         METHOD SCORING KEYWORDS (COMMA SEPARATED; USE | FOR SYNONYMS)
                       </label>
                       <input
                         value={solForm.methodKeywordsCsv}
                         onChange={(e) => setSolForm({ ...solForm, methodKeywordsCsv: e.target.value })}
                         placeholder="aconitine|poison, wine|decanter, cloned|rfid"
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 font-mono text-white"
+                        className="cyber-input w-full rounded-lg px-3 py-2 font-mono"
                       />
                     </div>
 
                     <div>
-                      <label className="block font-mono text-[10px] text-[#fca5a5] mb-1">
+                      <label className="block font-mono text-[10px] text-rose-200 mb-1">
                         CANONICAL MOTIVE SUMMARY
                       </label>
                       <input
                         value={solForm.motiveCanonical}
                         onChange={(e) => setSolForm({ ...solForm, motiveCanonical: e.target.value })}
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 text-white"
+                        className="cyber-input w-full rounded-lg px-3 py-2"
                       />
                     </div>
 
                     <div className="md:col-span-2">
-                      <label className="block font-mono text-[10px] text-[#fca5a5] mb-1">
+                      <label className="block font-mono text-[10px] text-rose-200 mb-1">
                         CANONICAL METHOD SUMMARY
                       </label>
                       <input
                         value={solForm.methodCanonical}
                         onChange={(e) => setSolForm({ ...solForm, methodCanonical: e.target.value })}
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 text-white"
+                        className="cyber-input w-full rounded-lg px-3 py-2"
                       />
                     </div>
 
                     <div className="md:col-span-2">
-                      <label className="block font-mono text-[10px] text-[#fca5a5] mb-1.5">
+                      <label className="block font-mono text-[10px] text-rose-200 mb-1.5">
                         REQUIRED DECISIVE EVIDENCE EXHIBITS ({solForm.requiredEvidenceIds.length} SELECTED)
                       </label>
                       <div className="flex flex-wrap gap-1.5">
@@ -1703,10 +2143,10 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                                     : [...solForm.requiredEvidenceIds, ev.id],
                                 })
                               }
-                              className={`px-2.5 py-1 rounded border font-mono text-[10px] cursor-pointer ${
+                              className={`px-3 py-1 rounded-full border font-mono text-[10px] cursor-pointer transition ${
                                 active
-                                  ? 'border-[#dc2626] bg-[#9e1b24]/30 text-white'
-                                  : 'border-[#2a3345] bg-[#090b10] text-[#9aa5b8]'
+                                  ? 'border-rose-300 bg-rose-500/35 text-white font-semibold'
+                                  : 'border-slate-500/40 bg-slate-900/60 text-sky-100/80 hover:border-cyan-300'
                               }`}
                             >
                               {ev.evidenceCode} · {ev.title.slice(0, 24)}
@@ -1717,14 +2157,14 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                     </div>
 
                     <div className="md:col-span-2">
-                      <label className="block font-mono text-[10px] text-[#fca5a5] mb-1">
+                      <label className="block font-mono text-[10px] text-rose-200 mb-1">
                         POST-SUBMISSION OFFICIAL SOLUTION NARRATIVE
                       </label>
                       <textarea
                         rows={4}
                         value={solForm.solutionNarrative}
                         onChange={(e) => setSolForm({ ...solForm, solutionNarrative: e.target.value })}
-                        className="w-full rounded border border-[#2a3345] bg-[#090b10] p-3 text-white"
+                        className="cyber-input w-full rounded-lg p-3"
                       />
                     </div>
                   </div>
@@ -1733,7 +2173,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                     <button
                       type="submit"
                       disabled={busy}
-                      className="inline-flex items-center gap-2 rounded bg-[#9e1b24] hover:bg-[#b8202b] px-5 py-2.5 font-mono text-xs font-bold text-white cursor-pointer"
+                      className="cyber-dock-pill inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-rose-500 to-red-500 hover:brightness-110 px-5 py-2.5 font-mono text-xs font-bold text-white cursor-pointer"
                     >
                       <Save className="w-4 h-4" /> SEAL CONFIDENTIAL SOLUTION
                     </button>
@@ -1743,13 +2183,13 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
 
               {/* TAB 6: AUTOMATED CASE VALIDATION SUITE */}
               {tab === 'validate' && (
-                <div className="rounded-lg border border-[#232b3a] bg-[#0f131b] p-5 space-y-4">
+                <div className="cyber-dock-glass rounded-2xl p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <div className="font-mono text-xs uppercase text-[#e3a74c] font-semibold">
+                      <div className="font-mono text-xs uppercase tracking-wider text-amber-300 font-semibold">
                         AUTOMATED PRE-PUBLISH VALIDATION ENGINE
                       </div>
-                      <p className="text-xs text-[#9aa5b8]">
+                      <p className="text-xs text-sky-100/80 mt-0.5">
                         Verifies structural integrity, anti-spoiler guardrails, private storage
                         asset existence, hidden clue reachability, and server scoring rubrics.
                       </p>
@@ -1758,7 +2198,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                       type="button"
                       disabled={busy}
                       onClick={handleRunValidation}
-                      className="inline-flex items-center gap-2 rounded bg-[#c88a2e] hover:bg-[#dfa03f] text-[#07080b] font-mono text-xs font-bold px-4 py-2 cursor-pointer"
+                      className="cyber-dock-pill inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-amber-300 to-yellow-400 hover:brightness-110 text-slate-950 font-mono text-xs font-bold px-4 py-2 cursor-pointer"
                     >
                       <FlaskConical className="w-4 h-4" /> RUN VALIDATION SUITE
                     </button>
@@ -1767,10 +2207,10 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                   {validationReport && (
                     <div className="space-y-3">
                       <div
-                        className={`rounded border p-4 font-mono text-xs flex flex-wrap items-center justify-between gap-2 ${
+                        className={`rounded-xl border p-4 font-mono text-xs flex flex-wrap items-center justify-between gap-2 ${
                           validationReport.validForPublish
-                            ? 'border-[#2e7d5b] bg-[#2e7d5b]/15 text-[#86efac]'
-                            : 'border-[#dc2626] bg-[#9e1b24]/20 text-[#fca5a5]'
+                            ? 'border-emerald-400/55 bg-emerald-500/15 text-emerald-100'
+                            : 'border-rose-400/65 bg-rose-500/20 text-rose-100'
                         }`}
                       >
                         <span className="font-bold">
@@ -1788,30 +2228,30 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                         {validationReport.checks.map((chk) => (
                           <div
                             key={chk.id}
-                            className={`rounded border p-3 text-xs ${
+                            className={`rounded-xl border p-3.5 text-xs ${
                               chk.status === 'pass'
-                                ? 'border-[#203329] bg-[#0d1512]'
+                                ? 'border-emerald-400/35 bg-emerald-950/30'
                                 : chk.status === 'warn'
-                                  ? 'border-[#c88a2e]/50 bg-[#17140d]'
-                                  : 'border-[#9e1b24] bg-[#1a0e12]'
+                                  ? 'border-amber-400/45 bg-amber-950/30'
+                                  : 'border-rose-400/55 bg-rose-950/35'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
-                              <span className="font-semibold text-[#e8ecf2] flex items-center gap-1.5">
+                              <span className="font-semibold text-white flex items-center gap-1.5">
                                 {chk.status === 'pass' ? (
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-[#6ee7b7]" />
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
                                 ) : chk.status === 'warn' ? (
-                                  <AlertTriangle className="w-3.5 h-3.5 text-[#e3a74c]" />
+                                  <AlertTriangle className="w-3.5 h-3.5 text-amber-300" />
                                 ) : (
-                                  <XCircle className="w-3.5 h-3.5 text-[#f87171]" />
+                                  <XCircle className="w-3.5 h-3.5 text-rose-300" />
                                 )}
                                 {chk.title}
                               </span>
-                              <span className="text-[10px] uppercase text-[#7f8ca1]">
+                              <span className="text-[10px] uppercase text-sky-200/70">
                                 {chk.category}
                               </span>
                             </div>
-                            <p className="text-[11px] text-[#9aa5b8] mt-1 leading-snug">
+                            <p className="text-[11px] text-sky-100/80 mt-1 leading-snug">
                               {chk.detail}
                             </p>
                           </div>
@@ -1826,111 +2266,104 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
         </main>
       </div>
 
-      {/* Create New Case Modal (Full Supabase-Backed Case Creation Studio) */}
+      {/* Create New Case Modal (Neon Cyber Dock Case Studio) */}
       {creatingOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
           <form
             onSubmit={handleCreateCase}
-            className="max-w-2xl w-full rounded-xl border border-[#22d3ee]/45 bg-[#0c111b] p-6 space-y-4 text-xs shadow-2xl my-auto"
+            className="cyber-dock-glass max-w-2xl w-full rounded-2xl p-6 space-y-4 text-xs shadow-2xl my-auto border-cyan-300/50"
           >
-            <div className="flex items-center justify-between gap-2 border-b border-[#1f2c40] pb-3">
+            <div className="flex items-center justify-between gap-2 border-b border-sky-300/20 pb-3">
               <div>
-                <div className="font-mono text-xs uppercase tracking-[0.18em] text-[#67e8f9] font-semibold">
+                <div className="font-mono text-xs uppercase tracking-[0.18em] text-cyan-200 font-semibold flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-cyan-300" />
                   ADD NEW MURDER MYSTERY CASE (SUPABASE CLOUD SYNCED)
                 </div>
-                <p className="text-[11px] text-[#8d9cb4] mt-0.5">
+                <p className="text-[11px] text-sky-100/80 mt-0.5">
                   Persists case metadata &amp; initial private files directly into Supabase Cloud
-                  Storage (<span className="font-mono text-[#e3a74c]">casefiles-private</span>).
+                  Storage (<span className="font-mono text-amber-300">casefiles-private</span>).
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCreatingOpen(false)}
-                className="font-mono text-base text-[#7f8ca1] hover:text-white cursor-pointer"
+                className="rounded-lg border border-slate-500/40 p-1 text-slate-300 hover:text-white cursor-pointer"
               >
-                ×
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="sm:col-span-2">
-                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
-                  CASE TITLE *
-                </label>
+                <label className="block font-mono text-[10px] text-sky-200/80 mb-1">CASE TITLE *</label>
                 <input
                   required
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="e.g. The Glasshouse Observatory Murder"
-                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 text-white"
+                  className="cyber-input w-full rounded-lg px-3 py-2"
                 />
               </div>
 
               <div>
-                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">CASE CODE</label>
+                <label className="block font-mono text-[10px] text-sky-200/80 mb-1">CASE CODE</label>
                 <input
                   value={newCaseNum}
                   onChange={(e) => setNewCaseNum(e.target.value)}
                   placeholder="CF-2026-109"
-                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 font-mono text-white"
+                  className="cyber-input w-full rounded-lg px-3 py-2 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
-                  CLASSIFICATION
-                </label>
+                <label className="block font-mono text-[10px] text-sky-200/80 mb-1">CLASSIFICATION</label>
                 <input
                   value={newClassification}
                   onChange={(e) => setNewClassification(e.target.value)}
                   placeholder="RESTRICTED — HOMICIDE DIVISION"
-                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 font-mono text-white"
+                  className="cyber-input w-full rounded-lg px-3 py-2 font-mono"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">SUBTITLE</label>
+                <label className="block font-mono text-[10px] text-sky-200/80 mb-1">SUBTITLE</label>
                 <input
                   value={newSubtitle}
                   onChange={(e) => setNewSubtitle(e.target.value)}
                   placeholder="e.g. Locked-Dome Sabotage During the Winter Solstice Eclipse"
-                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 text-white"
+                  className="cyber-input w-full rounded-lg px-3 py-2"
                 />
               </div>
 
               <div>
-                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">VICTIM NAME</label>
+                <label className="block font-mono text-[10px] text-sky-200/80 mb-1">VICTIM NAME</label>
                 <input
                   value={newVictim}
                   onChange={(e) => setNewVictim(e.target.value)}
                   placeholder="Prof. Adrian Bell"
-                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 text-white"
+                  className="cyber-input w-full rounded-lg px-3 py-2"
                 />
               </div>
 
               <div>
-                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
-                  INCIDENT LOCATION
-                </label>
+                <label className="block font-mono text-[10px] text-sky-200/80 mb-1">INCIDENT LOCATION</label>
                 <input
                   value={newLocation}
                   onChange={(e) => setNewLocation(e.target.value)}
                   placeholder="North Ridge Observatory"
-                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 text-white"
+                  className="cyber-input w-full rounded-lg px-3 py-2"
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-2 sm:col-span-2">
                 <div>
-                  <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
-                    DIFFICULTY
-                  </label>
+                  <label className="block font-mono text-[10px] text-sky-200/80 mb-1">DIFFICULTY</label>
                   <select
                     value={newDifficulty}
                     onChange={(e) =>
                       setNewDifficulty(e.target.value as 'standard' | 'advanced' | 'expert')
                     }
-                    className="w-full rounded border border-[#2a3345] bg-[#070a10] px-2.5 py-2 font-mono text-white"
+                    className="cyber-input w-full rounded-lg px-2.5 py-2 font-mono"
                   >
                     <option value="standard">STANDARD</option>
                     <option value="advanced">ADVANCED</option>
@@ -1938,47 +2371,41 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                   </select>
                 </div>
                 <div>
-                  <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
-                    PRICE (USD)
-                  </label>
+                  <label className="block font-mono text-[10px] text-sky-200/80 mb-1">PRICE (USD)</label>
                   <input
                     type="number"
                     step="0.01"
                     min="0"
                     value={newPriceUsd}
                     onChange={(e) => setNewPriceUsd(e.target.value)}
-                    className="w-full rounded border border-[#2a3345] bg-[#070a10] px-2.5 py-2 font-mono text-white"
+                    className="cyber-input w-full rounded-lg px-2.5 py-2 font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
-                    WINDOW (HRS)
-                  </label>
+                  <label className="block font-mono text-[10px] text-sky-200/80 mb-1">WINDOW (HRS)</label>
                   <input
                     type="number"
                     min="1"
                     max="24"
                     value={newDurationHours}
                     onChange={(e) => setNewDurationHours(Number(e.target.value))}
-                    className="w-full rounded border border-[#2a3345] bg-[#070a10] px-2.5 py-2 font-mono text-white"
+                    className="cyber-input w-full rounded-lg px-2.5 py-2 font-mono"
                   />
                 </div>
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
-                  INCIDENT DATE / TIME
-                </label>
+                <label className="block font-mono text-[10px] text-sky-200/80 mb-1">INCIDENT DATE / TIME</label>
                 <input
                   value={newIncidentDate}
                   onChange={(e) => setNewIncidentDate(e.target.value)}
                   placeholder="2026-12-21 22:45 UTC"
-                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 font-mono text-white"
+                  className="cyber-input w-full rounded-lg px-3 py-2 font-mono"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
+                <label className="block font-mono text-[10px] text-sky-200/80 mb-1">
                   PUBLIC COMMERCIAL SUMMARY (SPOILER-FREE)
                 </label>
                 <textarea
@@ -1986,40 +2413,40 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                   value={newSummary}
                   onChange={(e) => setNewSummary(e.target.value)}
                   placeholder="Concise hook displayed in the Case Catalog and SEO product page..."
-                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 text-white"
+                  className="cyber-input w-full rounded-lg px-3 py-2"
                 />
               </div>
 
-              <div className="sm:col-span-2 rounded-lg border border-[#22324c] bg-[#080d16] p-3 space-y-1.5">
-                <label className="block font-mono text-[10px] text-[#67e8f9] uppercase">
-                  INITIAL EVIDENCE FILES TO UPLOAD DIRECTLY TO SUPABASE STORAGE (OPTIONAL)
+              <div className="sm:col-span-2 cyber-dropzone rounded-xl p-3.5 space-y-1.5">
+                <label className="block font-mono text-[10px] text-cyan-200 uppercase font-semibold">
+                  INITIAL EVIDENCE FILES FOR SUPABASE PRIVATE STORAGE (OPTIONAL)
                 </label>
                 <input
                   type="file"
                   multiple
                   onChange={(e) => setNewInitialFiles(Array.from(e.target.files ?? []))}
-                  className="w-full text-[11px] font-mono text-[#cbd5e1]"
+                  className="w-full text-[11px] font-mono text-sky-100"
                 />
                 {newInitialFiles.length > 0 && (
-                  <div className="font-mono text-[10px] text-[#86efac]">
+                  <div className="font-mono text-[10px] text-emerald-300">
                     {newInitialFiles.length} file(s) queued for private Supabase Storage upload.
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-[#1f2c40]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-sky-300/20">
               <button
                 type="button"
                 onClick={() => setCreatingOpen(false)}
-                className="rounded border border-[#2a3345] px-4 py-2 font-mono text-xs text-[#9aa5b8] cursor-pointer"
+                className="rounded-lg border border-slate-500/50 bg-slate-800/70 px-4 py-2 font-mono text-xs text-slate-200 hover:text-white cursor-pointer"
               >
                 CANCEL
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="rounded bg-[#9e1b24] hover:bg-[#b8202b] disabled:opacity-50 px-5 py-2 font-mono text-xs font-bold text-white cursor-pointer"
+                className="cyber-dock-pill rounded-lg bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 hover:brightness-110 disabled:opacity-50 px-5 py-2 font-mono text-xs font-bold text-slate-950 cursor-pointer"
               >
                 {busy ? 'CREATING & SYNCING TO SUPABASE...' : 'CREATE CASE & SYNC TO SUPABASE'}
               </button>
