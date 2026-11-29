@@ -1,7 +1,12 @@
 import crypto from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import { getDb, schema } from '@/lib/db';
+import { getDb, getDbDriver, schema } from '@/lib/db';
 import { recordAuditLog, type AuthenticatedUser } from '@/lib/auth';
+import {
+  hydratePlayerSessionFromSupabase,
+  syncPlayerSessionToSupabase,
+} from '@/lib/supabase/cloud-store';
+import { readTimerProofCookie, writeTimerProofCookie } from '@/lib/engine/timer-cookie';
 import type { ExpiryPolicy, InvestigationSessionStatus } from '@/lib/types';
 
 export interface ServerTimerSnapshot {
@@ -102,6 +107,11 @@ export async function getOrCreateInvestigationSession(
 }> {
   const db = await getDb();
 
+  // On serverless PGlite, always hydrate authoritative session/timer state from Supabase Cloud first
+  if (getDbDriver() === 'pglite') {
+    await hydratePlayerSessionFromSupabase(userId, caseId);
+  }
+
   const existing = await db
     .select()
     .from(schema.investigationSessions)
@@ -135,6 +145,39 @@ export async function getOrCreateInvestigationSession(
       })
       .returning();
     session = inserted[0];
+  }
+
+  // Secondary cross-instance safety net: reconcile tamper-proof HttpOnly signed timer proof cookie
+  if (getDbDriver() === 'pglite') {
+    const proof = await readTimerProofCookie(userId, caseId);
+    if (proof) {
+      const localUpdatedMs = session.updatedAt?.getTime() ?? 0;
+      const shouldRestoreFromProof =
+        (session.status === 'not_started' &&
+          !session.startedAt &&
+          proof.st !== 'not_started' &&
+          Boolean(proof.sa) &&
+          Boolean(proof.da)) ||
+        (proof.ren > localUpdatedMs && proof.st === 'not_started') ||
+        (proof.ts > localUpdatedMs && proof.st !== 'not_started' && Boolean(proof.sa));
+
+      if (shouldRestoreFromProof) {
+        const restored = await db
+          .update(schema.investigationSessions)
+          .set({
+            status: proof.st,
+            startedAt: proof.sa ? new Date(proof.sa) : null,
+            deadlineAt: proof.da ? new Date(proof.da) : null,
+            baseDurationSeconds: proof.bd || session.baseDurationSeconds,
+            totalExtensionSeconds: proof.ext || 0,
+            submittedAt: proof.sub ? new Date(proof.sub) : null,
+            updatedAt: new Date(Math.max(Date.now(), proof.ts)),
+          })
+          .where(eq(schema.investigationSessions.id, session.id))
+          .returning();
+        if (restored[0]) session = restored[0];
+      }
+    }
   }
 
   // Synchronize expired state in database if server clock crossed deadline
@@ -240,7 +283,58 @@ export async function startInvestigationSession(
     ipAddress,
   });
 
+  await Promise.all([
+    syncPlayerSessionToSupabase(user.id, caseId),
+    writeTimerProofCookie({
+      uid: user.id,
+      cid: caseId,
+      sid: updated.id,
+      st: updated.status,
+      sa: updated.startedAt ? updated.startedAt.toISOString() : now.toISOString(),
+      da: updated.deadlineAt ? updated.deadlineAt.toISOString() : deadlineAt.toISOString(),
+      bd: updated.baseDurationSeconds,
+      ext: updated.totalExtensionSeconds,
+      sub: updated.submittedAt ? updated.submittedAt.toISOString() : null,
+      failed: false,
+      acc: true,
+      ren: 0,
+      ts: now.getTime(),
+    }),
+  ]);
+
   return computeTimerSnapshot(updated, caseRecord, now);
+}
+
+/**
+ * Checks whether the player has ALREADY accepted the case timer disclaimer at least
+ * once for this case (via active/past session state, audit log, or signed cookie).
+ * Once accepted, the disclaimer will never be shown again for the same case.
+ */
+export async function hasAcceptedCaseDisclaimer(
+  userId: string,
+  caseId: string,
+  session?: typeof schema.investigationSessions.$inferSelect | null,
+): Promise<boolean> {
+  if (session && (session.status !== 'not_started' || Boolean(session.startedAt))) {
+    return true;
+  }
+  const proof = await readTimerProofCookie(userId, caseId);
+  if (proof?.acc || (proof && proof.st !== 'not_started')) {
+    return true;
+  }
+  const db = await getDb();
+  const auditRows = await db
+    .select({ id: schema.auditLogs.id })
+    .from(schema.auditLogs)
+    .where(
+      and(
+        eq(schema.auditLogs.actorUserId, userId),
+        eq(schema.auditLogs.caseId, caseId),
+        eq(schema.auditLogs.action, 'SESSION_STARTED'),
+      ),
+    )
+    .limit(1);
+  return auditRows.length > 0;
 }
 
 export async function extendInvestigationTimer(params: {
@@ -328,6 +422,8 @@ export async function extendInvestigationTimer(params: {
     },
     ipAddress: params.ipAddress,
   });
+
+  await syncPlayerSessionToSupabase(session.userId, session.caseId);
 
   return computeTimerSnapshot(updated, caseRecord, now);
 }

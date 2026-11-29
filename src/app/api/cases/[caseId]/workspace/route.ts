@@ -5,6 +5,9 @@ import { getDb, schema } from '@/lib/db';
 import { ensureSeeded } from '@/lib/db/seed';
 import { checkCaseEntitlement, getCurrentUser } from '@/lib/auth';
 import { checkActiveSessionLockout } from '@/lib/engine/lockout';
+import { syncPlayerSessionToSupabase } from '@/lib/supabase/cloud-store';
+
+export const dynamic = 'force-dynamic';
 
 const workspaceUpdateSchema = z.object({
   boardState: z.any().optional(),
@@ -105,6 +108,8 @@ export async function PUT(
       updatedAt: now,
     })
     .where(eq(schema.workspaceStates.id, workspace.id));
+
+  await syncPlayerSessionToSupabase(user.id, caseId);
 
   return NextResponse.json({
     ok: true,

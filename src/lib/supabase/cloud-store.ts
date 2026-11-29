@@ -1,4 +1,5 @@
-import { asc, eq } from 'drizzle-orm';
+import crypto from 'node:crypto';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import { getDb, getDbDriver, schema } from '@/lib/db';
 import { ensureEnvLoaded } from '@/lib/env';
 import {
@@ -13,6 +14,29 @@ import type { MasterHostProtocolRecord } from '@/lib/security/master-host';
 
 const CASE_REGISTRY_PREFIX = '_cases_registry';
 const HOST_PROTOCOL_KEY = '_host_registry/master-protocol.json';
+const PLAYER_SESSION_PREFIX = '_player_sessions';
+const PLAYER_USER_PREFIX = '_player_users';
+const PLAYER_EMAIL_PREFIX = '_player_users_by_email';
+
+function safeStorageToken(value: string): string {
+  return value.replace(/[^a-zA-Z0-9._-]/g, '_');
+}
+
+function hashEmailKey(email: string): string {
+  return crypto.createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
+}
+
+export interface SupabasePlayerSessionManifest {
+  schemaVersion: 1;
+  syncedAt: string;
+  resetEpoch: number;
+  disclaimerAccepted?: boolean;
+  user: typeof schema.users.$inferSelect | null;
+  entitlement: typeof schema.caseEntitlements.$inferSelect | null;
+  session: typeof schema.investigationSessions.$inferSelect | null;
+  workspace: typeof schema.workspaceStates.$inferSelect | null;
+  submissions: (typeof schema.accusationSubmissions.$inferSelect)[];
+}
 
 export interface SupabaseCaseManifest {
   schemaVersion: 1;
@@ -663,7 +687,14 @@ export async function inspectSupabaseConnectivity(): Promise<SupabaseConnectivit
       manifestMap.set(cid, obj.updatedAt);
       continue;
     }
-    if (obj.key.startsWith('_host_registry/')) continue;
+    if (
+      obj.key.startsWith('_host_registry/') ||
+      obj.key.startsWith(`${PLAYER_SESSION_PREFIX}/`) ||
+      obj.key.startsWith(`${PLAYER_USER_PREFIX}/`) ||
+      obj.key.startsWith(`${PLAYER_EMAIL_PREFIX}/`)
+    ) {
+      continue;
+    }
     const topFolder = obj.key.split('/')[0] || 'unassigned';
     const list = folderMap.get(topFolder) ?? [];
     list.push(obj);
@@ -717,4 +748,433 @@ export async function inspectSupabaseConnectivity(): Promise<SupabaseConnectivit
     caseFolders,
     sqlGrantsSnippet: SUPABASE_SQL_GRANTS_SNIPPET,
   };
+}
+
+/**
+ * Persists a user identity record to Supabase Private Storage so registered
+ * paid players authenticate seamlessly across all Vercel serverless instances.
+ */
+export async function syncUserToSupabase(userId: string): Promise<boolean> {
+  if (!isSupabaseCloudSyncEnabled() || getDbDriver() === 'postgres') return false;
+  try {
+    const db = await getDb();
+    const rows = await db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, userId))
+      .limit(1);
+    const userRow = rows[0];
+    if (!userRow) return false;
+
+    const payload = Buffer.from(
+      JSON.stringify({ schemaVersion: 1, syncedAt: new Date().toISOString(), user: userRow }),
+      'utf8',
+    );
+    await Promise.all([
+      putPrivateObject(
+        `${PLAYER_USER_PREFIX}/${safeStorageToken(userRow.id)}.json`,
+        payload,
+        'application/json',
+      ),
+      putPrivateObject(
+        `${PLAYER_EMAIL_PREFIX}/${hashEmailKey(userRow.email)}.json`,
+        payload,
+        'application/json',
+      ),
+    ]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Hydrates a user identity record from Supabase Private Storage into local PGlite
+ * on a cold serverless instance.
+ */
+export async function hydrateUserFromSupabase(lookup: {
+  userId?: string;
+  email?: string;
+}): Promise<boolean> {
+  if (!isSupabaseCloudSyncEnabled() || getDbDriver() === 'postgres') return false;
+  const key = lookup.userId
+    ? `${PLAYER_USER_PREFIX}/${safeStorageToken(lookup.userId)}.json`
+    : lookup.email
+      ? `${PLAYER_EMAIL_PREFIX}/${hashEmailKey(lookup.email)}.json`
+      : null;
+  if (!key) return false;
+
+  try {
+    const raw = await getPrivateObject(key);
+    const parsed = JSON.parse(raw.toString('utf8')) as {
+      user?: typeof schema.users.$inferSelect;
+    };
+    const u = parsed.user;
+    if (!u?.id || !u.email) return false;
+
+    const db = await getDb();
+    await db
+      .insert(schema.users)
+      .values({
+        id: u.id,
+        email: u.email,
+        passwordHash: u.passwordHash,
+        displayName: u.displayName,
+        role: u.role,
+        badgeNumber: u.badgeNumber,
+        createdAt: toDate(u.createdAt),
+        updatedAt: toDate(u.updatedAt),
+      })
+      .onConflictDoNothing();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Persists a player's complete investigation session (timer start/deadline/extensions,
+ * unlocked clues, workspace state, entitlement/renewal receipt, and submissions) to
+ * Supabase Private Storage so timer countdowns & lockouts survive refreshes and
+ * cross-Lambda serverless routing on Vercel.
+ */
+export async function syncPlayerSessionToSupabase(
+  userId: string,
+  caseId: string,
+  options?: { resetEpoch?: number; disclaimerAccepted?: boolean },
+): Promise<boolean> {
+  if (!isSupabaseCloudSyncEnabled() || getDbDriver() === 'postgres') return false;
+  try {
+    const db = await getDb();
+    const [userRows, entRows, sessRows, startAuditRows] = await Promise.all([
+      db.select().from(schema.users).where(eq(schema.users.id, userId)).limit(1),
+      db
+        .select()
+        .from(schema.caseEntitlements)
+        .where(
+          and(
+            eq(schema.caseEntitlements.userId, userId),
+            eq(schema.caseEntitlements.caseId, caseId),
+          ),
+        )
+        .limit(1),
+      db
+        .select()
+        .from(schema.investigationSessions)
+        .where(
+          and(
+            eq(schema.investigationSessions.userId, userId),
+            eq(schema.investigationSessions.caseId, caseId),
+          ),
+        )
+        .limit(1),
+      db
+        .select({ id: schema.auditLogs.id })
+        .from(schema.auditLogs)
+        .where(
+          and(
+            eq(schema.auditLogs.actorUserId, userId),
+            eq(schema.auditLogs.caseId, caseId),
+            eq(schema.auditLogs.action, 'SESSION_STARTED'),
+          ),
+        )
+        .limit(1),
+    ]);
+
+    const sessionRow = sessRows[0] ?? null;
+    const hasStartedEver =
+      Boolean(options?.disclaimerAccepted) ||
+      Boolean(sessionRow && (sessionRow.status !== 'not_started' || sessionRow.startedAt)) ||
+      startAuditRows.length > 0;
+    let workspaceRow: typeof schema.workspaceStates.$inferSelect | null = null;
+    let submissionsRows: (typeof schema.accusationSubmissions.$inferSelect)[] = [];
+
+    if (sessionRow) {
+      const [wsRows, subRows] = await Promise.all([
+        db
+          .select()
+          .from(schema.workspaceStates)
+          .where(eq(schema.workspaceStates.sessionId, sessionRow.id))
+          .limit(1),
+        db
+          .select()
+          .from(schema.accusationSubmissions)
+          .where(eq(schema.accusationSubmissions.sessionId, sessionRow.id))
+          .orderBy(desc(schema.accusationSubmissions.submittedAt)),
+      ]);
+      workspaceRow = wsRows[0] ?? null;
+      submissionsRows = subRows;
+    }
+
+    const manifest: SupabasePlayerSessionManifest = {
+      schemaVersion: 1,
+      syncedAt: new Date().toISOString(),
+      resetEpoch: options?.resetEpoch ?? 0,
+      disclaimerAccepted: hasStartedEver,
+      user: userRows[0] ?? null,
+      entitlement: entRows[0] ?? null,
+      session: sessionRow,
+      workspace: workspaceRow,
+      submissions: submissionsRows,
+    };
+
+    const key = `${PLAYER_SESSION_PREFIX}/${safeStorageToken(userId)}__${safeStorageToken(caseId)}.json`;
+    await putPrivateObject(key, Buffer.from(JSON.stringify(manifest), 'utf8'), 'application/json');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Hydrates a player's authoritative investigation session, timer, entitlement,
+ * workspace, and accusation submissions from Supabase Private Storage into local
+ * PGlite before serving any read/write request on a serverless instance.
+ */
+export async function hydratePlayerSessionFromSupabase(
+  userId: string,
+  caseId: string,
+): Promise<boolean> {
+  if (!isSupabaseCloudSyncEnabled() || getDbDriver() === 'postgres') return false;
+  const key = `${PLAYER_SESSION_PREFIX}/${safeStorageToken(userId)}__${safeStorageToken(caseId)}.json`;
+
+  try {
+    const raw = await getPrivateObject(key);
+    const manifest = JSON.parse(raw.toString('utf8')) as SupabasePlayerSessionManifest;
+    if (!manifest || manifest.schemaVersion !== 1) return false;
+
+    const db = await getDb();
+
+    // 1. Ensure user exists locally to satisfy foreign keys
+    if (manifest.user?.id) {
+      const u = manifest.user;
+      await db
+        .insert(schema.users)
+        .values({
+          id: u.id,
+          email: u.email,
+          passwordHash: u.passwordHash,
+          displayName: u.displayName,
+          role: u.role,
+          badgeNumber: u.badgeNumber,
+          createdAt: toDate(u.createdAt),
+          updatedAt: toDate(u.updatedAt),
+        })
+        .onConflictDoNothing();
+    }
+
+    // 1b. Preserve disclaimer-accepted marker across cold starts and renewals
+    if (manifest.disclaimerAccepted) {
+      const existingStartLog = await db
+        .select({ id: schema.auditLogs.id })
+        .from(schema.auditLogs)
+        .where(
+          and(
+            eq(schema.auditLogs.actorUserId, userId),
+            eq(schema.auditLogs.caseId, caseId),
+            eq(schema.auditLogs.action, 'SESSION_STARTED'),
+          ),
+        )
+        .limit(1);
+      if (existingStartLog.length === 0) {
+        await db
+          .insert(schema.auditLogs)
+          .values({
+            id: `hydrated-start-${safeStorageToken(userId)}-${safeStorageToken(caseId)}`,
+            actorUserId: userId,
+            actorRole: manifest.user?.role ?? 'investigator',
+            action: 'SESSION_STARTED',
+            targetType: 'investigation_session',
+            targetId: manifest.session?.id ?? `${userId}:${caseId}`,
+            caseId,
+            details: { hydratedFromCloud: true },
+          })
+          .onConflictDoNothing();
+      }
+    }
+
+    // 2. Reconcile case entitlement (purchases & renewals)
+    if (manifest.entitlement?.id) {
+      const ent = manifest.entitlement;
+      const existingEnt = await db
+        .select()
+        .from(schema.caseEntitlements)
+        .where(
+          and(
+            eq(schema.caseEntitlements.userId, userId),
+            eq(schema.caseEntitlements.caseId, caseId),
+          ),
+        )
+        .limit(1);
+
+      const cloudGrantedMs = toDate(ent.grantedAt).getTime();
+      const localGrantedMs = existingEnt[0]?.grantedAt?.getTime() ?? 0;
+
+      if (!existingEnt[0]) {
+        await db
+          .insert(schema.caseEntitlements)
+          .values({
+            id: ent.id,
+            userId: ent.userId,
+            caseId: ent.caseId,
+            status: ent.status,
+            purchaseRef: ent.purchaseRef,
+            grantedBy: null,
+            grantedAt: toDate(ent.grantedAt),
+            expiresAt: toNullableDate(ent.expiresAt),
+          })
+          .onConflictDoNothing();
+      } else if (cloudGrantedMs > localGrantedMs) {
+        await db
+          .update(schema.caseEntitlements)
+          .set({
+            status: ent.status,
+            purchaseRef: ent.purchaseRef,
+            grantedAt: toDate(ent.grantedAt),
+            expiresAt: toNullableDate(ent.expiresAt),
+          })
+          .where(eq(schema.caseEntitlements.id, existingEnt[0].id));
+      }
+    }
+
+    // 3. Reconcile investigation session, workspace, and accusation submissions
+    if (!manifest.session?.id) return true;
+
+    const cs = manifest.session;
+    const localSessions = await db
+      .select()
+      .from(schema.investigationSessions)
+      .where(
+        and(
+          eq(schema.investigationSessions.userId, userId),
+          eq(schema.investigationSessions.caseId, caseId),
+        ),
+      )
+      .limit(1);
+    const localSession = localSessions[0] ?? null;
+
+    const localUpdatedMs = localSession?.updatedAt?.getTime() ?? 0;
+    const cloudUpdatedMs = toDate(cs.updatedAt).getTime();
+    const cloudResetEpoch = Number(manifest.resetEpoch ?? 0);
+
+    const localIsFreshPlaceholder =
+      Boolean(localSession) &&
+      localSession!.status === 'not_started' &&
+      !localSession!.startedAt &&
+      cs.status !== 'not_started' &&
+      cloudResetEpoch === 0;
+
+    const shouldApplyCloud =
+      !localSession ||
+      cloudUpdatedMs > localUpdatedMs ||
+      cloudResetEpoch > localUpdatedMs ||
+      localIsFreshPlaceholder;
+
+    if (!shouldApplyCloud) return true;
+
+    // Remove conflicting local placeholder row if session ID differs
+    if (localSession && localSession.id !== cs.id) {
+      await db
+        .delete(schema.investigationSessions)
+        .where(eq(schema.investigationSessions.id, localSession.id));
+    }
+
+    await db
+      .insert(schema.investigationSessions)
+      .values({
+        id: cs.id,
+        userId: cs.userId,
+        caseId: cs.caseId,
+        status: cs.status,
+        startedAt: toNullableDate(cs.startedAt),
+        deadlineAt: toNullableDate(cs.deadlineAt),
+        baseDurationSeconds: cs.baseDurationSeconds,
+        totalExtensionSeconds: cs.totalExtensionSeconds,
+        submittedAt: toNullableDate(cs.submittedAt),
+        unlockedEvidenceIds: cs.unlockedEvidenceIds ?? [],
+        viewedEvidenceIds: cs.viewedEvidenceIds ?? [],
+        bookmarkedEvidenceIds: cs.bookmarkedEvidenceIds ?? [],
+        createdAt: toDate(cs.createdAt),
+        updatedAt: toDate(cs.updatedAt),
+      })
+      .onConflictDoUpdate({
+        target: schema.investigationSessions.id,
+        set: {
+          status: cs.status,
+          startedAt: toNullableDate(cs.startedAt),
+          deadlineAt: toNullableDate(cs.deadlineAt),
+          baseDurationSeconds: cs.baseDurationSeconds,
+          totalExtensionSeconds: cs.totalExtensionSeconds,
+          submittedAt: toNullableDate(cs.submittedAt),
+          unlockedEvidenceIds: cs.unlockedEvidenceIds ?? [],
+          viewedEvidenceIds: cs.viewedEvidenceIds ?? [],
+          bookmarkedEvidenceIds: cs.bookmarkedEvidenceIds ?? [],
+          updatedAt: toDate(cs.updatedAt),
+        },
+      });
+
+    if (manifest.workspace?.id) {
+      const ws = manifest.workspace;
+      await db
+        .insert(schema.workspaceStates)
+        .values({
+          id: ws.id,
+          sessionId: cs.id,
+          boardState: ws.boardState,
+          timelineState: ws.timelineState,
+          notebookEntries: ws.notebookEntries,
+          suspectNotes: ws.suspectNotes,
+          evidenceAnnotations: ws.evidenceAnnotations,
+          accusationDraft: ws.accusationDraft,
+          version: ws.version,
+          updatedAt: toDate(ws.updatedAt),
+        })
+        .onConflictDoUpdate({
+          target: schema.workspaceStates.sessionId,
+          set: {
+            boardState: ws.boardState,
+            timelineState: ws.timelineState,
+            notebookEntries: ws.notebookEntries,
+            suspectNotes: ws.suspectNotes,
+            evidenceAnnotations: ws.evidenceAnnotations,
+            accusationDraft: ws.accusationDraft,
+            version: ws.version,
+            updatedAt: toDate(ws.updatedAt),
+          },
+        });
+    }
+
+    // Sync submissions cleanly (handles both failed/passed accusations AND renewal resets)
+    await db
+      .delete(schema.accusationSubmissions)
+      .where(eq(schema.accusationSubmissions.sessionId, cs.id));
+
+    for (const sub of manifest.submissions ?? []) {
+      await db
+        .insert(schema.accusationSubmissions)
+        .values({
+          id: sub.id,
+          sessionId: cs.id,
+          userId: sub.userId,
+          caseId: sub.caseId,
+          accusedSuspectId: sub.accusedSuspectId,
+          motiveExplanation: sub.motiveExplanation,
+          methodExplanation: sub.methodExplanation,
+          reconstructedTimeline: sub.reconstructedTimeline ?? [],
+          supportingEvidenceIds: sub.supportingEvidenceIds ?? [],
+          isLate: Boolean(sub.isLate),
+          elapsedSeconds: Number(sub.elapsedSeconds ?? 0),
+          totalScore: Number(sub.totalScore ?? 0),
+          rank: sub.rank,
+          scoreBreakdown: sub.scoreBreakdown,
+          passed: Boolean(sub.passed),
+          submittedAt: toDate(sub.submittedAt),
+        })
+        .onConflictDoNothing();
+    }
+
+    return true;
+  } catch {
+    return false;
+  }
 }

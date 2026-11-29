@@ -117,6 +117,35 @@ export default function InvestigationDashboard({
   const [remainingSeconds, setRemainingSeconds] = useState<number>(14400);
   const [startingClock, setStartingClock] = useState(false);
   const [startClockError, setStartClockError] = useState('');
+  const disclaimerStorageKey = `pxf_disclaimer_accepted:${user.id}:${caseId}`;
+  const [disclaimerAcceptedLocal, setDisclaimerAcceptedLocal] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(`pxf_disclaimer_accepted:${user.id}:${caseId}`) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const autoStartRequestedRef = useRef<boolean>(false);
+
+  const markDisclaimerAccepted = useCallback(() => {
+    setDisclaimerAcceptedLocal(true);
+    try {
+      window.localStorage.setItem(disclaimerStorageKey, '1');
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }, [disclaimerStorageKey]);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(disclaimerStorageKey) === '1') {
+        setDisclaimerAcceptedLocal(true);
+      }
+    } catch {
+      // ignore
+    }
+  }, [disclaimerStorageKey]);
 
   // Auto-save indicator
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('saved');
@@ -187,7 +216,9 @@ export default function InvestigationDashboard({
     setRequiresPurchase(false);
     setRenewalLockout(null);
     try {
-      const res = await fetch(`/api/cases/${caseId}/dashboard`, { cache: 'no-store' });
+      const res = await fetch(`/api/cases/${caseId}/dashboard?_t=${Date.now()}`, {
+        cache: 'no-store',
+      });
       const body = await res.json();
       if (!res.ok) {
         if (res.status === 403 && body.requiresRenewal && body.renewalInfo) {
@@ -198,8 +229,11 @@ export default function InvestigationDashboard({
         if (body.requiresEntitlement) setRequiresPurchase(true);
         return;
       }
-      setData(body as DashboardPayload);
       syncServerClock(body.timer);
+      if (body.disclaimerAccepted || body.timer?.status !== 'not_started') {
+        markDisclaimerAccepted();
+      }
+      setData(body as DashboardPayload);
       if (body.evidence?.length >= 2) {
         setCompareLeftId((prev) => prev || body.evidence[0].id);
         setCompareRightId((prev) => prev || body.evidence[1].id);
@@ -209,7 +243,7 @@ export default function InvestigationDashboard({
     } finally {
       setLoading(false);
     }
-  }, [caseId, syncServerClock, triggerRenewalLockout]);
+  }, [caseId, syncServerClock, triggerRenewalLockout, markDisclaimerAccepted]);
 
   useEffect(() => {
     void fetchDashboard();
@@ -224,6 +258,10 @@ export default function InvestigationDashboard({
     }
 
     const deadlineMs = new Date(data.timer.deadlineAt).getTime();
+    if (!Number.isFinite(deadlineMs)) {
+      setRemainingSeconds(data.timer.remainingSeconds);
+      return;
+    }
     const tick = () => {
       const estimatedServerNow = Date.now() + serverClockOffsetRef.current;
       const secs = Math.max(0, Math.floor((deadlineMs - estimatedServerNow) / 1000));
@@ -317,9 +355,12 @@ export default function InvestigationDashboard({
       const res = await fetch(`/api/cases/${caseId}/session/start`, { method: 'POST' });
       const body = await res.json();
       if (res.ok && body.timer) {
+        markDisclaimerAccepted();
         syncServerClock(body.timer);
-        setData((prev) => (prev ? { ...prev, timer: body.timer } : prev));
-        showToast('Disclaimer accepted — server investigation timer is now running.', 'emerald');
+        setData((prev) =>
+          prev ? { ...prev, timer: body.timer, disclaimerAccepted: true } : prev,
+        );
+        showToast('Server investigation timer is active.', 'emerald');
       } else if (res.status === 403 && body.requiresRenewal && body.renewalInfo) {
         triggerRenewalLockout(body.renewalInfo as RenewalLockoutInfo);
       } else {
@@ -334,7 +375,25 @@ export default function InvestigationDashboard({
     } finally {
       setStartingClock(false);
     }
-  }, [caseId, syncServerClock, showToast, triggerRenewalLockout]);
+  }, [caseId, markDisclaimerAccepted, syncServerClock, showToast, triggerRenewalLockout]);
+
+  // Once disclaimer has been accepted for this case, never prompt again — auto-start
+  // immediately if a renewed session begins at `not_started`.
+  useEffect(() => {
+    if (!data) return;
+    const alreadyAccepted = Boolean(data.disclaimerAccepted || disclaimerAcceptedLocal);
+    if (
+      data.timer.status === 'not_started' &&
+      alreadyAccepted &&
+      !startingClock &&
+      !autoStartRequestedRef.current
+    ) {
+      autoStartRequestedRef.current = true;
+      void handleStartInvestigation();
+    } else if (data.timer.status !== 'not_started') {
+      autoStartRequestedRef.current = false;
+    }
+  }, [data, disclaimerAcceptedLocal, startingClock, handleStartInvestigation]);
 
   const markEvidenceViewed = useCallback(
     (evidenceId: string) => {
@@ -719,7 +778,8 @@ export default function InvestigationDashboard({
 
   const timerUrgent = data.timer.status === 'active' && remainingSeconds <= 600;
   const timerWarn = data.timer.status === 'active' && remainingSeconds <= 1800 && !timerUrgent;
-  const showTimerDisclaimer = data.timer.status === 'not_started';
+  const disclaimerAlreadyAccepted = Boolean(data.disclaimerAccepted || disclaimerAcceptedLocal);
+  const showTimerDisclaimer = data.timer.status === 'not_started' && !disclaimerAlreadyAccepted;
 
   return (
     <div className="h-screen flex flex-col text-[#f1f5f9] overflow-hidden">

@@ -161,6 +161,7 @@ export interface ClientSubmission {
 export interface DashboardPayload {
   isPreview: boolean;
   lockoutExempt?: boolean;
+  disclaimerAccepted?: boolean;
   case: {
     id: string;
     slug: string;

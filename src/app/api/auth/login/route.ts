@@ -12,6 +12,8 @@ import {
   getMasterHostProtocol,
   recordLoginSecurityEvent,
 } from '@/lib/security/master-host';
+import { getDbDriver } from '@/lib/db';
+import { hydrateUserFromSupabase } from '@/lib/supabase/cloud-store';
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -29,6 +31,9 @@ export async function POST(request: Request) {
     }
 
     const email = parsed.data.email.trim().toLowerCase();
+    if (getDbDriver() === 'pglite') {
+      await hydrateUserFromSupabase({ email });
+    }
     const ipAddress = extractRequestIp(request);
     const userAgent = request.headers.get('user-agent');
     const protocol = await getMasterHostProtocol();

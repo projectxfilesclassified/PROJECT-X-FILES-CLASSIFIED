@@ -3,6 +3,8 @@ import { ensureSeeded } from '@/lib/db/seed';
 import { extractRequestIp, getCurrentUser } from '@/lib/auth';
 import { renewCaseSessionAccess } from '@/lib/engine/lockout';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * Unified Case Access Renewal Portal API.
  * Applies identically to BOTH:
@@ -30,7 +32,9 @@ export async function POST(
       caseId,
       ipAddress: extractRequestIp(request),
     });
-    return NextResponse.json(result);
+    return NextResponse.json(result, {
+      headers: { 'Cache-Control': 'private, no-store, max-age=0' },
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unable to process case renewal.';
     const status = message.toLowerCase().includes('not found') ? 404 : 400;

@@ -10,7 +10,10 @@ import {
   recordAuditLog,
 } from '@/lib/auth';
 import { checkActiveSessionLockout } from '@/lib/engine/lockout';
+import { syncPlayerSessionToSupabase } from '@/lib/supabase/cloud-store';
 import { generateSignedAssetUrl } from '@/lib/storage';
+
+export const dynamic = 'force-dynamic';
 
 const unlockSchema = z.object({
   passcode: z.string().optional(),
@@ -128,6 +131,8 @@ export async function POST(
       details: { evidenceCode: evidence.evidenceCode, unlockType },
       ipAddress: extractRequestIp(request),
     });
+
+    await syncPlayerSessionToSupabase(user.id, caseId);
   }
 
   // Sign newly unlocked evidence assets

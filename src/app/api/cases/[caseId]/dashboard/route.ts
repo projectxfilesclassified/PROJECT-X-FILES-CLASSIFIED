@@ -8,9 +8,20 @@ import {
   getCurrentUser,
   recordAuditLog,
 } from '@/lib/auth';
-import { computeTimerSnapshot, getOrCreateInvestigationSession } from '@/lib/engine/timer';
+import {
+  computeTimerSnapshot,
+  getOrCreateInvestigationSession,
+  hasAcceptedCaseDisclaimer,
+} from '@/lib/engine/timer';
 import { evaluateCaseLockout } from '@/lib/engine/lockout';
+import { writeTimerProofCookie } from '@/lib/engine/timer-cookie';
 import { generateSignedAssetUrl } from '@/lib/storage';
+
+export const dynamic = 'force-dynamic';
+
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'private, no-store, max-age=0',
+};
 
 /**
  * Loads the complete dynamic Case Dashboard payload from PostgreSQL.
@@ -115,8 +126,29 @@ export async function GET(
         renewalReason: lockout.reason,
         renewalInfo: lockout.renewalInfo,
       },
-      { status: 403 },
+      { status: 403, headers: NO_STORE_HEADERS },
     );
+  }
+
+  const disclaimerAccepted = await hasAcceptedCaseDisclaimer(user.id, caseId, session);
+
+  // Keep HttpOnly signed timer proof cookie refreshed whenever a session is running or completed
+  if (session.status !== 'not_started' && session.startedAt && session.deadlineAt) {
+    await writeTimerProofCookie({
+      uid: user.id,
+      cid: caseId,
+      sid: session.id,
+      st: timer.status,
+      sa: session.startedAt.toISOString(),
+      da: session.deadlineAt.toISOString(),
+      bd: session.baseDurationSeconds,
+      ext: session.totalExtensionSeconds,
+      sub: session.submittedAt ? session.submittedAt.toISOString() : null,
+      failed: Boolean(submissions[0] && !submissions[0].passed),
+      acc: true,
+      ren: 0,
+      ts: session.updatedAt.getTime(),
+    });
   }
 
   const unlockedSet = new Set(session.unlockedEvidenceIds ?? []);
@@ -271,6 +303,7 @@ export async function GET(
   return NextResponse.json({
     isPreview: access.isPreview,
     lockoutExempt: lockout.exempt,
+    disclaimerAccepted,
     case: {
       id: caseRecord.id,
       slug: caseRecord.slug,
@@ -335,5 +368,6 @@ export async function GET(
       scoreBreakdown: sub.scoreBreakdown,
       submittedAt: sub.submittedAt,
     })),
-  });
+  },
+  { headers: NO_STORE_HEADERS });
 }

@@ -17,6 +17,10 @@ import {
   isLockoutExemptUser,
 } from '@/lib/engine/lockout';
 import { evaluateAccusationServerSide } from '@/lib/engine/scoring';
+import { syncPlayerSessionToSupabase } from '@/lib/supabase/cloud-store';
+import { writeTimerProofCookie } from '@/lib/engine/timer-cookie';
+
+export const dynamic = 'force-dynamic';
 
 const accusationSchema = z.object({
   accusedSuspectId: z.string().min(1, 'Select a suspect to accuse.'),
@@ -219,7 +223,27 @@ export async function POST(
     .where(eq(schema.investigationSessions.id, session.id))
     .limit(1);
 
-  const updatedTimer = computeTimerSnapshot(updatedSessionRows[0] ?? session, caseRecord, now);
+  const updatedSession = updatedSessionRows[0] ?? session;
+  const updatedTimer = computeTimerSnapshot(updatedSession, caseRecord, now);
+
+  await Promise.all([
+    syncPlayerSessionToSupabase(user.id, caseId),
+    writeTimerProofCookie({
+      uid: user.id,
+      cid: caseId,
+      sid: updatedSession.id,
+      st: updatedTimer.status,
+      sa: updatedSession.startedAt ? updatedSession.startedAt.toISOString() : null,
+      da: updatedSession.deadlineAt ? updatedSession.deadlineAt.toISOString() : null,
+      bd: updatedSession.baseDurationSeconds,
+      ext: updatedSession.totalExtensionSeconds,
+      sub: updatedSession.submittedAt ? updatedSession.submittedAt.toISOString() : now.toISOString(),
+      failed: !evaluation.passed,
+      acc: true,
+      ren: 0,
+      ts: now.getTime(),
+    }),
+  ]);
 
   if (exitedForRenewal) {
     const postLockout = evaluateCaseLockout({

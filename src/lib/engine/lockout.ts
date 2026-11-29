@@ -7,6 +7,8 @@ import {
   getOrCreateInvestigationSession,
   type ServerTimerSnapshot,
 } from '@/lib/engine/timer';
+import { syncPlayerSessionToSupabase } from '@/lib/supabase/cloud-store';
+import { writeTimerProofCookie } from '@/lib/engine/timer-cookie';
 
 export type RenewalLockoutReason = 'timeout' | 'wrong_accusation';
 
@@ -318,6 +320,28 @@ export async function renewCaseSessionAccess(params: {
     },
     ipAddress: params.ipAddress,
   });
+
+  await Promise.all([
+    syncPlayerSessionToSupabase(params.user.id, params.caseId, {
+      resetEpoch: now.getTime(),
+      disclaimerAccepted: true,
+    }),
+    writeTimerProofCookie({
+      uid: params.user.id,
+      cid: params.caseId,
+      sid: session.id,
+      st: 'not_started',
+      sa: null,
+      da: null,
+      bd: caseRecord.defaultDurationSeconds || 14400,
+      ext: 0,
+      sub: null,
+      failed: false,
+      acc: true,
+      ren: now.getTime(),
+      ts: now.getTime(),
+    }),
+  ]);
 
   return {
     ok: true,

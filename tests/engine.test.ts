@@ -15,8 +15,10 @@ import {
   computeTimerSnapshot,
   extendInvestigationTimer,
   getOrCreateInvestigationSession,
+  hasAcceptedCaseDisclaimer,
   startInvestigationSession,
 } from '@/lib/engine/timer';
+import { signTimerProofBag, verifyTimerProofBag } from '@/lib/engine/timer-cookie';
 import {
   checkActiveSessionLockout,
   evaluateCaseLockout,
@@ -439,8 +441,10 @@ describe('THE CASE FILES — Core Engine, Security & Published Case Validation',
       .onConflictDoNothing();
 
     // 2. Start clock at t0 and verify timeout locks out paid player at t0 + 5h (but exempts test account)
+    expect(await hasAcceptedCaseDisclaimer(paidUser.id, ashfordCase.id)).toBe(false);
     const t0 = new Date('2026-11-28T08:00:00.000Z');
     await startInvestigationSession(paidUser, ashfordCase.id, '127.0.0.1', t0);
+    expect(await hasAcceptedCaseDisclaimer(paidUser.id, ashfordCase.id)).toBe(true);
     const { session: paidSession } = await getOrCreateInvestigationSession(paidUser.id, ashfordCase.id);
 
     const expiredSnap = computeTimerSnapshot(
@@ -529,6 +533,32 @@ describe('THE CASE FILES — Core Engine, Security & Published Case Validation',
     expect(afterRenewal.timer.status).toBe('not_started');
     expect(afterRenewal.timer.remainingSeconds).toBe(ashfordCase.defaultDurationSeconds);
     expect(afterRenewal.latestSubmission).toBeNull();
+    // Once disclaimer was accepted for this case, it remains accepted even after renewal
+    expect(await hasAcceptedCaseDisclaimer(paidUser.id, ashfordCase.id, afterRenewal.session)).toBe(true);
+
+    // HMAC-signed HttpOnly timer proof cookie verifies cleanly and rejects tampering
+    const signedBag = signTimerProofBag({
+      v: 1,
+      entries: {
+        [`${paidUser.id}:${ashfordCase.id}`]: {
+          uid: paidUser.id,
+          cid: ashfordCase.id,
+          sid: afterRenewal.session.id,
+          st: 'active',
+          sa: t0.toISOString(),
+          da: new Date(t0.getTime() + 14400 * 1000).toISOString(),
+          bd: 14400,
+          ext: 0,
+          sub: null,
+          failed: false,
+          acc: true,
+          ren: 0,
+          ts: Date.now(),
+        },
+      },
+    });
+    expect(verifyTimerProofBag(signedBag)?.entries[`${paidUser.id}:${ashfordCase.id}`]?.acc).toBe(true);
+    expect(verifyTimerProofBag(signedBag.slice(0, -4) + 'ffff')).toBeNull();
 
     const renewLogs = await db
       .select()

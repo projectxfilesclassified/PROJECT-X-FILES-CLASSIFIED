@@ -4,6 +4,8 @@ import { checkCaseEntitlement, extractRequestIp, getCurrentUser } from '@/lib/au
 import { startInvestigationSession } from '@/lib/engine/timer';
 import { checkActiveSessionLockout } from '@/lib/engine/lockout';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * Starts the server-authoritative 4-hour timer ONLY when the player accepts
  * the case-entry disclaimer. Ignores any client-sent timestamps and enforces
@@ -39,5 +41,8 @@ export async function POST(
   }
 
   const timer = await startInvestigationSession(user, caseId, extractRequestIp(request));
-  return NextResponse.json({ timer });
+  return NextResponse.json(
+    { timer },
+    { headers: { 'Cache-Control': 'private, no-store, max-age=0' } },
+  );
 }

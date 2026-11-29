@@ -153,10 +153,12 @@ export async function putPrivateObject(
       `${url}/storage/v1/object/${encodeURIComponent(bucket)}/${encodeObjectPath(safeKey)}`,
       {
         method: 'POST',
+        cache: 'no-store',
         headers: {
           Authorization: `Bearer ${serviceKey}`,
           apikey: serviceKey,
           'Content-Type': mimeType,
+          'cache-control': '0',
           'x-upsert': 'true',
         },
         body: new Uint8Array(buffer),
@@ -198,11 +200,13 @@ export async function getPrivateObject(storageKey: string): Promise<Buffer> {
   if (driver === 'supabase') {
     const { url, serviceKey, bucket } = getSupabaseStorageConfig();
     const res = await fetch(
-      `${url}/storage/v1/object/authenticated/${encodeURIComponent(bucket)}/${encodeObjectPath(safeKey)}`,
+      `${url}/storage/v1/object/authenticated/${encodeURIComponent(bucket)}/${encodeObjectPath(safeKey)}?cb=${Date.now()}`,
       {
+        cache: 'no-store',
         headers: {
           Authorization: `Bearer ${serviceKey}`,
           apikey: serviceKey,
+          'Cache-Control': 'no-cache, no-store',
         },
       },
     );

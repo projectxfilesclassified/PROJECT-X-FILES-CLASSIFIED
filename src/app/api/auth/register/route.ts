@@ -15,6 +15,10 @@ import {
   getMasterHostProtocol,
   recordLoginSecurityEvent,
 } from '@/lib/security/master-host';
+import {
+  syncPlayerSessionToSupabase,
+  syncUserToSupabase,
+} from '@/lib/supabase/cloud-store';
 
 const registerSchema = z.object({
   email: z.string().email(),
@@ -127,6 +131,11 @@ export async function POST(request: Request) {
       details: { email, badgeNumber, protocolVersion: protocol.protocolVersion },
       ipAddress,
     });
+
+    await Promise.all([
+      syncUserToSupabase(userId),
+      syncPlayerSessionToSupabase(userId, SEED_CASE_IDS.ashford),
+    ]);
 
     return NextResponse.json(
       {

@@ -4,6 +4,10 @@ import { and, eq, gt } from 'drizzle-orm';
 import { getDb, getDbDriver, schema } from '@/lib/db';
 import { hashSecret, verifySecret } from '@/lib/security/crypto';
 import { getMasterHostProtocol } from '@/lib/security/master-host';
+import {
+  hydratePlayerSessionFromSupabase,
+  hydrateUserFromSupabase,
+} from '@/lib/supabase/cloud-store';
 import type { UserRole } from '@/lib/types';
 
 export const SESSION_COOKIE_NAME = 'casefiles_session';
@@ -257,11 +261,20 @@ export async function getCurrentUser(explicitToken?: string): Promise<Authentica
   // When running on ephemeral /tmp PGlite without a shared hosted Postgres DATABASE_URL,
   // verify the HMAC-SHA256 signed pxf2 cookie and hydrate from the authoritative users table.
   if (!matchedUser && signedPayload && getDbDriver() === 'pglite') {
-    const userRows = await db
+    let userRows = await db
       .select()
       .from(schema.users)
       .where(eq(schema.users.id, signedPayload.uid))
       .limit(1);
+
+    if (!userRows[0]) {
+      await hydrateUserFromSupabase({ userId: signedPayload.uid });
+      userRows = await db
+        .select()
+        .from(schema.users)
+        .where(eq(schema.users.id, signedPayload.uid))
+        .limit(1);
+    }
 
     if (userRows[0]) {
       matchedUser = userRows[0];
@@ -365,7 +378,7 @@ export async function checkCaseEntitlement(
     };
   }
 
-  const entitlements = await db
+  let entitlements = await db
     .select()
     .from(schema.caseEntitlements)
     .where(
@@ -376,6 +389,21 @@ export async function checkCaseEntitlement(
       ),
     )
     .limit(1);
+
+  if (!entitlements[0] && getDbDriver() === 'pglite') {
+    await hydratePlayerSessionFromSupabase(user.id, caseId);
+    entitlements = await db
+      .select()
+      .from(schema.caseEntitlements)
+      .where(
+        and(
+          eq(schema.caseEntitlements.userId, user.id),
+          eq(schema.caseEntitlements.caseId, caseId),
+          eq(schema.caseEntitlements.status, 'active'),
+        ),
+      )
+      .limit(1);
+  }
 
   const ent = entitlements[0];
   if (!ent) {

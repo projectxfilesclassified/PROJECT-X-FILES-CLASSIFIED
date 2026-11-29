@@ -4,6 +4,9 @@ import { and, eq } from 'drizzle-orm';
 import { getDb, schema } from '@/lib/db';
 import { ensureSeeded } from '@/lib/db/seed';
 import { extractRequestIp, getCurrentUser, recordAuditLog } from '@/lib/auth';
+import { syncPlayerSessionToSupabase } from '@/lib/supabase/cloud-store';
+
+export const dynamic = 'force-dynamic';
 
 export async function POST(
   request: Request,
@@ -68,6 +71,8 @@ export async function POST(
     details: { purchaseRef, priceCents: caseRow.priceCents, currency: caseRow.currency },
     ipAddress: extractRequestIp(request),
   });
+
+  await syncPlayerSessionToSupabase(user.id, caseId);
 
   return NextResponse.json({
     ok: true,
