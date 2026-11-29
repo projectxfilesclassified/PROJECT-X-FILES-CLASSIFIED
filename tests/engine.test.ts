@@ -4,7 +4,13 @@ import path from 'node:path';
 import os from 'node:os';
 import { getDb, resetTestDatabase, schema } from '@/lib/db';
 import { seedDatabase, SEED_CASE_IDS, SEED_USERS } from '@/lib/db/seed';
-import { checkCaseEntitlement, hashPassword, verifyPassword } from '@/lib/auth';
+import {
+  checkCaseEntitlement,
+  hashPassword,
+  signSessionCookieToken,
+  verifyPassword,
+  verifySessionCookieToken,
+} from '@/lib/auth';
 import {
   computeTimerSnapshot,
   extendInvestigationTimer,
@@ -41,6 +47,18 @@ describe('THE CASE FILES — Core Engine, Security & Published Case Validation',
     const hash = hashPassword('ForensicSecret!2026');
     expect(verifyPassword('ForensicSecret!2026', hash)).toBe(true);
     expect(verifyPassword('WrongPassword', hash)).toBe(false);
+
+    // Signed pxf2 session tokens must verify cleanly and reject tampering/expiry
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const token = signSessionCookieToken({
+      sid: 'sess-001',
+      uid: SEED_USERS.admin.id,
+      role: 'admin',
+      exp,
+    });
+    expect(verifySessionCookieToken(token)?.uid).toBe(SEED_USERS.admin.id);
+    expect(verifySessionCookieToken(token.slice(0, -4) + 'ffff')).toBeNull();
+    expect(verifySessionCookieToken(token, exp + 10)).toBeNull();
   });
 
   it('validates HMAC-SHA256 signed private asset tokens, rejects tampering and expiry', async () => {

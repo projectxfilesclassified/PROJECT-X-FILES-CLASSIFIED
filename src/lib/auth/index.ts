@@ -1,13 +1,31 @@
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
 import { and, eq, gt } from 'drizzle-orm';
-import { getDb, schema } from '@/lib/db';
+import { getDb, getDbDriver, schema } from '@/lib/db';
 import { hashSecret, verifySecret } from '@/lib/security/crypto';
 import { getMasterHostProtocol } from '@/lib/security/master-host';
 import type { UserRole } from '@/lib/types';
 
 export const SESSION_COOKIE_NAME = 'casefiles_session';
 const DEFAULT_SESSION_TTL_HOURS = 168;
+
+const globalForRevocations = globalThis as unknown as {
+  __caseFilesRevokedSessionIds?: Set<string>;
+};
+
+function getRevokedSessionSet(): Set<string> {
+  if (!globalForRevocations.__caseFilesRevokedSessionIds) {
+    globalForRevocations.__caseFilesRevokedSessionIds = new Set<string>();
+  }
+  return globalForRevocations.__caseFilesRevokedSessionIds;
+}
+
+export function markSessionsRevoked(sessionIds: string[]): void {
+  const set = getRevokedSessionSet();
+  for (const sid of sessionIds) {
+    if (sid) set.add(sid);
+  }
+}
 
 export interface AuthenticatedUser {
   id: string;
@@ -20,6 +38,21 @@ export interface AuthenticatedUser {
   elevatedUntil?: string | null;
 }
 
+interface SignedSessionPayload {
+  sid: string;
+  uid: string;
+  role: UserRole;
+  exp: number;
+  elv?: number;
+}
+
+function getSessionSecret(): string {
+  return (
+    process.env.SESSION_SECRET?.trim() ||
+    'dev-case-files-session-secret-change-in-production-9f8a7b6c'
+  );
+}
+
 export function hashPassword(password: string): string {
   return hashSecret(password);
 }
@@ -29,15 +62,52 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 }
 
 export function hashSessionToken(rawToken: string): string {
-  const secret =
-    process.env.SESSION_SECRET?.trim() ||
-    'dev-case-files-session-secret-change-in-production-9f8a7b6c';
-  return crypto.createHmac('sha256', secret).update(rawToken).digest('hex');
+  return crypto.createHmac('sha256', getSessionSecret()).update(rawToken).digest('hex');
+}
+
+export function signSessionCookieToken(payload: SignedSessionPayload): string {
+  const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const data = `pxf2.${payloadB64}`;
+  const sig = crypto.createHmac('sha256', getSessionSecret()).update(data).digest('hex');
+  return `${data}.${sig}`;
+}
+
+export function verifySessionCookieToken(
+  rawToken: string,
+  nowEpochSeconds = Math.floor(Date.now() / 1000),
+): SignedSessionPayload | null {
+  const parts = rawToken.split('.');
+  if (parts.length !== 3 || parts[0] !== 'pxf2') return null;
+  const [, payloadB64, sigHex] = parts;
+  if (!payloadB64 || !sigHex) return null;
+
+  const expectedHex = crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(`pxf2.${payloadB64}`)
+    .digest('hex');
+
+  const sigBuf = Buffer.from(sigHex, 'hex');
+  const expBuf = Buffer.from(expectedHex, 'hex');
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(payloadB64, 'base64url').toString('utf8'),
+    ) as SignedSessionPayload;
+    if (!parsed.sid || !parsed.uid || !parsed.exp) return null;
+    if (parsed.exp <= nowEpochSeconds) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 export async function createAuthSession(
   userId: string,
   meta?: {
+    role?: UserRole;
     ipAddress?: string | null;
     userAgent?: string | null;
     ttlHours?: number;
@@ -46,14 +116,31 @@ export async function createAuthSession(
 ): Promise<{ sessionId: string; rawToken: string; expiresAt: Date; elevatedUntil: Date | null }> {
   const db = await getDb();
   const sessionId = crypto.randomUUID();
-  const rawToken = crypto.randomBytes(32).toString('base64url');
-  const tokenHash = hashSessionToken(rawToken);
   const ttlHours = Math.max(1, Math.min(720, meta?.ttlHours ?? DEFAULT_SESSION_TTL_HOURS));
   const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
   const elevatedUntil =
     meta?.elevatedMinutes && meta.elevatedMinutes > 0
       ? new Date(Date.now() + meta.elevatedMinutes * 60 * 1000)
       : null;
+
+  let role: UserRole = meta?.role ?? 'investigator';
+  if (!meta?.role) {
+    const uRows = await db
+      .select({ role: schema.users.role })
+      .from(schema.users)
+      .where(eq(schema.users.id, userId))
+      .limit(1);
+    if (uRows[0]) role = uRows[0].role;
+  }
+
+  const rawToken = signSessionCookieToken({
+    sid: sessionId,
+    uid: userId,
+    role,
+    exp: Math.floor(expiresAt.getTime() / 1000),
+    elv: elevatedUntil ? Math.floor(elevatedUntil.getTime() / 1000) : undefined,
+  });
+  const tokenHash = hashSessionToken(rawToken);
 
   await db.insert(schema.authSessions).values({
     id: sessionId,
@@ -66,6 +153,49 @@ export async function createAuthSession(
   });
 
   return { sessionId, rawToken, expiresAt, elevatedUntil };
+}
+
+export async function elevateCurrentAuthSession(
+  user: AuthenticatedUser,
+  durationMinutes = 30,
+): Promise<{ elevatedUntil: Date }> {
+  const db = await getDb();
+  const elevatedUntil = new Date(Date.now() + durationMinutes * 60 * 1000);
+  const existingCookie = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
+  const parsed = existingCookie ? verifySessionCookieToken(existingCookie) : null;
+  const sessionId = user.sessionId ?? parsed?.sid ?? crypto.randomUUID();
+  const expiresAt = parsed ? new Date(parsed.exp * 1000) : new Date(Date.now() + 12 * 3600 * 1000);
+
+  const newToken = signSessionCookieToken({
+    sid: sessionId,
+    uid: user.id,
+    role: user.role,
+    exp: Math.floor(expiresAt.getTime() / 1000),
+    elv: Math.floor(elevatedUntil.getTime() / 1000),
+  });
+  const newTokenHash = hashSessionToken(newToken);
+
+  const updated = await db
+    .update(schema.authSessions)
+    .set({ elevatedUntil, tokenHash: newTokenHash })
+    .where(eq(schema.authSessions.id, sessionId))
+    .returning();
+
+  if (updated.length === 0) {
+    await db
+      .insert(schema.authSessions)
+      .values({
+        id: sessionId,
+        userId: user.id,
+        tokenHash: newTokenHash,
+        expiresAt,
+        elevatedUntil,
+      })
+      .onConflictDoNothing();
+  }
+
+  await setSessionCookie(newToken, expiresAt);
+  return { elevatedUntil };
 }
 
 export async function setSessionCookie(rawToken: string, expiresAt: Date): Promise<void> {
@@ -83,6 +213,10 @@ export async function clearSessionCookie(): Promise<void> {
   const cookieStore = await cookies();
   const existing = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (existing) {
+    const parsed = verifySessionCookieToken(existing);
+    if (parsed?.sid) {
+      markSessionsRevoked([parsed.sid]);
+    }
     const db = await getDb();
     await db
       .delete(schema.authSessions)
@@ -98,7 +232,13 @@ export async function getCurrentUser(explicitToken?: string): Promise<Authentica
   const db = await getDb();
   const tokenHash = hashSessionToken(rawToken);
   const now = new Date();
+  const signedPayload = verifySessionCookieToken(rawToken, Math.floor(now.getTime() / 1000));
 
+  if (signedPayload && getRevokedSessionSet().has(signedPayload.sid)) {
+    return null;
+  }
+
+  // Primary lookup: authoritative DB session row
   const rows = await db
     .select({
       user: schema.users,
@@ -109,35 +249,72 @@ export async function getCurrentUser(explicitToken?: string): Promise<Authentica
     .where(and(eq(schema.authSessions.tokenHash, tokenHash), gt(schema.authSessions.expiresAt, now)))
     .limit(1);
 
-  const row = rows[0];
-  if (!row) return null;
+  let matchedUser = rows[0]?.user ?? null;
+  let sessionId = rows[0]?.session.id;
+  let elevatedUntilDate: Date | null = rows[0]?.session.elevatedUntil ?? null;
+
+  // Serverless multi-instance fallback for embedded PGlite:
+  // When running on ephemeral /tmp PGlite without a shared hosted Postgres DATABASE_URL,
+  // verify the HMAC-SHA256 signed pxf2 cookie and hydrate from the authoritative users table.
+  if (!matchedUser && signedPayload && getDbDriver() === 'pglite') {
+    const userRows = await db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, signedPayload.uid))
+      .limit(1);
+
+    if (userRows[0]) {
+      matchedUser = userRows[0];
+      sessionId = signedPayload.sid;
+      elevatedUntilDate = signedPayload.elv ? new Date(signedPayload.elv * 1000) : null;
+
+      await db
+        .insert(schema.authSessions)
+        .values({
+          id: signedPayload.sid,
+          userId: matchedUser.id,
+          tokenHash,
+          expiresAt: new Date(signedPayload.exp * 1000),
+          elevatedUntil: elevatedUntilDate,
+        })
+        .onConflictDoNothing();
+    }
+  }
+
+  if (!matchedUser) return null;
 
   // Enforce active Master Hosting Protocols immediately on every authenticated request
   const protocol = await getMasterHostProtocol();
   const blockedSet = new Set((protocol.blockedEmails ?? []).map((e) => e.trim().toLowerCase()));
-  if (blockedSet.has(row.user.email.trim().toLowerCase())) {
+  if (blockedSet.has(matchedUser.email.trim().toLowerCase())) {
     return null;
   }
   if (
-    row.user.role !== 'admin' &&
+    matchedUser.role !== 'admin' &&
     (protocol.lockdownLevel === 'lockdown' || protocol.maintenanceMode)
   ) {
     return null;
   }
 
-  const isElevated = Boolean(
-    row.session.elevatedUntil && row.session.elevatedUntil.getTime() > now.getTime(),
-  );
+  const tokenElevatedDate = signedPayload?.elv ? new Date(signedPayload.elv * 1000) : null;
+  const effectiveElevated =
+    elevatedUntilDate && tokenElevatedDate
+      ? elevatedUntilDate.getTime() >= tokenElevatedDate.getTime()
+        ? elevatedUntilDate
+        : tokenElevatedDate
+      : elevatedUntilDate ?? tokenElevatedDate;
+
+  const isElevated = Boolean(effectiveElevated && effectiveElevated.getTime() > now.getTime());
 
   return {
-    id: row.user.id,
-    email: row.user.email,
-    displayName: row.user.displayName,
-    role: row.user.role,
-    badgeNumber: row.user.badgeNumber,
-    sessionId: row.session.id,
+    id: matchedUser.id,
+    email: matchedUser.email,
+    displayName: matchedUser.displayName,
+    role: matchedUser.role,
+    badgeNumber: matchedUser.badgeNumber,
+    sessionId,
     isElevated,
-    elevatedUntil: row.session.elevatedUntil ? row.session.elevatedUntil.toISOString() : null,
+    elevatedUntil: effectiveElevated ? effectiveElevated.toISOString() : null,
   };
 }
 

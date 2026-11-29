@@ -5,10 +5,12 @@ import { z } from 'zod';
 import { getDb, schema } from '@/lib/db';
 import { ensureSeeded, SEED_CASE_IDS } from '@/lib/db/seed';
 import {
+  elevateCurrentAuthSession,
   extractRequestIp,
   getCurrentUser,
   hashPassword,
   isAdmin,
+  markSessionsRevoked,
   recordAuditLog,
 } from '@/lib/auth';
 import { hashSecret, verifySecret } from '@/lib/security/crypto';
@@ -188,13 +190,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const elevatedUntil = new Date(Date.now() + 30 * 60 * 1000);
-    if (user.sessionId) {
-      await db
-        .update(schema.authSessions)
-        .set({ elevatedUntil })
-        .where(eq(schema.authSessions.id, user.sessionId));
-    }
+    const { elevatedUntil } = await elevateCurrentAuthSession(user, 30);
 
     await recordAuditLog({
       actorUserId: user.id,
@@ -352,6 +348,7 @@ export async function POST(request: Request) {
       );
     }
 
+    markSessionsRevoked([targetSessionId]);
     await db.delete(schema.authSessions).where(eq(schema.authSessions.id, targetSessionId));
     await recordAuditLog({
       actorUserId: user.id,
@@ -380,6 +377,7 @@ export async function POST(request: Request) {
         .delete(schema.authSessions)
         .where(inArray(schema.authSessions.userId, nonAdminIds))
         .returning();
+      markSessionsRevoked(deleted.map((r) => r.id));
       revokedCount = deleted.length;
     }
 

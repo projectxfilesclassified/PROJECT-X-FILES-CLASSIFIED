@@ -95,6 +95,7 @@ export async function POST(request: Request) {
       matchedUser.role === 'admin' && parsed.data.masterPasscode?.trim() ? 30 : 0;
 
     const { rawToken, expiresAt, elevatedUntil } = await createAuthSession(matchedUser.id, {
+      role: matchedUser.role,
       ipAddress,
       userAgent,
       ttlHours: result.issuedSessionTtlHours ?? undefined,
