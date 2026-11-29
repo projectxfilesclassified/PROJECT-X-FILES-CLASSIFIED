@@ -24,11 +24,11 @@ const EDGE_COLORS: Record<BoardEdge['color'], { stroke: string; label: string }>
 };
 
 const NODE_BORDERS: Record<BoardNode['color'], string> = {
-  red: 'border-[#dc2626] bg-[#1a1014]',
-  amber: 'border-[#c88a2e] bg-[#19150f]',
-  cyan: 'border-[#3b82a6] bg-[#0f1720]',
-  emerald: 'border-[#2e7d5b] bg-[#0f1915]',
-  slate: 'border-[#384359] bg-[#141822]',
+  red: 'border-rose-400/75 bg-rose-950/60 backdrop-blur-md',
+  amber: 'border-amber-300/70 bg-amber-950/55 backdrop-blur-md',
+  cyan: 'border-cyan-300/70 bg-cyan-950/60 backdrop-blur-md',
+  emerald: 'border-emerald-300/70 bg-emerald-950/60 backdrop-blur-md',
+  slate: 'border-sky-300/45 bg-slate-900/80 backdrop-blur-md',
 };
 
 export default function DetectiveBoardView({
@@ -222,12 +222,12 @@ export default function DetectiveBoardView({
   return (
     <div className="space-y-3">
       {/* Board Toolbar */}
-      <div className="rounded-lg border border-[#222937] bg-[#10141c] p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="cyber-dock-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c88a2e]">
+          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200">
             INTERACTIVE EVIDENCE CONNECTION BOARD
           </div>
-          <div className="text-xs text-[#9aa5b8]">
+          <div className="text-xs text-slate-300">
             Drag exhibits or suspects onto the board, arrange freely, and connect leads with forensic strings.
           </div>
         </div>
@@ -236,13 +236,13 @@ export default function DetectiveBoardView({
           <button
             type="button"
             onClick={addStickyNote}
-            className="inline-flex items-center gap-1.5 rounded border border-[#c88a2e]/60 bg-[#c88a2e]/15 hover:bg-[#c88a2e]/25 px-3 py-1.5 font-mono text-[11px] text-[#e3a74c] cursor-pointer"
+            className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-xl border border-amber-300/55 bg-amber-500/20 hover:bg-amber-500/30 px-3 py-1.5 font-mono text-[11px] font-semibold text-amber-100 cursor-pointer"
           >
             <StickyNote className="w-3.5 h-3.5" /> + HYPOTHESIS NOTE
           </button>
 
-          <div className="flex items-center gap-1 rounded border border-[#283143] bg-[#0a0d13] px-2 py-1">
-            <span className="font-mono text-[10px] text-[#7f8ca1]">STRING:</span>
+          <div className="flex items-center gap-1.5 rounded-xl border border-sky-400/30 bg-slate-900/70 px-2.5 py-1.5">
+            <span className="font-mono text-[10px] text-sky-200/80">STRING:</span>
             {(['red', 'amber', 'cyan', 'slate'] as const).map((c) => (
               <button
                 key={c}
@@ -259,7 +259,7 @@ export default function DetectiveBoardView({
               type="text"
               value={edgeLabel}
               onChange={(e) => setEdgeLabel(e.target.value)}
-              className="ml-1 w-24 bg-transparent font-mono text-[10px] text-[#e8ecf2] border-b border-[#2e384b] focus:border-[#c88a2e] focus:outline-none"
+              className="ml-1 w-24 bg-transparent font-mono text-[10px] text-white border-b border-sky-400/40 focus:border-cyan-300 focus:outline-none"
               placeholder="Edge label"
             />
           </div>
@@ -267,7 +267,7 @@ export default function DetectiveBoardView({
           <button
             type="button"
             onClick={autoArrange}
-            className="rounded border border-[#2a3345] bg-[#151a24] hover:border-[#c88a2e] p-1.5 text-[#cbd5e1] cursor-pointer"
+            className="rounded-xl border border-sky-400/30 bg-slate-800/75 hover:border-cyan-300 p-1.5 text-sky-100 cursor-pointer"
             title="Auto-Arrange Grid"
           >
             <LayoutGrid className="w-3.5 h-3.5" />
@@ -275,17 +275,17 @@ export default function DetectiveBoardView({
           <button
             type="button"
             onClick={() => onChangeBoard({ ...boardState, zoom: Math.max(0.6, +(zoom - 0.1).toFixed(2)) })}
-            className="rounded border border-[#2a3345] bg-[#151a24] p-1.5 text-[#cbd5e1] cursor-pointer"
+            className="rounded-xl border border-sky-400/30 bg-slate-800/75 hover:border-cyan-300 p-1.5 text-sky-100 cursor-pointer"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
-          <span className="font-mono text-[11px] text-[#9aa5b8] w-10 text-center">
+          <span className="font-mono text-[11px] text-cyan-200 w-10 text-center">
             {Math.round(zoom * 100)}%
           </span>
           <button
             type="button"
             onClick={() => onChangeBoard({ ...boardState, zoom: Math.min(1.4, +(zoom + 0.1).toFixed(2)) })}
-            className="rounded border border-[#2a3345] bg-[#151a24] p-1.5 text-[#cbd5e1] cursor-pointer"
+            className="rounded-xl border border-sky-400/30 bg-slate-800/75 hover:border-cyan-300 p-1.5 text-sky-100 cursor-pointer"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
@@ -293,7 +293,7 @@ export default function DetectiveBoardView({
       </div>
 
       {connectFromId && (
-        <div className="rounded border border-[#dc2626] bg-[#9e1b24]/20 px-4 py-2 font-mono text-xs text-[#fca5a5] flex items-center justify-between">
+        <div className="rounded-xl border border-rose-400/70 bg-rose-500/20 px-4 py-2 font-mono text-xs text-rose-100 flex items-center justify-between">
           <span>
             LINK MODE ACTIVE — Click any destination card on the board to attach a “{edgeLabel}” string.
           </span>
@@ -309,15 +309,15 @@ export default function DetectiveBoardView({
 
       <div className="grid xl:grid-cols-12 gap-3">
         {/* Left Drag-and-Drop Asset Dock */}
-        <div className="xl:col-span-3 rounded-lg border border-[#222937] bg-[#0e1118] flex flex-col max-h-[600px]">
-          <div className="grid grid-cols-2 border-b border-[#222937] font-mono text-[11px]">
+        <div className="xl:col-span-3 cyber-dock-glass rounded-2xl flex flex-col max-h-[600px] overflow-hidden">
+          <div className="grid grid-cols-2 border-b border-sky-400/20 font-mono text-[11px]">
             <button
               type="button"
               onClick={() => setDockTab('evidence')}
-              className={`py-2.5 flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`py-2.5 flex items-center justify-center gap-1.5 cursor-pointer transition ${
                 dockTab === 'evidence'
-                  ? 'bg-[#161c28] text-[#e3a74c] border-b-2 border-[#c88a2e]'
-                  : 'text-[#7f8ca1]'
+                  ? 'bg-cyan-500/20 text-cyan-100 border-b-2 border-cyan-300 font-semibold'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               <FileSearch className="w-3.5 h-3.5" /> EXHIBITS ({allEvidence.length})
@@ -325,10 +325,10 @@ export default function DetectiveBoardView({
             <button
               type="button"
               onClick={() => setDockTab('suspects')}
-              className={`py-2.5 flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`py-2.5 flex items-center justify-center gap-1.5 cursor-pointer transition ${
                 dockTab === 'suspects'
-                  ? 'bg-[#161c28] text-[#e3a74c] border-b-2 border-[#c88a2e]'
-                  : 'text-[#7f8ca1]'
+                  ? 'bg-cyan-500/20 text-cyan-100 border-b-2 border-cyan-300 font-semibold'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               <Users className="w-3.5 h-3.5" /> SUBJECTS ({suspects.length})
@@ -428,7 +428,7 @@ export default function DetectiveBoardView({
           onPointerMove={handlePointerMoveCanvas}
           onPointerUp={() => setDragging(null)}
           onPointerLeave={() => setDragging(null)}
-          className="xl:col-span-9 rounded-lg border border-[#262f40] bg-[#080a0e] forensic-grid relative h-[600px] overflow-auto select-none"
+          className="xl:col-span-9 cyber-dock-glass rounded-2xl forensic-grid relative h-[600px] overflow-auto select-none"
         >
           <div
             className="relative"

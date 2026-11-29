@@ -1,21 +1,21 @@
 @import "tailwindcss";
 
 :root {
-  --bg-obsidian: #05070b;
-  --bg-charcoal: #0d1118;
-  --bg-panel: #121722;
-  --bg-elevated: #181e2c;
-  --border-subtle: #222a3a;
-  --border-strong: #323e54;
-  --text-primary: #e8ecf2;
-  --text-secondary: #9aa5b8;
-  --text-muted: #667389;
-  --accent-blood: #9e1b24;
-  --accent-blood-bright: #dc2626;
-  --accent-amber: #c88a2e;
-  --accent-amber-bright: #e3a74c;
-  --accent-cyan: #22d3ee;
-  --accent-emerald: #2e7d5b;
+  --bg-obsidian: #0c1629;
+  --bg-charcoal: #111e36;
+  --bg-panel: #172643;
+  --bg-elevated: #1e3154;
+  --border-subtle: rgba(103, 232, 249, 0.22);
+  --border-strong: rgba(103, 232, 249, 0.42);
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent-blood: #e11d48;
+  --accent-blood-bright: #fb7185;
+  --accent-amber: #f59e0b;
+  --accent-amber-bright: #fcd34d;
+  --accent-cyan: #38bdf8;
+  --accent-emerald: #34d399;
 }
 
 * {
@@ -37,29 +37,29 @@ pre,
   font-family: "JetBrains Mono", "IBM Plex Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
 }
 
-/* Custom sleek tactical scrollbars */
+/* Custom sleek cyber-dock scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #080b10;
+  background: rgba(12, 22, 41, 0.85);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #273247;
-  border-radius: 3px;
+  background: rgba(56, 189, 248, 0.32);
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3d4f6d;
+  background: rgba(103, 232, 249, 0.55);
 }
 
 .forensic-grid {
   background-image:
-    linear-gradient(to right, rgba(34, 211, 238, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(34, 211, 238, 0.08) 1px, transparent 1px);
+    linear-gradient(to right, rgba(56, 189, 248, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.11) 1px, transparent 1px);
   background-size: 30px 30px;
 }
 
@@ -116,15 +116,15 @@ pre,
 @keyframes neonBorderPulse {
   0%, 100% {
     box-shadow:
-      0 0 0 1px rgba(34, 211, 238, 0.22),
-      0 0 24px -8px rgba(34, 211, 238, 0.28),
-      0 0 42px -16px rgba(220, 38, 38, 0.24);
+      0 0 0 1px rgba(56, 189, 248, 0.34),
+      0 0 28px -8px rgba(56, 189, 248, 0.42),
+      0 0 46px -14px rgba(129, 140, 248, 0.32);
   }
   50% {
     box-shadow:
-      0 0 0 1px rgba(220, 38, 38, 0.34),
-      0 0 28px -6px rgba(220, 38, 38, 0.32),
-      0 0 48px -14px rgba(34, 211, 238, 0.3);
+      0 0 0 1px rgba(129, 140, 248, 0.42),
+      0 0 32px -6px rgba(45, 212, 191, 0.36),
+      0 0 50px -12px rgba(56, 189, 248, 0.44);
   }
 }
 
@@ -136,35 +136,35 @@ pre,
 }
 
 .cyborg-orb-cyan {
-  width: 42vw;
-  height: 42vw;
-  min-width: 280px;
-  min-height: 280px;
-  top: -12%;
+  width: 46vw;
+  height: 46vw;
+  min-width: 300px;
+  min-height: 300px;
+  top: -14%;
   left: -8%;
-  background: radial-gradient(circle, rgba(34, 211, 238, 0.22) 0%, rgba(14, 116, 144, 0.06) 55%, transparent 75%);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(14, 165, 233, 0.1) 55%, transparent 75%);
   animation: cyborgFloatA 16s ease-in-out infinite;
 }
 
 .cyborg-orb-red {
-  width: 44vw;
-  height: 44vw;
-  min-width: 280px;
-  min-height: 280px;
+  width: 46vw;
+  height: 46vw;
+  min-width: 300px;
+  min-height: 300px;
   bottom: -16%;
   right: -10%;
-  background: radial-gradient(circle, rgba(220, 38, 38, 0.24) 0%, rgba(158, 27, 36, 0.08) 55%, transparent 75%);
+  background: radial-gradient(circle, rgba(129, 140, 248, 0.25) 0%, rgba(167, 139, 250, 0.1) 55%, transparent 75%);
   animation: cyborgFloatB 19s ease-in-out infinite;
 }
 
 .cyborg-orb-amber {
-  width: 30vw;
-  height: 30vw;
-  min-width: 220px;
-  min-height: 220px;
-  top: 42%;
-  left: 55%;
-  background: radial-gradient(circle, rgba(227, 167, 76, 0.14) 0%, transparent 72%);
+  width: 34vw;
+  height: 34vw;
+  min-width: 240px;
+  min-height: 240px;
+  top: 40%;
+  left: 52%;
+  background: radial-gradient(circle, rgba(45, 212, 191, 0.2) 0%, transparent 72%);
   animation: cyborgFloatA 23s ease-in-out infinite reverse;
 }
 
@@ -176,23 +176,29 @@ pre,
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(34, 211, 238, 0.15) 18%,
-    rgba(34, 211, 238, 0.55) 50%,
-    rgba(220, 38, 38, 0.45) 75%,
+    rgba(56, 189, 248, 0.2) 18%,
+    rgba(103, 232, 249, 0.65) 50%,
+    rgba(129, 140, 248, 0.5) 75%,
     transparent 100%
   );
-  box-shadow: 0 0 18px 2px rgba(34, 211, 238, 0.28);
+  box-shadow: 0 0 18px 2px rgba(56, 189, 248, 0.34);
   animation: cyborgScanSweep 11s linear infinite;
 }
 
 .cyborg-panel {
-  background-color: rgba(11, 15, 23, 0.82);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(49, 64, 92, 0.65);
+  background: linear-gradient(155deg, rgba(27, 41, 68, 0.84) 0%, rgba(17, 27, 47, 0.88) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(103, 232, 249, 0.24);
   box-shadow:
-    inset 0 1px 0 0 rgba(34, 211, 238, 0.09),
-    0 12px 36px -14px rgba(0, 0, 0, 0.75);
+    inset 0 1px 0 0 rgba(224, 242, 254, 0.16),
+    0 12px 32px -14px rgba(2, 8, 23, 0.62),
+    0 0 24px -14px rgba(56, 189, 248, 0.3);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.cyborg-panel:hover {
+  border-color: rgba(103, 232, 249, 0.38);
 }
 
 .cyborg-panel-glow {
@@ -277,20 +283,20 @@ pre,
 }
 
 .cyborg-logo-glow {
-  filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.28))
-    drop-shadow(0 0 18px rgba(220, 38, 38, 0.2));
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.34))
+    drop-shadow(0 0 18px rgba(129, 140, 248, 0.24));
 }
 
 .cyborg-hero-logo-glow {
   box-shadow:
-    0 0 0 1px rgba(34, 211, 238, 0.35),
-    0 0 32px -4px rgba(34, 211, 238, 0.38),
-    0 0 64px -10px rgba(220, 38, 38, 0.36);
+    0 0 0 1px rgba(103, 232, 249, 0.42),
+    0 0 36px -4px rgba(56, 189, 248, 0.44),
+    0 0 68px -10px rgba(129, 140, 248, 0.36);
   animation: neonBorderPulse 8s ease-in-out infinite;
 }
 
 /* ============================================================================
-   NEON LIGHTER CYBER DOCK — ADMIN PORTAL DESIGN SYSTEM
+   NEON LIGHTER CYBER DOCK — UNIFIED SITE-WIDE DESIGN SYSTEM
    Airy frosted sapphire/cyan glass, crisp neon borders, friendly interactive dock
    ============================================================================ */
 .cyber-dock-shell {
@@ -298,9 +304,16 @@ pre,
     radial-gradient(1050px circle at 10% 0%, rgba(56, 189, 248, 0.18), transparent 52%),
     radial-gradient(920px circle at 90% 6%, rgba(167, 139, 250, 0.16), transparent 50%),
     radial-gradient(850px circle at 48% 100%, rgba(45, 212, 191, 0.13), transparent 56%),
-    rgba(13, 22, 40, 0.72);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+    rgba(13, 22, 40, 0.56);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.cyber-dock-rail {
+  background: linear-gradient(180deg, rgba(20, 32, 56, 0.84) 0%, rgba(14, 24, 44, 0.88) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-color: rgba(103, 232, 249, 0.22);
 }
 
 .cyber-dock-header {

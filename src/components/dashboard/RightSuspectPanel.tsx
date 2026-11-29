@@ -34,15 +34,15 @@ export default function RightSuspectPanel({
   const [expandedId, setExpandedId] = useState<string | null>(suspects[0]?.id ?? null);
 
   return (
-    <aside className="h-full flex flex-col bg-[#0c0f15] border-l border-[#212836]">
-      <div className="px-4 py-3 border-b border-[#212836] flex items-center justify-between gap-2 bg-[#10141c]">
+    <aside className="h-full flex flex-col cyber-dock-rail border-l">
+      <div className="px-4 py-3 border-b border-sky-400/20 flex items-center justify-between gap-2 bg-slate-900/50">
         <div className="flex items-center gap-2">
-          <Users className="w-4 h-4 text-[#c88a2e]" />
+          <Users className="w-4 h-4 text-cyan-300" />
           <div>
-            <div className="font-mono text-[11px] font-semibold tracking-[0.14em] uppercase text-[#e8ecf2]">
+            <div className="font-mono text-[11px] font-semibold tracking-[0.14em] uppercase text-white">
               SUSPECT INTELLIGENCE
             </div>
-            <div className="font-mono text-[9px] text-[#728096]">
+            <div className="font-mono text-[9px] text-sky-200/80">
               {suspects.filter((s) => s.roleType === 'suspect').length} SUSPECTS ·{' '}
               {suspects.filter((s) => s.roleType !== 'suspect').length} WITNESSES
             </div>
@@ -52,7 +52,7 @@ export default function RightSuspectPanel({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="p-1 rounded border border-[#2a3345] text-[#9aa5b8] hover:text-white cursor-pointer"
+            className="p-1 rounded-lg border border-sky-400/30 bg-slate-800/70 text-sky-100 hover:border-cyan-300 cursor-pointer"
             title="Collapse Suspect Panel"
           >
             <PanelRightClose className="w-4 h-4" />
@@ -74,8 +74,10 @@ export default function RightSuspectPanel({
           return (
             <div
               key={s.id}
-              className={`rounded-lg border transition overflow-hidden ${
-                isOpen ? 'border-[#c88a2e]/70 bg-[#131822]' : 'border-[#212836] bg-[#10131b]'
+              className={`rounded-xl border transition overflow-hidden ${
+                isOpen
+                  ? 'border-cyan-300/65 bg-gradient-to-br from-cyan-500/15 via-slate-800/85 to-indigo-500/15 shadow-[0_0_18px_-6px_rgba(34,211,238,0.45)]'
+                  : 'border-sky-400/20 bg-slate-900/50 hover:border-cyan-300/40'
               }`}
             >
               <button
@@ -88,56 +90,64 @@ export default function RightSuspectPanel({
                   <img
                     src={s.photoUrl}
                     alt={s.fullName}
-                    className="w-10 h-11 object-cover rounded border border-[#2c3547] shrink-0 bg-[#080a0e]"
+                    className="w-10 h-11 object-cover rounded-lg border border-sky-400/30 shrink-0 bg-slate-950"
                   />
                 ) : (
-                  <div className="w-10 h-11 rounded border border-[#2c3547] bg-[#171d29] flex items-center justify-center font-mono text-[10px] text-[#7f8ca1] shrink-0">
+                  <div className="w-10 h-11 rounded-lg border border-sky-400/30 bg-slate-800/80 flex items-center justify-center font-mono text-[10px] text-cyan-200 shrink-0">
                     {s.suspectCode}
                   </div>
                 )}
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1 font-mono text-[9px]">
-                    <span className="text-[#e3a74c] font-bold">{s.suspectCode}</span>
+                    <span className="text-cyan-300 font-bold">{s.suspectCode}</span>
                     <span className="flex items-center gap-1">
                       {s.contradictions.length > 0 && (
-                        <span className="text-[#f87171] inline-flex items-center gap-0.5">
+                        <span className="text-rose-300 inline-flex items-center gap-0.5">
                           <AlertTriangle className="w-2.5 h-2.5" />
                           {s.contradictions.length}
                         </span>
                       )}
                       {s.alibiVerified ? (
-                        <CheckCircle2 className="w-3 h-3 text-[#6ee7b7]" />
+                        <CheckCircle2 className="w-3 h-3 text-emerald-300" />
                       ) : (
-                        <XCircle className="w-3 h-3 text-[#f87171]" />
+                        <XCircle className="w-3 h-3 text-rose-300" />
                       )}
                     </span>
                   </div>
-                  <div className="text-xs font-semibold text-[#e8ecf2] truncate">{s.fullName}</div>
-                  <div className="text-[10px] text-[#7f8ca1] truncate">{s.relationshipToVictim}</div>
+                  <div className="text-xs font-semibold text-white truncate">{s.fullName}</div>
+                  <div className="text-[10px] text-slate-300 truncate">
+                    {s.relationshipToVictim}
+                  </div>
                 </div>
 
                 {isOpen ? (
-                  <ChevronDown className="w-3.5 h-3.5 text-[#7f8ca1] shrink-0" />
+                  <ChevronDown className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
                 ) : (
-                  <ChevronRight className="w-3.5 h-3.5 text-[#7f8ca1] shrink-0" />
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 )}
               </button>
 
               {isOpen && (
-                <div className="px-3 pb-3 pt-1 border-t border-[#1e2533] space-y-2.5 text-[11px]">
+                <div className="px-3 pb-3 pt-2 border-t border-sky-400/20 space-y-2.5 text-[11px]">
                   <div>
-                    <div className="font-mono text-[9px] uppercase text-[#728096]">ALIBI WINDOW</div>
-                    <div className="text-[#cbd5e1] mt-0.5 leading-snug">
-                      <span className="font-mono text-[#e3a74c] mr-1">[{s.alibiTimeWindow || 'N/A'}]</span>
+                    <div className="font-mono text-[9px] uppercase text-sky-200/80">
+                      ALIBI WINDOW
+                    </div>
+                    <div className="text-slate-200 mt-0.5 leading-snug">
+                      <span className="font-mono text-amber-200 mr-1">
+                        [{s.alibiTimeWindow || 'N/A'}]
+                      </span>
                       {s.alibiSummary}
                     </div>
                   </div>
 
                   {s.motiveSummary && (
                     <div>
-                      <div className="font-mono text-[9px] uppercase text-[#728096]">MOTIVE ANGLE</div>
-                      <div className="text-[#9aa5b8] mt-0.5 leading-snug line-clamp-3">
+                      <div className="font-mono text-[9px] uppercase text-sky-200/80">
+                        MOTIVE ANGLE
+                      </div>
+                      <div className="text-slate-300 mt-0.5 leading-snug line-clamp-3">
                         {s.motiveSummary}
                       </div>
                     </div>
@@ -145,7 +155,7 @@ export default function RightSuspectPanel({
 
                   {linkedEv.length > 0 && (
                     <div>
-                      <div className="font-mono text-[9px] uppercase text-[#728096] mb-1">
+                      <div className="font-mono text-[9px] uppercase text-sky-200/80 mb-1">
                         LINKED EXHIBITS ({linkedEv.length})
                       </div>
                       <div className="flex flex-wrap gap-1">
@@ -154,7 +164,7 @@ export default function RightSuspectPanel({
                             key={ev.id}
                             type="button"
                             onClick={() => onOpenEvidence(ev.id)}
-                            className="font-mono text-[9px] px-1.5 py-0.5 rounded border border-[#2a3345] bg-[#0b0e14] hover:border-[#c88a2e] text-[#e3a74c] cursor-pointer"
+                            className="font-mono text-[9px] px-2 py-0.5 rounded-full border border-cyan-300/35 bg-cyan-500/15 hover:border-cyan-200 text-cyan-100 cursor-pointer"
                           >
                             {ev.evidenceCode}
                           </button>
@@ -164,9 +174,9 @@ export default function RightSuspectPanel({
                   )}
 
                   <div>
-                    <div className="flex items-center justify-between font-mono text-[9px] text-[#728096] mb-1">
+                    <div className="flex items-center justify-between font-mono text-[9px] text-sky-200/80 mb-1">
                       <span>SUSPICION</span>
-                      <span className="text-[#e8ecf2]">{note.suspicionLevel}%</span>
+                      <span className="text-white font-semibold">{note.suspicionLevel}%</span>
                     </div>
                     <input
                       type="range"
@@ -181,7 +191,7 @@ export default function RightSuspectPanel({
                           updatedAt: new Date().toISOString(),
                         })
                       }
-                      className="w-full accent-[#dc2626] cursor-pointer"
+                      className="w-full accent-cyan-400 cursor-pointer"
                     />
                   </div>
 
@@ -196,13 +206,13 @@ export default function RightSuspectPanel({
                       })
                     }
                     placeholder="Quick field note..."
-                    className="w-full rounded border border-[#252e3f] bg-[#090b10] p-2 text-[11px] text-[#e8ecf2] focus:border-[#c88a2e] focus:outline-none resize-none"
+                    className="cyber-input w-full rounded-lg p-2 text-[11px] resize-none"
                   />
 
                   <button
                     type="button"
                     onClick={() => onOpenFullProfile(s.id)}
-                    className="w-full inline-flex items-center justify-center gap-1.5 rounded border border-[#2d374a] bg-[#171d29] hover:border-[#c88a2e] py-1.5 font-mono text-[10px] text-[#e3a74c] cursor-pointer"
+                    className="cyber-dock-pill w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-cyan-300/45 bg-cyan-500/15 hover:bg-cyan-500/25 py-1.5 font-mono text-[10px] font-semibold text-cyan-100 cursor-pointer"
                   >
                     OPEN FULL DOSSIER <ExternalLink className="w-3 h-3" />
                   </button>

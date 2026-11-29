@@ -79,7 +79,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#05070b',
+  themeColor: '#0d182d',
   colorScheme: 'dark',
   width: 'device-width',
   initialScale: 1,
@@ -92,9 +92,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark scroll-smooth">
-      <body className="min-h-screen bg-[#05070b] text-[#e8ecf2] antialiased selection:bg-[#9e1b24]/60 selection:text-white relative overflow-x-hidden">
+      <body className="min-h-screen bg-[#0c1629] text-[#f1f5f9] antialiased selection:bg-cyan-400/35 selection:text-white relative overflow-x-hidden">
         <CyborgNeonBackground />
-        <div className="relative z-10 min-h-screen">{children}</div>
+        <div className="relative z-10 min-h-screen cyber-dock-shell">{children}</div>
       </body>
     </html>
   );

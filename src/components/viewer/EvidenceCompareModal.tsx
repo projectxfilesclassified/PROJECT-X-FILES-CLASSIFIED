@@ -49,38 +49,38 @@ export default function EvidenceCompareModal({
   const rightEv = allEvidence.find((e) => e.id === rightId) ?? allEvidence[1] ?? allEvidence[0];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
-      <div className="w-full max-w-[1440px] max-h-[92vh] rounded-lg border border-[#2e384b] bg-[#0b0e14] flex flex-col overflow-hidden shadow-2xl">
-        <div className="border-b border-[#222937] bg-[#11151f] px-5 py-3 flex items-center justify-between gap-4">
+    <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+      <div className="w-full max-w-[1440px] max-h-[92vh] cyber-dock-glass rounded-2xl flex flex-col overflow-hidden shadow-2xl border-cyan-300/45">
+        <div className="border-b border-sky-400/20 bg-slate-900/65 px-5 py-3.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <Columns2 className="w-4 h-4 text-[#c88a2e]" />
-            <span className="font-mono text-xs uppercase tracking-[0.18em] font-semibold text-[#e8ecf2]">
+            <Columns2 className="w-4 h-4 text-cyan-300" />
+            <span className="font-mono text-xs uppercase tracking-[0.18em] font-semibold text-white">
               FORENSIC SIDE-BY-SIDE EVIDENCE COMPARISON
             </span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded border border-[#2a3345] bg-[#151a24] hover:border-[#9e1b24] p-1.5 text-[#9aa5b8] hover:text-white cursor-pointer"
+            className="rounded-lg border border-sky-400/30 bg-slate-800/75 hover:border-rose-400 p-1.5 text-slate-200 hover:text-white cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[#222937] flex-1 overflow-y-auto">
+        <div className="grid lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-sky-400/20 flex-1 overflow-y-auto">
           {[
             { label: 'EXHIBIT A', current: leftEv, setId: onChangeLeftId },
             { label: 'EXHIBIT B', current: rightEv, setId: onChangeRightId },
           ].map((slot) => (
             <div key={slot.label} className="p-4 flex flex-col gap-3 min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-[#c88a2e] shrink-0">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-cyan-200 font-semibold shrink-0">
                   {slot.label}:
                 </span>
                 <select
                   value={slot.current?.id ?? ''}
                   onChange={(e) => slot.setId(e.target.value)}
-                  className="flex-1 rounded border border-[#2a3345] bg-[#121620] px-3 py-1.5 font-mono text-xs text-[#e8ecf2] focus:border-[#c88a2e] focus:outline-none"
+                  className="cyber-input flex-1 rounded-xl px-3 py-1.5 font-mono text-xs"
                 >
                   {allEvidence.map((ev) => (
                     <option key={ev.id} value={ev.id}>

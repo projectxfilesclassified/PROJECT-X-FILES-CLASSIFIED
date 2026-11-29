@@ -100,49 +100,46 @@ export default function TimelineReconstructionView({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-lg border border-[#222937] bg-[#10141c] p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="cyber-dock-glass rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c88a2e]">
+          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200">
             CHRONOLOGICAL RECONSTRUCTION WORKBENCH
           </div>
-          <h1 className="text-lg font-semibold text-[#e8ecf2]">Timeline Reconstruction</h1>
-          <p className="text-xs text-[#9aa5b8] mt-0.5">
+          <h1 className="text-lg font-semibold text-white">Timeline Reconstruction</h1>
+          <p className="text-xs text-slate-300 mt-0.5">
             Drag and drop events into verified chronological order. This sequence feeds directly
             into your Final Accusation evaluation.
           </p>
         </div>
-        <div className="font-mono text-[11px] px-3 py-1.5 rounded border border-[#2a3345] bg-[#141923] text-[#e3a74c]">
+        <div className="font-mono text-[11px] px-3.5 py-1.5 rounded-full border border-cyan-300/45 bg-cyan-500/15 text-cyan-100">
           {orderedEvents.length} CASE EVENTS · {timelineState.customEvents.length} CUSTOM MARKERS
         </div>
       </div>
 
       {/* Suspect Alibi Cross-Check Strip */}
-      <div className="rounded-lg border border-[#222937] bg-[#0e1118] p-4">
-        <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#7f8ca1] mb-2.5 flex items-center gap-1.5">
-          <Users className="w-3.5 h-3.5 text-[#c88a2e]" />
+      <div className="cyber-dock-glass rounded-2xl p-4 sm:p-5">
+        <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-200 mb-3 flex items-center gap-1.5">
+          <Users className="w-3.5 h-3.5 text-cyan-300" />
           SUSPECT STATED ALIBI WINDOWS (CROSS-REFERENCE)
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           {suspects.map((s) => (
-            <div
-              key={s.id}
-              className="rounded border border-[#212836] bg-[#131722] px-3 py-2 text-xs"
-            >
+            <div key={s.id} className="cyber-kpi rounded-xl px-3.5 py-2.5 text-xs">
               <div className="flex items-center justify-between gap-1 font-mono text-[10px]">
-                <span className="text-[#e3a74c] font-semibold">{s.suspectCode}</span>
-                <span className={s.alibiVerified ? 'text-[#6ee7b7]' : 'text-[#f87171]'}>
+                <span className="text-cyan-300 font-semibold">{s.suspectCode}</span>
+                <span className={s.alibiVerified ? 'text-emerald-300' : 'text-rose-300'}>
                   {s.alibiTimeWindow || 'UNSPECIFIED'}
                 </span>
               </div>
-              <div className="font-semibold text-[#e8ecf2] mt-0.5 truncate">{s.fullName}</div>
-              <div className="text-[11px] text-[#8492a8] line-clamp-2 mt-0.5">{s.alibiSummary}</div>
+              <div className="font-semibold text-white mt-0.5 truncate">{s.fullName}</div>
+              <div className="text-[11px] text-slate-300 line-clamp-2 mt-0.5">{s.alibiSummary}</div>
             </div>
           ))}
         </div>
       </div>
 
       {/* Interactive Reorderable Chronology */}
-      <div className="relative pl-6 space-y-3 before:content-[''] before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-[#263042]">
+      <div className="relative pl-6 space-y-3 before:content-[''] before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-gradient-to-b before:from-cyan-400/70 before:via-indigo-400/60 before:to-teal-400/60">
         {orderedEvents.map((ev, index) => {
           const note = timelineState.notesByEvent[ev.id] ?? '';
           return (
@@ -152,20 +149,20 @@ export default function TimelineReconstructionView({
               onDragStart={() => setDraggedId(ev.id)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => handleDropOnIndex(index)}
-              className={`relative rounded-lg border p-4 transition ${
+              className={`relative rounded-2xl border p-4 transition ${
                 ev.isAnchor
-                  ? 'border-[#c88a2e]/55 bg-[#151412]'
+                  ? 'cyber-dock-glass border-amber-300/55'
                   : draggedId === ev.id
-                    ? 'border-[#dc2626] bg-[#1c1317] opacity-75'
-                    : 'border-[#232b3a] bg-[#0f131b] hover:border-[#37435a]'
+                    ? 'cyber-dock-glass-crimson opacity-80'
+                    : 'cyber-dock-glass hover:border-cyan-300/55'
               }`}
             >
               {/* Timeline Axis Dot */}
               <div
                 className={`absolute -left-[22px] top-5 w-4 h-4 rounded-full border-2 flex items-center justify-center font-mono text-[9px] font-bold ${
                   ev.isAnchor
-                    ? 'bg-[#c88a2e] border-[#090b10] text-[#090b10]'
-                    : 'bg-[#1a2232] border-[#9e1b24] text-[#e8ecf2]'
+                    ? 'bg-amber-300 border-slate-950 text-slate-950'
+                    : 'bg-cyan-400 border-slate-950 text-slate-950'
                 }`}
               >
                 {index + 1}
@@ -174,37 +171,37 @@ export default function TimelineReconstructionView({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5 min-w-0 flex-1">
                   {!ev.isAnchor ? (
-                    <GripVertical className="w-4 h-4 text-[#667389] mt-0.5 shrink-0 cursor-grab" />
+                    <GripVertical className="w-4 h-4 text-sky-300/70 mt-0.5 shrink-0 cursor-grab" />
                   ) : (
-                    <Lock className="w-4 h-4 text-[#e3a74c] mt-0.5 shrink-0" />
+                    <Lock className="w-4 h-4 text-amber-300 mt-0.5 shrink-0" />
                   )}
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
-                      <span className="px-2 py-0.5 rounded bg-[#1b2230] text-[#e3a74c] font-semibold">
+                      <span className="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-300/40 text-cyan-100 font-semibold">
                         #{index + 1} · {ev.eventCode}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[#cbd5e1]">
-                        <Clock className="w-3 h-3 text-[#c88a2e]" /> {ev.displayTime}
+                      <span className="inline-flex items-center gap-1 text-sky-100">
+                        <Clock className="w-3 h-3 text-cyan-300" /> {ev.displayTime}
                       </span>
-                      {ev.location && <span className="text-[#7f8ca1]">· {ev.location}</span>}
+                      {ev.location && <span className="text-slate-300">· {ev.location}</span>}
                       {ev.isAnchor && (
-                        <span className="px-1.5 py-0.5 rounded bg-[#c88a2e]/20 text-[#e3a74c]">
+                        <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-300/45 text-amber-200">
                           VERIFIED ANCHOR
                         </span>
                       )}
                     </div>
-                    <h3 className="text-sm font-semibold text-[#e8ecf2] mt-1">{ev.title}</h3>
-                    <p className="text-xs text-[#9aa5b8] mt-1 leading-relaxed">{ev.description}</p>
+                    <h3 className="text-sm font-semibold text-white mt-1">{ev.title}</h3>
+                    <p className="text-xs text-slate-300 mt-1 leading-relaxed">{ev.description}</p>
                   </div>
                 </div>
 
                 {/* Order Controls */}
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     disabled={index === 0}
                     onClick={() => moveEvent(index, -1)}
-                    className="rounded border border-[#2a3345] bg-[#141923] hover:border-[#c88a2e] disabled:opacity-30 p-1.5 text-[#cbd5e1] cursor-pointer"
+                    className="rounded-lg border border-sky-400/30 bg-slate-800/70 hover:border-cyan-300 disabled:opacity-30 p-1.5 text-sky-100 cursor-pointer"
                     title="Move Earlier"
                   >
                     <ArrowUp className="w-3.5 h-3.5" />
@@ -213,7 +210,7 @@ export default function TimelineReconstructionView({
                     type="button"
                     disabled={index === orderedEvents.length - 1}
                     onClick={() => moveEvent(index, 1)}
-                    className="rounded border border-[#2a3345] bg-[#141923] hover:border-[#c88a2e] disabled:opacity-30 p-1.5 text-[#cbd5e1] cursor-pointer"
+                    className="rounded-lg border border-sky-400/30 bg-slate-800/70 hover:border-cyan-300 disabled:opacity-30 p-1.5 text-sky-100 cursor-pointer"
                     title="Move Later"
                   >
                     <ArrowDown className="w-3.5 h-3.5" />
@@ -222,10 +219,10 @@ export default function TimelineReconstructionView({
               </div>
 
               {/* Linked Exhibits + Per-Event Note */}
-              <div className="mt-3 pt-2.5 border-t border-[#1e2533] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="mt-3 pt-2.5 border-t border-sky-400/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-mono text-[10px] text-[#6d7a90] inline-flex items-center gap-1">
-                    <FileSearch className="w-3 h-3" /> PROOFS:
+                  <span className="font-mono text-[10px] text-sky-200/80 inline-flex items-center gap-1">
+                    <FileSearch className="w-3 h-3 text-cyan-300" /> PROOFS:
                   </span>
                   {ev.linkedEvidenceIds.map((evId) => {
                     const found = allEvidence.find((e) => e.id === evId);
@@ -235,7 +232,7 @@ export default function TimelineReconstructionView({
                         key={evId}
                         type="button"
                         onClick={() => onOpenEvidence(evId)}
-                        className="font-mono text-[10px] px-2 py-0.5 rounded border border-[#2c3547] bg-[#151a24] hover:border-[#c88a2e] text-[#e3a74c] cursor-pointer"
+                        className="font-mono text-[10px] px-2.5 py-0.5 rounded-full border border-cyan-300/40 bg-cyan-500/15 hover:border-cyan-200 text-cyan-100 cursor-pointer"
                       >
                         {found.evidenceCode}
                       </button>
@@ -256,7 +253,7 @@ export default function TimelineReconstructionView({
                     })
                   }
                   placeholder="Add chronological note for this event..."
-                  className="sm:w-72 rounded border border-[#252e3f] bg-[#090b10] px-2.5 py-1 text-xs text-[#e8ecf2] focus:border-[#c88a2e] focus:outline-none"
+                  className="cyber-input sm:w-72 rounded-xl px-3 py-1.5 text-xs"
                 />
               </div>
             </div>
@@ -265,36 +262,36 @@ export default function TimelineReconstructionView({
       </div>
 
       {/* Investigator Custom Hypothesis Events */}
-      <div className="rounded-lg border border-[#222937] bg-[#0e1118] p-4 space-y-3">
-        <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#e3a74c]">
+      <div className="cyber-dock-glass rounded-2xl p-4 sm:p-5 space-y-3">
+        <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-200">
           ADD CUSTOM TIMELINE HYPOTHESIS MARKER
         </div>
 
-        <form onSubmit={addCustomEvent} className="grid sm:grid-cols-12 gap-2">
+        <form onSubmit={addCustomEvent} className="grid sm:grid-cols-12 gap-2.5">
           <input
             type="text"
             value={customTime}
             onChange={(e) => setCustomTime(e.target.value)}
             placeholder="Time (e.g. 22:14 UTC)"
-            className="sm:col-span-3 rounded border border-[#293245] bg-[#090b10] px-3 py-1.5 font-mono text-xs text-[#e8ecf2] focus:border-[#c88a2e] focus:outline-none"
+            className="cyber-input sm:col-span-3 rounded-xl px-3 py-2 font-mono text-xs"
           />
           <input
             type="text"
             value={customTitle}
             onChange={(e) => setCustomTitle(e.target.value)}
             placeholder="Hypothesis title..."
-            className="sm:col-span-4 rounded border border-[#293245] bg-[#090b10] px-3 py-1.5 text-xs text-[#e8ecf2] focus:border-[#c88a2e] focus:outline-none"
+            className="cyber-input sm:col-span-4 rounded-xl px-3 py-2 text-xs"
           />
           <input
             type="text"
             value={customDesc}
             onChange={(e) => setCustomDesc(e.target.value)}
             placeholder="Supporting reasoning..."
-            className="sm:col-span-3 rounded border border-[#293245] bg-[#090b10] px-3 py-1.5 text-xs text-[#e8ecf2] focus:border-[#c88a2e] focus:outline-none"
+            className="cyber-input sm:col-span-3 rounded-xl px-3 py-2 text-xs"
           />
           <button
             type="submit"
-            className="sm:col-span-2 inline-flex items-center justify-center gap-1 rounded bg-[#9e1b24] hover:bg-[#b5222c] px-3 py-1.5 font-mono text-xs text-white cursor-pointer"
+            className="cyber-dock-pill sm:col-span-2 inline-flex items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 hover:brightness-110 px-3 py-2 font-mono text-xs font-bold text-slate-950 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" /> ADD
           </button>
@@ -305,12 +302,12 @@ export default function TimelineReconstructionView({
             {timelineState.customEvents.map((ce) => (
               <div
                 key={ce.id}
-                className="rounded border border-[#293245] bg-[#131822] px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                className="rounded-xl border border-sky-400/25 bg-slate-900/55 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
               >
                 <div>
-                  <span className="font-mono text-[#e3a74c] mr-2">[{ce.displayTime}]</span>
-                  <strong className="text-[#e8ecf2]">{ce.title}</strong>
-                  {ce.description && <span className="text-[#9aa5b8] ml-2">— {ce.description}</span>}
+                  <span className="font-mono text-cyan-300 mr-2">[{ce.displayTime}]</span>
+                  <strong className="text-white">{ce.title}</strong>
+                  {ce.description && <span className="text-slate-300 ml-2">— {ce.description}</span>}
                 </div>
                 <button
                   type="button"
@@ -320,7 +317,7 @@ export default function TimelineReconstructionView({
                       customEvents: timelineState.customEvents.filter((x) => x.id !== ce.id),
                     })
                   }
-                  className="text-[#7f8ca1] hover:text-[#f87171] cursor-pointer"
+                  className="text-slate-400 hover:text-rose-300 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

@@ -519,24 +519,26 @@ export default function InvestigationDashboard({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#07080b] flex items-center justify-center font-mono text-xs tracking-[0.22em] text-[#9aa5b8]">
-        LOADING ENCRYPTED CASE DOSSIER...
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <div className="cyber-dock-glass rounded-2xl px-8 py-6 font-mono text-xs tracking-[0.22em] text-cyan-200">
+          LOADING ENCRYPTED CASE DOSSIER...
+        </div>
       </div>
     );
   }
 
   if (loadError || !data) {
     return (
-      <div className="min-h-screen bg-[#07080b] flex items-center justify-center p-6">
-        <div className="max-w-md w-full rounded-lg border border-[#9e1b24] bg-[#110e12] p-6 text-center space-y-4">
-          <Lock className="w-8 h-8 text-[#dc2626] mx-auto" />
-          <div className="font-mono text-xs uppercase tracking-[0.2em] text-[#fca5a5]">
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <div className="max-w-md w-full cyber-dock-glass-crimson rounded-2xl p-6 text-center space-y-4">
+          <Lock className="w-8 h-8 text-rose-300 mx-auto" />
+          <div className="font-mono text-xs uppercase tracking-[0.2em] text-rose-100">
             {requiresPurchase ? 'ENTITLEMENT REQUIRED' : 'CASE ACCESS BLOCKED'}
           </div>
-          <p className="text-sm text-[#cbd5e1]">{loadError || 'Unable to access this case.'}</p>
+          <p className="text-sm text-slate-200">{loadError || 'Unable to access this case.'}</p>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 rounded bg-[#9e1b24] hover:bg-[#b5222c] px-4 py-2 font-mono text-xs text-white"
+            className="cyber-dock-pill inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 hover:brightness-110 px-4 py-2 font-mono text-xs font-bold text-slate-950"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> RETURN TO CASE DIRECTORY
           </Link>
@@ -553,14 +555,14 @@ export default function InvestigationDashboard({
   const timerWarn = data.timer.status === 'active' && remainingSeconds <= 1800 && !timerUrgent;
 
   return (
-    <div className="h-screen flex flex-col bg-[#060910]/72 backdrop-blur-[2px] text-[#e8ecf2] overflow-hidden">
-      {/* 1. PERSISTENT TOP NAVIGATION BAR */}
-      <header className="h-14 shrink-0 border-b border-[#223047] bg-[#080c14]/90 backdrop-blur-md px-3 sm:px-4 flex items-center justify-between gap-2 z-30">
+    <div className="h-screen flex flex-col text-[#f1f5f9] overflow-hidden">
+      {/* 1. UNIFIED NEON LIGHTER CYBER DOCK TOP BAR */}
+      <header className="cyber-dock-header h-14 shrink-0 px-3 sm:px-4 flex items-center justify-between gap-2 z-30">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => setMobileNavOpen((v) => !v)}
-            className="lg:hidden rounded border border-[#283143] bg-[#131722] p-1.5 text-[#cbd5e1] cursor-pointer"
+            className="lg:hidden rounded-lg border border-sky-400/35 bg-slate-800/70 p-1.5 text-sky-100 cursor-pointer"
             aria-label="Toggle Navigation Sidebar"
           >
             {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -572,21 +574,21 @@ export default function InvestigationDashboard({
             title="Return to PROJECT X FILES — CLASSIFIED Case Directory"
           >
             <span className="sm:hidden">
-              <BrandLogo variant="mark" size="sm" />
+              <BrandLogo variant="mark" size="sm" className="cyborg-logo-glow" />
             </span>
             <span className="hidden sm:inline-flex">
-              <BrandLogo variant="wordmark" size="sm" />
+              <BrandLogo variant="wordmark" size="sm" className="cyborg-logo-glow" />
             </span>
           </Link>
 
-          <span className="hidden md:inline text-[#323c50]">/</span>
+          <span className="hidden md:inline text-sky-400/40">/</span>
 
           <div className="min-w-0 hidden md:block">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#9e1b24]/20 border border-[#9e1b24]/60 text-[#fca5a5]">
+              <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-300/50 text-cyan-100">
                 {data.case.caseNumber}
               </span>
-              <span className="text-xs font-semibold text-[#e8ecf2] truncate max-w-[230px] xl:max-w-[340px]">
+              <span className="text-xs font-semibold text-white truncate max-w-[230px] xl:max-w-[340px]">
                 {data.case.title}
               </span>
             </div>
@@ -598,11 +600,11 @@ export default function InvestigationDashboard({
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="inline-flex items-center gap-2 rounded border border-[#273042] bg-[#121620] hover:border-[#c88a2e] px-2.5 py-1.5 font-mono text-[11px] text-[#9aa5b8] hover:text-white cursor-pointer"
+            className="cyber-dock-pill inline-flex items-center gap-2 rounded-lg border border-sky-400/35 bg-slate-800/70 hover:border-cyan-300 px-2.5 py-1.5 font-mono text-[11px] text-sky-100 hover:text-white cursor-pointer"
           >
-            <Search className="w-3.5 h-3.5 text-[#c88a2e]" />
+            <Search className="w-3.5 h-3.5 text-cyan-300" />
             <span className="hidden sm:inline">SEARCH ARCHIVE</span>
-            <kbd className="hidden xl:inline text-[9px] px-1 py-0.5 rounded bg-[#090b10] border border-[#2a3345]">
+            <kbd className="hidden xl:inline text-[9px] px-1.5 py-0.5 rounded bg-slate-950/75 border border-sky-400/30 text-cyan-200">
               Ctrl K
             </kbd>
           </button>
@@ -610,23 +612,23 @@ export default function InvestigationDashboard({
           <button
             type="button"
             onClick={() => setCompareOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded border border-[#273042] bg-[#121620] hover:border-[#3b82a6] px-2.5 py-1.5 font-mono text-[11px] text-[#cbd5e1] cursor-pointer"
+            className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-lg border border-sky-400/35 bg-slate-800/70 hover:border-cyan-300 px-2.5 py-1.5 font-mono text-[11px] text-sky-100 cursor-pointer"
             title="Compare Two Exhibits Side-by-Side"
           >
-            <Columns2 className="w-3.5 h-3.5 text-[#38bdf8]" />
+            <Columns2 className="w-3.5 h-3.5 text-cyan-300" />
             <span className="hidden xl:inline">COMPARE</span>
           </button>
 
           {/* Auto-Save Status Pill */}
-          <div className="hidden md:flex items-center gap-1 font-mono text-[10px] text-[#728096] px-2">
+          <div className="hidden md:flex items-center gap-1 font-mono text-[10px] text-sky-200/80 px-2">
             {saveStatus === 'saving' ? (
               <>
-                <Save className="w-3 h-3 text-[#c88a2e] animate-pulse" />
+                <Save className="w-3 h-3 text-amber-300 animate-pulse" />
                 <span>SYNCING</span>
               </>
             ) : (
               <>
-                <CheckCircle2 className="w-3 h-3 text-[#2e7d5b]" />
+                <CheckCircle2 className="w-3 h-3 text-emerald-300" />
                 <span>SAVED</span>
               </>
             )}
@@ -634,21 +636,21 @@ export default function InvestigationDashboard({
 
           {/* 5. PERSISTENT FOUR-HOUR SERVER-AUTHORITATIVE TIMER */}
           <div
-            className={`flex items-center gap-2 rounded border px-2.5 py-1 font-mono ${
+            className={`flex items-center gap-2 rounded-xl border px-3 py-1 font-mono ${
               timerUrgent
-                ? 'border-[#dc2626] bg-[#9e1b24]/30 text-[#fca5a5] animate-pulse'
+                ? 'border-rose-400/80 bg-rose-500/25 text-rose-100 animate-pulse shadow-[0_0_16px_-4px_rgba(244,63,94,0.65)]'
                 : timerWarn
-                  ? 'border-[#c88a2e] bg-[#c88a2e]/20 text-[#fef3c7]'
+                  ? 'border-amber-300/70 bg-amber-500/20 text-amber-100'
                   : data.timer.status === 'active'
-                    ? 'border-[#2f3b52] bg-[#131824] text-[#e8ecf2]'
+                    ? 'border-cyan-300/50 bg-cyan-500/15 text-white'
                     : data.timer.status === 'submitted'
-                      ? 'border-[#2e7d5b] bg-[#2e7d5b]/15 text-[#86efac]'
-                      : 'border-[#c88a2e]/60 bg-[#19150f] text-[#e3a74c]'
+                      ? 'border-emerald-300/60 bg-emerald-500/20 text-emerald-100'
+                      : 'border-sky-400/40 bg-slate-800/75 text-cyan-200'
             }`}
           >
-            <Clock className="w-3.5 h-3.5 shrink-0" />
+            <Clock className="w-3.5 h-3.5 shrink-0 text-cyan-300" />
             <div className="leading-none">
-              <div className="text-[8px] uppercase tracking-wider opacity-80">
+              <div className="text-[8px] uppercase tracking-wider opacity-85">
                 {data.timer.status === 'not_started'
                   ? 'STANDBY'
                   : data.timer.status === 'submitted'
@@ -666,7 +668,7 @@ export default function InvestigationDashboard({
                 type="button"
                 disabled={startingClock}
                 onClick={handleStartInvestigation}
-                className="ml-1 rounded bg-[#9e1b24] hover:bg-[#b8202b] px-2 py-1 text-[10px] font-bold text-white inline-flex items-center gap-1 cursor-pointer"
+                className="ml-1 rounded-lg bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-110 px-2.5 py-1 text-[10px] font-bold text-slate-950 inline-flex items-center gap-1 cursor-pointer"
                 title="Explicitly Start Server Investigation Timer"
               >
                 <Play className="w-2.5 h-2.5 fill-current" /> START
@@ -677,10 +679,10 @@ export default function InvestigationDashboard({
           {user.role === 'admin' && (
             <Link
               href="/admin"
-              className="hidden sm:inline-flex items-center gap-1 rounded border border-[#22d3ee]/50 bg-[#0b1826] hover:border-[#67e8f9] px-2.5 py-1.5 font-mono text-[10px] text-[#67e8f9]"
+              className="cyber-dock-pill hidden sm:inline-flex items-center gap-1 rounded-lg border border-cyan-300/55 bg-gradient-to-r from-cyan-500/20 to-indigo-500/25 hover:from-cyan-400/30 hover:to-indigo-400/35 px-2.5 py-1.5 font-mono text-[10px] font-semibold text-cyan-100"
               title="Open Unified Admin Portal"
             >
-              <Settings className="w-3.5 h-3.5" />
+              <Settings className="w-3.5 h-3.5 text-cyan-300" />
               <span className="hidden lg:inline">ADMIN</span>
             </Link>
           )}
@@ -688,10 +690,10 @@ export default function InvestigationDashboard({
           <button
             type="button"
             onClick={() => setRightPanelOpen((v) => !v)}
-            className={`rounded border p-1.5 cursor-pointer ${
+            className={`rounded-lg border p-1.5 cursor-pointer transition ${
               rightPanelOpen
-                ? 'border-[#c88a2e]/60 bg-[#c88a2e]/15 text-[#e3a74c]'
-                : 'border-[#273042] bg-[#121620] text-[#9aa5b8]'
+                ? 'border-cyan-300/65 bg-cyan-500/20 text-cyan-100'
+                : 'border-sky-400/30 bg-slate-800/70 text-slate-300 hover:text-white'
             }`}
             title="Toggle Suspect Intelligence Panel"
           >
@@ -700,21 +702,21 @@ export default function InvestigationDashboard({
         </div>
       </header>
 
-      {/* MAIN 3-COLUMN WORKBENCH BODY */}
+      {/* MAIN 3-COLUMN CYBER DOCK WORKBENCH BODY */}
       <div className="flex-1 flex min-h-0 relative overflow-hidden">
-        {/* 2. LEFT INVESTIGATION NAVIGATION SIDEBAR */}
+        {/* 2. LEFT INVESTIGATION NAVIGATION DOCK RAIL */}
         <aside
           className={`${
             mobileNavOpen ? 'fixed inset-y-14 left-0 z-40 block w-64' : 'hidden'
-          } lg:static lg:block lg:w-60 shrink-0 border-r border-[#212836] bg-[#0b0e14] overflow-y-auto`}
+          } lg:static lg:block lg:w-64 shrink-0 cyber-dock-rail border-r overflow-y-auto`}
         >
-          <nav className="p-2.5 space-y-4">
+          <nav className="p-3 space-y-4">
             {navGroups.map((groupName) => (
               <div key={groupName}>
-                <div className="px-2.5 mb-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-[#5c687e] font-semibold">
+                <div className="px-2.5 mb-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-cyan-200/75 font-semibold">
                   {groupName}
                 </div>
-                <div className="space-y-0.5">
+                <div className="space-y-1">
                   {NAV_SECTIONS.filter((item) => item.group === groupName).map((item) => {
                     const Icon = NAV_ICONS[item.id];
                     const isActive = activeNav === item.id;
@@ -749,12 +751,12 @@ export default function InvestigationDashboard({
                             markEvidenceViewed(nextEv.id);
                           }
                         }}
-                        className={`w-full flex items-center justify-between gap-2 rounded px-2.5 py-2 text-xs transition cursor-pointer ${
+                        className={`cyber-dock-pill w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs transition cursor-pointer ${
                           isActive
                             ? item.id === 'final_accusation'
-                              ? 'bg-[#9e1b24]/25 text-white border border-[#9e1b24]/70 font-semibold'
-                              : 'bg-[#171d2a] text-[#e8ecf2] border-l-2 border-[#c88a2e] font-semibold'
-                            : 'text-[#9aa5b8] hover:bg-[#121620] hover:text-[#e8ecf2]'
+                              ? 'bg-gradient-to-r from-rose-500/30 to-red-600/30 text-white border border-rose-300/70 font-semibold shadow-[0_0_16px_-4px_rgba(244,63,94,0.65)]'
+                              : 'cyber-dock-pill-active font-semibold'
+                            : 'text-slate-200 border border-transparent hover:bg-sky-400/12 hover:text-white'
                         }`}
                       >
                         <span className="flex items-center gap-2 min-w-0">
@@ -762,22 +764,22 @@ export default function InvestigationDashboard({
                             className={`w-3.5 h-3.5 shrink-0 ${
                               isActive
                                 ? item.id === 'final_accusation'
-                                  ? 'text-[#f87171]'
-                                  : 'text-[#e3a74c]'
-                                : 'text-[#6a778e]'
+                                  ? 'text-rose-200'
+                                  : 'text-cyan-300'
+                                : 'text-sky-300/75'
                             }`}
                           />
                           <span className="truncate">{item.label}</span>
                         </span>
 
                         <span className="flex items-center gap-1 shrink-0 font-mono text-[10px]">
-                          {hasLocked && <Lock className="w-2.5 h-2.5 text-[#f87171]" />}
+                          {hasLocked && <Lock className="w-2.5 h-2.5 text-rose-300" />}
                           {count !== null && (
                             <span
-                              className={`px-1.5 py-0.2 rounded ${
+                              className={`px-1.5 py-0.2 rounded-full ${
                                 isActive
-                                  ? 'bg-[#252e42] text-[#e3a74c]'
-                                  : 'bg-[#141822] text-[#6d7a90]'
+                                  ? 'bg-white/20 text-white'
+                                  : 'bg-slate-900/65 text-sky-200'
                               }`}
                             >
                               {count}
@@ -794,7 +796,7 @@ export default function InvestigationDashboard({
         </aside>
 
         {/* 3. CENTRAL EVIDENCE & INVESTIGATION WORKSPACE */}
-        <main className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-5 bg-[#060910]/68">
+        <main className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-5 bg-slate-950/20">
           {activeNav === 'case_overview' && (
             <CaseOverviewView
               data={data}
@@ -933,55 +935,55 @@ export default function InvestigationDashboard({
       {searchOpen && (
         <div
           onClick={() => setSearchOpen(false)}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center pt-20 p-4"
+          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-start justify-center pt-20 p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl rounded-lg border border-[#2f394e] bg-[#0e1118] overflow-hidden shadow-2xl"
+            className="w-full max-w-2xl cyber-dock-glass rounded-2xl overflow-hidden shadow-2xl border-cyan-300/45"
           >
-            <div className="border-b border-[#222937] px-4 py-3 flex items-center gap-3">
-              <Search className="w-4 h-4 text-[#c88a2e]" />
+            <div className="border-b border-sky-400/20 px-4 py-3.5 flex items-center gap-3">
+              <Search className="w-4 h-4 text-cyan-300" />
               <input
                 type="text"
                 autoFocus
                 value={globalQuery}
                 onChange={(e) => setGlobalQuery(e.target.value)}
                 placeholder="Search across evidence codes, transcripts, RFID logs, suspects, and notes..."
-                className="flex-1 bg-transparent text-sm text-[#e8ecf2] focus:outline-none font-mono"
+                className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-400 focus:outline-none font-mono"
               />
               <button
                 type="button"
                 onClick={() => setSearchOpen(false)}
-                className="text-[#7f8ca1] hover:text-white cursor-pointer"
+                className="text-slate-300 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="max-h-[420px] overflow-y-auto p-3 space-y-4">
+            <div className="max-h-[420px] overflow-y-auto p-3.5 space-y-4">
               {!globalQuery.trim() ? (
-                <div className="py-8 text-center font-mono text-xs text-[#6d7a90]">
+                <div className="py-8 text-center font-mono text-xs text-slate-300">
                   Type any suspect name, evidence code (e.g. EV-006), compound, timestamp, or tag.
                 </div>
               ) : (
                 <>
                   {searchResults.evidence.length > 0 && (
                     <div>
-                      <div className="font-mono text-[10px] text-[#c88a2e] uppercase px-2 mb-1.5">
+                      <div className="font-mono text-[10px] text-cyan-200 uppercase px-2 mb-1.5">
                         EVIDENCE EXHIBITS ({searchResults.evidence.length})
                       </div>
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         {searchResults.evidence.map((ev) => (
                           <button
                             key={ev.id}
                             type="button"
                             onClick={() => openEvidenceById(ev.id)}
-                            className="w-full text-left rounded border border-[#1f2634] bg-[#131722] hover:border-[#c88a2e] px-3 py-2 cursor-pointer"
+                            className="w-full text-left rounded-xl border border-sky-400/20 bg-slate-900/60 hover:border-cyan-300 px-3.5 py-2 cursor-pointer transition"
                           >
-                            <div className="font-mono text-[10px] text-[#e3a74c]">
+                            <div className="font-mono text-[10px] text-cyan-300">
                               {ev.evidenceCode} · {ev.section.replace(/_/g, ' ').toUpperCase()}
                             </div>
-                            <div className="text-xs font-semibold text-[#e8ecf2]">{ev.title}</div>
+                            <div className="text-xs font-semibold text-white">{ev.title}</div>
                           </button>
                         ))}
                       </div>
@@ -990,21 +992,21 @@ export default function InvestigationDashboard({
 
                   {searchResults.suspects.length > 0 && (
                     <div>
-                      <div className="font-mono text-[10px] text-[#f87171] uppercase px-2 mb-1.5">
+                      <div className="font-mono text-[10px] text-amber-200 uppercase px-2 mb-1.5">
                         SUSPECTS &amp; WITNESSES ({searchResults.suspects.length})
                       </div>
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         {searchResults.suspects.map((s) => (
                           <button
                             key={s.id}
                             type="button"
                             onClick={() => openSuspectById(s.id)}
-                            className="w-full text-left rounded border border-[#1f2634] bg-[#131722] hover:border-[#9e1b24] px-3 py-2 cursor-pointer"
+                            className="w-full text-left rounded-xl border border-sky-400/20 bg-slate-900/60 hover:border-amber-300 px-3.5 py-2 cursor-pointer transition"
                           >
-                            <div className="font-mono text-[10px] text-[#f87171]">
+                            <div className="font-mono text-[10px] text-amber-200">
                               {s.suspectCode} · {s.occupation}
                             </div>
-                            <div className="text-xs font-semibold text-[#e8ecf2]">{s.fullName}</div>
+                            <div className="text-xs font-semibold text-white">{s.fullName}</div>
                           </button>
                         ))}
                       </div>
@@ -1014,7 +1016,7 @@ export default function InvestigationDashboard({
                   {searchResults.evidence.length === 0 &&
                     searchResults.suspects.length === 0 &&
                     searchResults.notes.length === 0 && (
-                      <div className="py-8 text-center font-mono text-xs text-[#7f8ca1]">
+                      <div className="py-8 text-center font-mono text-xs text-slate-300">
                         No matches found for “{globalQuery}”.
                       </div>
                     )}

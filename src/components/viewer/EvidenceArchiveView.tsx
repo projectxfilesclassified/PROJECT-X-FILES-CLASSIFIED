@@ -90,37 +90,39 @@ export default function EvidenceArchiveView({
 
   const activeEvidence =
     sectionItems.find((e) => e.id === selectedEvidenceId) ??
-    allEvidence.find((e) => e.id === selectedEvidenceId && (!sectionFilter || e.section === sectionFilter)) ??
+    allEvidence.find(
+      (e) => e.id === selectedEvidenceId && (!sectionFilter || e.section === sectionFilter),
+    ) ??
     sectionItems[0] ??
     null;
 
   return (
     <div className="space-y-4">
       {/* Section Header & Filters */}
-      <div className="rounded-lg border border-[#222937] bg-[#10141c] p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="cyber-dock-glass rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c88a2e]">
+          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200">
             EVIDENCE ARCHIVE MODULE
           </div>
-          <h1 className="text-lg font-semibold text-[#e8ecf2]">{sectionTitle}</h1>
+          <h1 className="text-lg font-semibold text-white">{sectionTitle}</h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#667389] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-cyan-300/80 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search code, title, tag..."
-              className="rounded border border-[#293245] bg-[#090b10] pl-8 pr-3 py-1.5 text-xs font-mono text-[#e8ecf2] focus:border-[#c88a2e] focus:outline-none w-48"
+              className="cyber-input rounded-xl pl-8 pr-3 py-1.5 text-xs font-mono w-48"
             />
           </div>
 
           <select
             value={viewerTypeFilter}
             onChange={(e) => setViewerTypeFilter(e.target.value)}
-            className="rounded border border-[#293245] bg-[#090b10] px-2.5 py-1.5 text-xs font-mono text-[#cbd5e1] focus:border-[#c88a2e] focus:outline-none"
+            className="cyber-input rounded-xl px-2.5 py-1.5 text-xs font-mono"
           >
             <option value="all">ALL FORMATS</option>
             <option value="pdf">PDF</option>
@@ -136,10 +138,10 @@ export default function EvidenceArchiveView({
           <button
             type="button"
             onClick={() => setOnlyBookmarked((v) => !v)}
-            className={`inline-flex items-center gap-1 rounded border px-2.5 py-1.5 font-mono text-[11px] cursor-pointer ${
+            className={`cyber-dock-pill inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 font-mono text-[11px] cursor-pointer ${
               onlyBookmarked
-                ? 'border-[#c88a2e] bg-[#c88a2e]/20 text-[#e3a74c]'
-                : 'border-[#293245] bg-[#141821] text-[#9aa5b8]'
+                ? 'border-amber-300/70 bg-amber-500/20 text-amber-100 font-semibold'
+                : 'border-sky-400/30 bg-slate-800/65 text-sky-100 hover:border-cyan-300'
             }`}
           >
             <Bookmark className="w-3 h-3" /> BOOKMARKS
@@ -148,9 +150,9 @@ export default function EvidenceArchiveView({
       </div>
 
       {sectionItems.length === 0 ? (
-        <div className="rounded-lg border border-[#222937] bg-[#0e1118] p-10 text-center">
-          <Filter className="w-6 h-6 text-[#667389] mx-auto mb-2" />
-          <div className="font-mono text-xs text-[#9aa5b8]">
+        <div className="cyber-dock-glass rounded-2xl p-10 text-center">
+          <Filter className="w-6 h-6 text-cyan-300/80 mx-auto mb-2" />
+          <div className="font-mono text-xs text-slate-300">
             No evidence exhibits match the active filter in {sectionTitle}.
           </div>
         </div>
@@ -170,40 +172,40 @@ export default function EvidenceArchiveView({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectEvidence(item.id)}
-                  className={`w-full text-left rounded-lg border p-3 transition cursor-pointer ${
+                  className={`w-full text-left rounded-xl border p-3.5 transition cursor-pointer ${
                     isSelected
-                      ? 'border-[#c88a2e] bg-[#171c27]'
-                      : 'border-[#212836] bg-[#0e1118] hover:border-[#344056]'
+                      ? 'border-cyan-300/75 bg-gradient-to-br from-cyan-500/20 via-slate-800/85 to-indigo-500/20 shadow-[0_0_20px_-6px_rgba(34,211,238,0.5)]'
+                      : 'border-sky-400/20 bg-slate-900/55 hover:border-cyan-300/45 hover:bg-slate-800/70'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-[#e3a74c]">{item.evidenceCode}</span>
-                      <span className="text-[#728096] inline-flex items-center gap-1">
+                      <span className="font-bold text-cyan-300">{item.evidenceCode}</span>
+                      <span className="text-sky-200/80 inline-flex items-center gap-1">
                         <Icon className="w-3 h-3" /> {item.viewerType.toUpperCase()}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      {item.accessRules?.locked && <Lock className="w-3 h-3 text-[#f87171]" />}
-                      {isSaved && <Bookmark className="w-3 h-3 text-[#e3a74c] fill-[#e3a74c]" />}
-                      {isViewed && <Eye className="w-3 h-3 text-[#2e7d5b]" />}
+                      {item.accessRules?.locked && <Lock className="w-3 h-3 text-rose-300" />}
+                      {isSaved && <Bookmark className="w-3 h-3 text-amber-300 fill-amber-300" />}
+                      {isViewed && <Eye className="w-3 h-3 text-emerald-300" />}
                     </div>
                   </div>
 
-                  <div className="text-xs font-semibold text-[#e8ecf2] mt-1.5 line-clamp-2">
+                  <div className="text-xs font-semibold text-white mt-1.5 line-clamp-2">
                     {item.title}
                   </div>
-                  <div className="text-[11px] text-[#8894a8] mt-1 line-clamp-2 leading-snug">
+                  <div className="text-[11px] text-slate-300 mt-1 line-clamp-2 leading-snug">
                     {item.summary}
                   </div>
 
                   <div className="mt-2 flex flex-wrap items-center gap-1">
                     {flag && flag !== 'none' && (
                       <span
-                        className={`font-mono text-[9px] uppercase px-1.5 py-0.5 rounded ${
+                        className={`font-mono text-[9px] uppercase px-2 py-0.5 rounded-full ${
                           flag === 'contradiction'
-                            ? 'bg-[#9e1b24]/30 text-[#fca5a5]'
-                            : 'bg-[#c88a2e]/25 text-[#e3a74c]'
+                            ? 'bg-rose-500/25 border border-rose-400/45 text-rose-100'
+                            : 'bg-amber-500/25 border border-amber-300/45 text-amber-100'
                         }`}
                       >
                         {flag}
@@ -212,7 +214,7 @@ export default function EvidenceArchiveView({
                     {item.tags.slice(0, 3).map((t) => (
                       <span
                         key={t}
-                        className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#161c28] text-[#7f8ca1]"
+                        className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-slate-950/60 border border-sky-400/20 text-sky-200/85"
                       >
                         #{t}
                       </span>

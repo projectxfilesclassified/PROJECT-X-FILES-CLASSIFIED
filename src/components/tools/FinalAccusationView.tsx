@@ -128,30 +128,35 @@ export default function FinalAccusationView({
     return (
       <div className="space-y-5">
         <div
-          className={`rounded-lg border p-6 ${
-            latestSubmission.passed
-              ? 'border-[#2e7d5b] bg-gradient-to-br from-[#0f1d17] to-[#0b0e14]'
-              : 'border-[#9e1b24] bg-gradient-to-br from-[#1f0f13] to-[#0b0e14]'
+          className={`rounded-2xl p-6 relative overflow-hidden ${
+            latestSubmission.passed ? 'cyber-dock-glass border-emerald-400/60' : 'cyber-dock-glass-crimson'
           }`}
         >
+          <div
+            className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${
+              latestSubmission.passed
+                ? 'from-emerald-400 via-cyan-400 to-teal-300'
+                : 'from-rose-400 via-amber-300 to-cyan-300'
+            }`}
+          />
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#e3a74c]">
+              <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-cyan-200">
                 SERVER-AUTHORITATIVE CASE EVALUATION REPORT
               </div>
               <h1 className="text-2xl sm:text-3xl font-semibold text-white mt-1 flex items-center gap-2.5">
                 {latestSubmission.passed ? (
-                  <Award className="w-7 h-7 text-[#6ee7b7]" />
+                  <Award className="w-7 h-7 text-emerald-300" />
                 ) : (
-                  <XCircle className="w-7 h-7 text-[#f87171]" />
+                  <XCircle className="w-7 h-7 text-rose-300" />
                 )}
                 {latestSubmission.rank}
               </h1>
-              <p className="text-xs font-mono text-[#9aa5b8] mt-1">
+              <p className="text-xs font-mono text-slate-300 mt-1">
                 ACCUSED: {accused?.fullName ?? 'Unknown'} · ELAPSED:{' '}
                 {formatDurationHms(latestSubmission.elapsedSeconds)}
                 {latestSubmission.isLate && (
-                  <span className="text-[#f87171] ml-2">
+                  <span className="text-rose-300 ml-2">
                     (LATE SUBMISSION PENALTY: -{bd.latePenaltyApplied} PTS)
                   </span>
                 )}
@@ -161,11 +166,11 @@ export default function FinalAccusationView({
             <div className="text-right">
               <div className="font-mono text-4xl font-bold text-white">
                 {latestSubmission.totalScore}
-                <span className="text-lg text-[#7f8ca1]">/100</span>
+                <span className="text-lg text-slate-300">/100</span>
               </div>
               <div
                 className={`font-mono text-xs uppercase font-semibold ${
-                  latestSubmission.passed ? 'text-[#6ee7b7]' : 'text-[#fca5a5]'
+                  latestSubmission.passed ? 'text-emerald-300' : 'text-rose-200'
                 }`}
               >
                 {latestSubmission.passed ? 'WARRANT APPROVED' : 'WARRANT REJECTED'}
@@ -179,31 +184,32 @@ export default function FinalAccusationView({
           {bd.items.map((item) => {
             const pct = item.maxScore > 0 ? Math.round((item.score / item.maxScore) * 100) : 0;
             return (
-              <div
-                key={item.category}
-                className="rounded-lg border border-[#232b3a] bg-[#0f131b] p-4 space-y-2"
-              >
+              <div key={item.category} className="cyber-kpi rounded-xl p-4 space-y-2">
                 <div className="flex items-center justify-between font-mono text-xs">
-                  <span className="text-[#cbd5e1] font-semibold">{item.label}</span>
-                  <span className="text-[#e3a74c] font-bold">
+                  <span className="text-white font-semibold">{item.label}</span>
+                  <span className="text-cyan-200 font-bold">
                     {item.score}/{item.maxScore}
                   </span>
                 </div>
-                <div className="h-1.5 rounded bg-[#1b2230] overflow-hidden">
+                <div className="h-1.5 rounded-full bg-slate-900/80 overflow-hidden">
                   <div
                     className={`h-full ${
-                      pct >= 75 ? 'bg-[#2e7d5b]' : pct >= 40 ? 'bg-[#c88a2e]' : 'bg-[#dc2626]'
+                      pct >= 75
+                        ? 'bg-emerald-400'
+                        : pct >= 40
+                          ? 'bg-amber-400'
+                          : 'bg-rose-400'
                     }`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
-                <p className="text-xs text-[#9aa5b8] leading-snug">{item.feedback}</p>
+                <p className="text-xs text-slate-300 leading-snug">{item.feedback}</p>
                 {item.matchedDetails.length > 0 && (
                   <div className="flex flex-wrap gap-1 pt-1">
                     {item.matchedDetails.map((d, i) => (
                       <span
                         key={i}
-                        className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#181f2c] text-[#86efac]"
+                        className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-100"
                       >
                         ✓ {d}
                       </span>
@@ -216,24 +222,28 @@ export default function FinalAccusationView({
         </div>
 
         {/* Official Confidential Debrief (Revealed ONLY post-submission!) */}
-        <div className="rounded-lg border border-[#c88a2e]/50 bg-[#12141a] p-6 space-y-4">
-          <div className="font-mono text-xs uppercase tracking-[0.2em] text-[#e3a74c] flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4" />
+        <div className="cyber-dock-glass rounded-2xl border-amber-300/45 p-6 space-y-4">
+          <div className="font-mono text-xs uppercase tracking-[0.2em] text-amber-200 flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-amber-300" />
             DECLASSIFIED OFFICIAL CASE SOLUTION DEBRIEF
           </div>
-          <p className="text-sm text-[#e1e6ef] leading-relaxed">{bd.solutionNarrative}</p>
-          <div className="grid md:grid-cols-3 gap-3 pt-2 border-t border-[#232b3a] text-xs">
-            <div className="rounded border border-[#242c3b] bg-[#0b0e14] p-3">
-              <div className="font-mono text-[10px] text-[#f87171] uppercase">PERPETRATOR</div>
-              <div className="font-semibold text-[#e8ecf2] mt-1">{bd.canonicalKillerName}</div>
+          <p className="text-sm text-slate-200 leading-relaxed">{bd.solutionNarrative}</p>
+          <div className="grid md:grid-cols-3 gap-3 pt-2 border-t border-sky-400/20 text-xs">
+            <div className="cyber-kpi rounded-xl p-3">
+              <div className="font-mono text-[10px] text-rose-300 uppercase">PERPETRATOR</div>
+              <div className="font-semibold text-white mt-1">{bd.canonicalKillerName}</div>
             </div>
-            <div className="rounded border border-[#242c3b] bg-[#0b0e14] p-3">
-              <div className="font-mono text-[10px] text-[#e3a74c] uppercase">ESTABLISHED MOTIVE</div>
-              <div className="text-[#cbd5e1] mt-1 leading-snug">{bd.canonicalMotive}</div>
+            <div className="cyber-kpi rounded-xl p-3">
+              <div className="font-mono text-[10px] text-amber-200 uppercase">
+                ESTABLISHED MOTIVE
+              </div>
+              <div className="text-slate-200 mt-1 leading-snug">{bd.canonicalMotive}</div>
             </div>
-            <div className="rounded border border-[#242c3b] bg-[#0b0e14] p-3">
-              <div className="font-mono text-[10px] text-[#38bdf8] uppercase">ESTABLISHED METHOD</div>
-              <div className="text-[#cbd5e1] mt-1 leading-snug">{bd.canonicalMethod}</div>
+            <div className="cyber-kpi rounded-xl p-3">
+              <div className="font-mono text-[10px] text-cyan-200 uppercase">
+                ESTABLISHED METHOD
+              </div>
+              <div className="text-slate-200 mt-1 leading-snug">{bd.canonicalMethod}</div>
             </div>
           </div>
         </div>
@@ -243,22 +253,23 @@ export default function FinalAccusationView({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-lg border border-[#9e1b24]/60 bg-[#140e12] p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="cyber-dock-glass-crimson rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 relative overflow-hidden">
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-400 via-amber-300 to-cyan-300" />
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#fca5a5] flex items-center gap-1.5">
-            <Gavel className="w-3.5 h-3.5 text-[#dc2626]" />
+          <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-rose-200 flex items-center gap-1.5">
+            <Gavel className="w-3.5 h-3.5 text-rose-300" />
             FORMAL ARREST WARRANT &amp; PROSECUTION BRIEF
           </div>
-          <h1 className="text-xl font-semibold text-[#e8ecf2] mt-1">Final Accusation Terminal</h1>
-          <p className="text-xs text-[#a5b0c2] mt-1">
+          <h1 className="text-xl font-semibold text-white mt-1">Final Accusation Terminal</h1>
+          <p className="text-xs text-slate-200 mt-1">
             All five components are evaluated server-side against the sealed forensic solution.
             Allowed attempts: {maxAttempts}.
           </p>
         </div>
 
-        <div className="font-mono text-[11px] rounded border border-[#2a3345] bg-[#0c0f15] px-3.5 py-2 space-y-0.5 text-right">
-          <div className="text-[#7f8ca1]">SCORING RUBRIC (100 PTS)</div>
-          <div className="text-[#e3a74c]">
+        <div className="cyber-kpi font-mono text-[11px] rounded-xl px-4 py-2.5 space-y-0.5 text-right">
+          <div className="text-sky-200/80">SCORING RUBRIC (100 PTS)</div>
+          <div className="text-cyan-200">
             Killer {scoringWeights.killer} · Motive {scoringWeights.motive} · Method{' '}
             {scoringWeights.method} · Timeline {scoringWeights.timeline} · Evidence{' '}
             {scoringWeights.evidence}
@@ -268,9 +279,9 @@ export default function FinalAccusationView({
 
       {/* Explicit Timer Start Guard */}
       {timer.status === 'not_started' && (
-        <div className="rounded-lg border border-[#c88a2e] bg-[#c88a2e]/15 p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-xs text-[#fef3c7]">
-            <Clock className="w-4 h-4 text-[#e3a74c] shrink-0" />
+        <div className="cyber-dock-glass rounded-2xl border-amber-300/60 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs text-amber-100">
+            <Clock className="w-4 h-4 text-amber-300 shrink-0" />
             <span>
               Your server-authoritative investigation clock has not started yet. Start the
               investigation before filing a formal accusation.
@@ -279,7 +290,7 @@ export default function FinalAccusationView({
           <button
             type="button"
             onClick={onStartInvestigation}
-            className="rounded bg-[#c88a2e] hover:bg-[#dfa03f] text-[#07080b] font-mono text-xs font-bold uppercase px-4 py-2 cursor-pointer"
+            className="cyber-dock-pill rounded-xl bg-gradient-to-r from-amber-300 to-orange-400 hover:brightness-110 text-slate-950 font-mono text-xs font-bold uppercase px-4 py-2 cursor-pointer"
           >
             START INVESTIGATION CLOCK
           </button>
@@ -287,26 +298,26 @@ export default function FinalAccusationView({
       )}
 
       {timer.isExpired && !timer.canSubmit && (
-        <div className="rounded-lg border border-[#dc2626] bg-[#9e1b24]/20 p-4 flex items-center gap-2.5 text-xs text-[#fca5a5]">
-          <Lock className="w-4 h-4 shrink-0" />
+        <div className="cyber-dock-glass-crimson rounded-2xl p-4 flex items-center gap-2.5 text-xs text-rose-100">
+          <Lock className="w-4 h-4 shrink-0 text-rose-300" />
           Investigation deadline has expired under hard-lock policy. Contact an Administrator to
           request a logged timer extension.
         </div>
       )}
 
       {error && (
-        <div className="rounded border border-[#dc2626] bg-[#9e1b24]/20 px-4 py-3 text-xs font-mono text-[#fca5a5]">
+        <div className="rounded-xl border border-rose-400/70 bg-rose-500/20 px-4 py-3 text-xs font-mono text-rose-100">
           {error}
         </div>
       )}
 
       {/* 1. Killer Identification */}
-      <div className="rounded-lg border border-[#232b3a] bg-[#0f131b] p-5 space-y-3">
+      <div className="cyber-dock-glass rounded-2xl p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-[#e3a74c] font-semibold">
+          <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-cyan-200 font-semibold">
             1. IDENTIFY PRIMARY PERPETRATOR ({scoringWeights.killer} PTS)
           </h2>
-          {readyChecks.killer && <CheckCircle2 className="w-4 h-4 text-[#6ee7b7]" />}
+          {readyChecks.killer && <CheckCircle2 className="w-4 h-4 text-emerald-300" />}
         </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -317,10 +328,10 @@ export default function FinalAccusationView({
                 key={s.id}
                 type="button"
                 onClick={() => onUpdateDraft({ ...draft, accusedSuspectId: s.id })}
-                className={`text-left rounded-lg border p-3 transition cursor-pointer ${
+                className={`text-left rounded-xl border p-3 transition cursor-pointer ${
                   selected
-                    ? 'border-[#dc2626] bg-[#9e1b24]/20 ring-1 ring-[#dc2626]'
-                    : 'border-[#242c3b] bg-[#131822] hover:border-[#3b4760]'
+                    ? 'border-rose-400 bg-rose-500/20 ring-1 ring-rose-400 shadow-[0_0_18px_-6px_rgba(244,63,94,0.65)]'
+                    : 'border-sky-400/25 bg-slate-900/55 hover:border-cyan-300/50'
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -329,13 +340,13 @@ export default function FinalAccusationView({
                     <img
                       src={s.photoUrl}
                       alt={s.fullName}
-                      className="w-12 h-14 object-cover rounded border border-[#2f394d]"
+                      className="w-12 h-14 object-cover rounded-lg border border-sky-400/30"
                     />
                   )}
                   <div className="min-w-0">
-                    <div className="font-mono text-[10px] text-[#e3a74c]">{s.suspectCode}</div>
-                    <div className="text-sm font-semibold text-[#e8ecf2] truncate">{s.fullName}</div>
-                    <div className="text-[11px] text-[#8894a8] truncate">{s.occupation}</div>
+                    <div className="font-mono text-[10px] text-cyan-300">{s.suspectCode}</div>
+                    <div className="text-sm font-semibold text-white truncate">{s.fullName}</div>
+                    <div className="text-[11px] text-slate-300 truncate">{s.occupation}</div>
                   </div>
                 </div>
               </button>
@@ -346,14 +357,14 @@ export default function FinalAccusationView({
 
       {/* 2 & 3. Motive and Method Explanations */}
       <div className="grid lg:grid-cols-2 gap-4">
-        <div className="rounded-lg border border-[#232b3a] bg-[#0f131b] p-5 space-y-2.5">
+        <div className="cyber-dock-glass rounded-2xl p-5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-[#e3a74c] font-semibold">
+            <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-cyan-200 font-semibold">
               2. MOTIVE EXPLANATION ({scoringWeights.motive} PTS)
             </h2>
-            {readyChecks.motive && <CheckCircle2 className="w-4 h-4 text-[#6ee7b7]" />}
+            {readyChecks.motive && <CheckCircle2 className="w-4 h-4 text-emerald-300" />}
           </div>
-          <p className="text-[11px] text-[#8894a8]">
+          <p className="text-[11px] text-slate-300">
             Explain why the perpetrator targeted the victim, citing underlying financial, legal, or
             personal pressures uncovered in the archive.
           </p>
@@ -362,18 +373,18 @@ export default function FinalAccusationView({
             value={draft.motiveExplanation}
             onChange={(e) => onUpdateDraft({ ...draft, motiveExplanation: e.target.value })}
             placeholder="Detail the perpetrator's decisive motive..."
-            className="w-full rounded border border-[#283143] bg-[#090b10] p-3 text-xs text-[#e8ecf2] focus:border-[#c88a2e] focus:outline-none"
+            className="cyber-input w-full rounded-xl p-3 text-xs"
           />
         </div>
 
-        <div className="rounded-lg border border-[#232b3a] bg-[#0f131b] p-5 space-y-2.5">
+        <div className="cyber-dock-glass rounded-2xl p-5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-[#e3a74c] font-semibold">
+            <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-cyan-200 font-semibold">
               3. METHOD &amp; EXECUTION ({scoringWeights.method} PTS)
             </h2>
-            {readyChecks.method && <CheckCircle2 className="w-4 h-4 text-[#6ee7b7]" />}
+            {readyChecks.method && <CheckCircle2 className="w-4 h-4 text-emerald-300" />}
           </div>
-          <p className="text-[11px] text-[#8894a8]">
+          <p className="text-[11px] text-slate-300">
             Detail how the crime was committed, including access mechanism, weapon or agent, and
             how the perpetrator attempted to conceal their tracks.
           </p>
@@ -382,52 +393,49 @@ export default function FinalAccusationView({
             value={draft.methodExplanation}
             onChange={(e) => onUpdateDraft({ ...draft, methodExplanation: e.target.value })}
             placeholder="Detail exact execution method, entry/exit, and staging..."
-            className="w-full rounded border border-[#283143] bg-[#090b10] p-3 text-xs text-[#e8ecf2] focus:border-[#c88a2e] focus:outline-none"
+            className="cyber-input w-full rounded-xl p-3 text-xs"
           />
         </div>
       </div>
 
       {/* 4. Reconstructed Timeline Confirmation */}
-      <div className="rounded-lg border border-[#232b3a] bg-[#0f131b] p-5 space-y-3">
+      <div className="cyber-dock-glass rounded-2xl p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-[#e3a74c] font-semibold">
+          <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-cyan-200 font-semibold">
             4. CONFIRMED TIMELINE SEQUENCE ({scoringWeights.timeline} PTS)
           </h2>
-          <span className="font-mono text-[10px] text-[#8894a8]">
+          <span className="font-mono text-[10px] text-slate-300">
             SYNCED FROM TIMELINE RECONSTRUCTION TOOL
           </span>
         </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {effectiveTimeline.map((ev, idx) => (
-            <div
-              key={ev.id}
-              className="rounded border border-[#222937] bg-[#131822] px-3 py-2 text-xs"
-            >
-              <div className="font-mono text-[10px] text-[#e3a74c]">
+            <div key={ev.id} className="cyber-kpi rounded-xl px-3.5 py-2.5 text-xs">
+              <div className="font-mono text-[10px] text-cyan-300">
                 STEP #{idx + 1} · {ev.eventCode} ({ev.displayTime})
               </div>
-              <div className="font-medium text-[#e8ecf2] mt-0.5 truncate">{ev.title}</div>
+              <div className="font-medium text-white mt-0.5 truncate">{ev.title}</div>
             </div>
           ))}
         </div>
       </div>
 
       {/* 5. Supporting Evidence Selection */}
-      <div className="rounded-lg border border-[#232b3a] bg-[#0f131b] p-5 space-y-3">
+      <div className="cyber-dock-glass rounded-2xl p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-[#e3a74c] font-semibold">
+          <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-cyan-200 font-semibold">
             5. SELECT DECISIVE SUPPORTING EVIDENCE ({scoringWeights.evidence} PTS)
           </h2>
-          <span className="font-mono text-xs text-[#cbd5e1]">
+          <span className="font-mono text-xs text-cyan-200 font-semibold">
             {draft.supportingEvidenceIds.length} SELECTED
           </span>
         </div>
-        <p className="text-[11px] text-[#8894a8]">
+        <p className="text-[11px] text-slate-300">
           Cite the core forensic exhibits that prove guilt beyond reasonable doubt. Precision
           matters—avoid selecting unrelated exhibits.
         </p>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {allEvidence.map((ev) => {
             const selected = draft.supportingEvidenceIds.includes(ev.id);
             const isBookmarked = bookmarkedIds.includes(ev.id);
@@ -437,20 +445,20 @@ export default function FinalAccusationView({
                 type="button"
                 disabled={ev.accessRules?.locked}
                 onClick={() => toggleEvidence(ev.id)}
-                className={`text-left rounded border p-2.5 text-xs transition cursor-pointer disabled:opacity-40 ${
+                className={`text-left rounded-xl border p-3 text-xs transition cursor-pointer disabled:opacity-40 ${
                   selected
-                    ? 'border-[#c88a2e] bg-[#c88a2e]/15'
-                    : 'border-[#212836] bg-[#131722] hover:border-[#364259]'
+                    ? 'border-cyan-300/75 bg-cyan-500/20 shadow-[0_0_16px_-6px_rgba(34,211,238,0.55)]'
+                    : 'border-sky-400/20 bg-slate-900/55 hover:border-cyan-300/45'
                 }`}
               >
                 <div className="flex items-center justify-between font-mono text-[10px]">
-                  <span className="font-bold text-[#e3a74c]">{ev.evidenceCode}</span>
+                  <span className="font-bold text-cyan-300">{ev.evidenceCode}</span>
                   <span className="flex items-center gap-1">
-                    {isBookmarked && <span className="text-[#c88a2e]">★</span>}
-                    {selected && <FileCheck2 className="w-3.5 h-3.5 text-[#6ee7b7]" />}
+                    {isBookmarked && <span className="text-amber-300">★</span>}
+                    {selected && <FileCheck2 className="w-3.5 h-3.5 text-emerald-300" />}
                   </span>
                 </div>
-                <div className="text-[#e8ecf2] font-medium truncate mt-0.5">{ev.title}</div>
+                <div className="text-white font-medium truncate mt-0.5">{ev.title}</div>
               </button>
             );
           })}
@@ -458,7 +466,7 @@ export default function FinalAccusationView({
       </div>
 
       {/* Submit Bar */}
-      <div className="rounded-lg border border-[#2a3345] bg-[#11151f] p-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="cyber-dock-bar rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
           {(
             [
@@ -469,10 +477,7 @@ export default function FinalAccusationView({
               ['Evidence', readyChecks.evidence],
             ] as const
           ).map(([lbl, ok]) => (
-            <span
-              key={lbl}
-              className={ok ? 'text-[#6ee7b7]' : 'text-[#667389]'}
-            >
+            <span key={lbl} className={ok ? 'text-emerald-300 font-semibold' : 'text-slate-400'}>
               {ok ? '✓' : '○'} {lbl}
             </span>
           ))}
@@ -482,7 +487,7 @@ export default function FinalAccusationView({
           type="button"
           disabled={!allReady || !timer.canSubmit || submitting}
           onClick={() => setConfirmOpen(true)}
-          className="inline-flex items-center gap-2 rounded bg-[#9e1b24] hover:bg-[#b8202b] disabled:opacity-40 px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.15em] text-white transition cursor-pointer"
+          className="cyber-dock-pill inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-500 hover:brightness-110 disabled:opacity-40 px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.15em] text-white shadow-[0_0_20px_-4px_rgba(244,63,94,0.7)] transition cursor-pointer"
         >
           <Gavel className="w-4 h-4" />
           SUBMIT FINAL ACCUSATION
@@ -491,13 +496,13 @@ export default function FinalAccusationView({
 
       {/* Final Confirmation Modal */}
       {confirmOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-md w-full rounded-lg border border-[#9e1b24] bg-[#0f131a] p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center gap-2 font-mono text-xs uppercase text-[#fca5a5]">
-              <AlertTriangle className="w-4 h-4 text-[#dc2626]" />
+        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="max-w-md w-full cyber-dock-glass-crimson rounded-2xl p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center gap-2 font-mono text-xs uppercase text-rose-200">
+              <AlertTriangle className="w-4 h-4 text-rose-300" />
               CONFIRM FINAL ARREST WARRANT
             </div>
-            <p className="text-sm text-[#cbd5e1] leading-relaxed">
+            <p className="text-sm text-slate-200 leading-relaxed">
               Submitting your Final Accusation locks this case session and transmits your brief to
               the server-side forensic scoring engine. This action cannot be undone.
             </p>
@@ -505,7 +510,7 @@ export default function FinalAccusationView({
               <button
                 type="button"
                 onClick={() => setConfirmOpen(false)}
-                className="rounded border border-[#2a3345] bg-[#161c28] px-4 py-2 font-mono text-xs text-[#cbd5e1] cursor-pointer"
+                className="rounded-xl border border-sky-400/35 bg-slate-800/75 px-4 py-2 font-mono text-xs text-sky-100 cursor-pointer"
               >
                 REVIEW BRIEF
               </button>
@@ -513,7 +518,7 @@ export default function FinalAccusationView({
                 type="button"
                 disabled={submitting}
                 onClick={submitAccusation}
-                className="rounded bg-[#9e1b24] hover:bg-[#b8202b] px-4 py-2 font-mono text-xs font-bold text-white cursor-pointer"
+                className="cyber-dock-pill rounded-xl bg-gradient-to-r from-rose-500 to-red-500 hover:brightness-110 px-4 py-2 font-mono text-xs font-bold text-white cursor-pointer"
               >
                 {submitting ? 'EVALUATING...' : 'CONFIRM & FILE WARRANT'}
               </button>

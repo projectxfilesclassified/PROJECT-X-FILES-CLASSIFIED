@@ -188,29 +188,29 @@ export default function UniversalEvidenceViewer({
   // Render Lock Gate for server-locked Hidden Clues
   if (evidence.accessRules?.locked) {
     return (
-      <div className="rounded-lg border border-[#c88a2e]/50 bg-[#0e1118] overflow-hidden">
-        <div className="border-b border-[#242c3b] bg-[#131722] px-5 py-4 flex items-center justify-between gap-3">
+      <div className="cyber-dock-glass rounded-2xl border-amber-300/45 overflow-hidden">
+        <div className="border-b border-sky-400/20 bg-slate-900/65 px-5 py-4 flex items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 font-mono text-[11px]">
-              <span className="px-2 py-0.5 rounded bg-[#c88a2e]/20 border border-[#c88a2e]/60 text-[#e3a74c] font-semibold">
+              <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-300/50 text-amber-200 font-semibold">
                 {evidence.evidenceCode}
               </span>
-              <span className="text-[#f87171] flex items-center gap-1">
+              <span className="text-rose-300 flex items-center gap-1">
                 <Lock className="w-3.5 h-3.5" /> ENCRYPTED / RESTRICTED ACCESS
               </span>
             </div>
-            <h2 className="text-lg font-semibold text-[#e8ecf2] mt-1">{evidence.title}</h2>
+            <h2 className="text-lg font-semibold text-white mt-1">{evidence.title}</h2>
           </div>
         </div>
 
         <div className="p-8 max-w-xl mx-auto text-center">
-          <div className="w-14 h-14 mx-auto rounded-full bg-[#c88a2e]/15 border border-[#c88a2e]/60 flex items-center justify-center mb-4">
-            <Lock className="w-6 h-6 text-[#e3a74c]" />
+          <div className="w-14 h-14 mx-auto rounded-full bg-amber-500/15 border border-amber-300/55 flex items-center justify-center mb-4">
+            <Lock className="w-6 h-6 text-amber-300" />
           </div>
-          <div className="font-mono text-xs tracking-[0.2em] text-[#e3a74c] uppercase">
+          <div className="font-mono text-xs tracking-[0.2em] text-amber-200 uppercase">
             {evidence.accessRules.lockReason || 'RESTRICTED FORENSIC VAULT'}
           </div>
-          <p className="text-sm text-[#9aa5b8] mt-3 leading-relaxed">
+          <p className="text-sm text-slate-300 mt-3 leading-relaxed">
             {evidence.accessRules.hint ||
               'Cross-reference other case exhibits to discover the authorization credential.'}
           </p>
@@ -222,12 +222,12 @@ export default function UniversalEvidenceViewer({
                 value={passcodeInput}
                 onChange={(e) => setPasscodeInput(e.target.value)}
                 placeholder="ENTER DECRYPTION CODE..."
-                className="w-full max-w-xs mx-auto block text-center rounded border border-[#313b4f] bg-[#07080b] px-4 py-2.5 font-mono text-sm tracking-[0.25em] text-[#e8ecf2] uppercase focus:border-[#c88a2e] focus:outline-none"
+                className="cyber-input w-full max-w-xs mx-auto block text-center rounded-xl px-4 py-2.5 font-mono text-sm tracking-[0.25em] uppercase"
               />
             )}
 
             {unlockError && (
-              <div className="text-xs font-mono text-[#fca5a5] bg-[#9e1b24]/20 border border-[#9e1b24]/60 rounded px-3 py-2">
+              <div className="text-xs font-mono text-rose-100 bg-rose-500/20 border border-rose-400/60 rounded-xl px-3.5 py-2">
                 {unlockError}
               </div>
             )}
@@ -235,7 +235,7 @@ export default function UniversalEvidenceViewer({
             <button
               type="submit"
               disabled={unlocking}
-              className="inline-flex items-center gap-2 rounded bg-[#c88a2e] hover:bg-[#dfa03f] text-[#07080b] font-mono text-xs font-bold uppercase tracking-wider px-5 py-2.5 transition cursor-pointer"
+              className="cyber-dock-pill inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-300 to-orange-400 hover:brightness-110 text-slate-950 font-mono text-xs font-bold uppercase tracking-wider px-5 py-2.5 transition cursor-pointer"
             >
               <Unlock className="w-4 h-4" />
               {unlocking ? 'VERIFYING ON SERVER...' : 'DECRYPT & UNLOCK EXHIBIT'}
@@ -247,40 +247,40 @@ export default function UniversalEvidenceViewer({
   }
 
   return (
-    <div className="rounded-lg border border-[#232b3a] bg-[#0e1118] flex flex-col overflow-hidden">
+    <div className="cyber-dock-glass rounded-2xl flex flex-col overflow-hidden">
       {/* Header Strip */}
-      <div className="border-b border-[#222937] bg-[#131822] px-4 sm:px-5 py-3.5">
+      <div className="border-b border-sky-400/20 bg-slate-900/60 px-4 sm:px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-              <span className="px-2 py-0.5 rounded bg-[#c88a2e]/20 border border-[#c88a2e]/50 text-[#e3a74c] font-semibold">
+              <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-300/50 text-cyan-100 font-semibold">
                 {evidence.evidenceCode}
               </span>
-              <span className="px-2 py-0.5 rounded bg-[#1b2230] border border-[#2d374a] text-[#cbd5e1] inline-flex items-center gap-1">
-                <ViewerIcon className="w-3 h-3 text-[#c88a2e]" />
+              <span className="px-2.5 py-0.5 rounded-full bg-slate-800/80 border border-sky-400/30 text-sky-100 inline-flex items-center gap-1">
+                <ViewerIcon className="w-3 h-3 text-cyan-300" />
                 {viewerMeta.label}
               </span>
               <span
-                className={`px-2 py-0.5 rounded border text-[10px] ${
+                className={`px-2.5 py-0.5 rounded-full border text-[10px] ${
                   evidence.classification === 'FORENSIC_SEALED' ||
                   evidence.classification === 'RESTRICTED'
-                    ? 'border-[#9e1b24]/70 bg-[#9e1b24]/15 text-[#fca5a5]'
-                    : 'border-[#2c3547] bg-[#161c28] text-[#9aa5b8]'
+                    ? 'border-rose-400/60 bg-rose-500/20 text-rose-100'
+                    : 'border-sky-400/25 bg-slate-900/65 text-slate-200'
                 }`}
               >
                 {evidence.classification.replace(/_/g, ' ')}
               </span>
               {evidence.isHiddenClue && (
-                <span className="px-2 py-0.5 rounded border border-[#2e7d5b] bg-[#2e7d5b]/15 text-[#86efac] text-[10px]">
+                <span className="px-2.5 py-0.5 rounded-full border border-emerald-400/55 bg-emerald-500/20 text-emerald-100 text-[10px]">
                   DECRYPTED VAULT
                 </span>
               )}
             </div>
-            <h2 className="text-base sm:text-lg font-semibold text-[#e8ecf2] mt-1.5 leading-snug">
+            <h2 className="text-base sm:text-lg font-semibold text-white mt-1.5 leading-snug">
               {evidence.title}
             </h2>
             {evidence.summary && (
-              <p className="text-xs text-[#9aa5b8] mt-1 leading-relaxed">{evidence.summary}</p>
+              <p className="text-xs text-slate-300 mt-1 leading-relaxed">{evidence.summary}</p>
             )}
           </div>
 
@@ -289,10 +289,10 @@ export default function UniversalEvidenceViewer({
               <button
                 type="button"
                 onClick={() => onToggleBookmark(evidence.id)}
-                className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1.5 font-mono text-[11px] transition cursor-pointer ${
+                className={`cyber-dock-pill inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-mono text-[11px] transition cursor-pointer ${
                   isBookmarked
-                    ? 'border-[#c88a2e] bg-[#c88a2e]/20 text-[#e3a74c]'
-                    : 'border-[#2a3345] bg-[#151a24] text-[#9aa5b8] hover:text-white'
+                    ? 'border-amber-300/70 bg-amber-500/20 text-amber-100'
+                    : 'border-sky-400/30 bg-slate-800/70 text-sky-100 hover:border-cyan-300'
                 }`}
               >
                 {isBookmarked ? (
@@ -306,18 +306,18 @@ export default function UniversalEvidenceViewer({
               <button
                 type="button"
                 onClick={() => onPinToBoard(evidence)}
-                className="inline-flex items-center gap-1.5 rounded border border-[#2a3345] bg-[#151a24] hover:border-[#c88a2e] px-2.5 py-1.5 font-mono text-[11px] text-[#cbd5e1] transition cursor-pointer"
+                className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-xl border border-sky-400/30 bg-slate-800/70 hover:border-cyan-300 px-3 py-1.5 font-mono text-[11px] text-sky-100 transition cursor-pointer"
               >
-                <Pin className="w-3.5 h-3.5 text-[#c88a2e]" />
+                <Pin className="w-3.5 h-3.5 text-cyan-300" />
                 PIN TO BOARD
               </button>
 
               <button
                 type="button"
                 onClick={() => onAddToCompare(evidence.id)}
-                className="inline-flex items-center gap-1.5 rounded border border-[#2a3345] bg-[#151a24] hover:border-[#3b82a6] px-2.5 py-1.5 font-mono text-[11px] text-[#cbd5e1] transition cursor-pointer"
+                className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-xl border border-sky-400/30 bg-slate-800/70 hover:border-cyan-300 px-3 py-1.5 font-mono text-[11px] text-sky-100 transition cursor-pointer"
               >
-                <Columns2 className="w-3.5 h-3.5 text-[#3b82a6]" />
+                <Columns2 className="w-3.5 h-3.5 text-cyan-300" />
                 COMPARE
               </button>
             </div>

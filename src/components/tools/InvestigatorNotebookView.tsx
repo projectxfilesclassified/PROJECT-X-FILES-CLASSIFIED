@@ -39,8 +39,7 @@ export default function InvestigatorNotebookView({
     );
   }, [entries, search]);
 
-  const activeEntry =
-    entries.find((e) => e.id === selectedId) ?? filtered[0] ?? null;
+  const activeEntry = entries.find((e) => e.id === selectedId) ?? filtered[0] ?? null;
 
   function createEntry() {
     const created: NotebookEntry = {
@@ -92,17 +91,17 @@ export default function InvestigatorNotebookView({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-[#222937] bg-[#10141c] p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="cyber-dock-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c88a2e]">
+          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200">
             ENCRYPTED PERSONAL FIELD LOG
           </div>
-          <h1 className="text-lg font-semibold text-[#e8ecf2]">Investigator Notebook</h1>
+          <h1 className="text-lg font-semibold text-white">Investigator Notebook</h1>
         </div>
         <button
           type="button"
           onClick={createEntry}
-          className="inline-flex items-center gap-1.5 rounded bg-[#9e1b24] hover:bg-[#b5222c] px-3.5 py-2 font-mono text-xs font-semibold text-white cursor-pointer"
+          className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 hover:brightness-110 px-3.5 py-2 font-mono text-xs font-bold text-slate-950 shadow-[0_0_18px_-4px_rgba(56,189,248,0.75)] cursor-pointer"
         >
           <Plus className="w-4 h-4" /> NEW CASE NOTE
         </button>
@@ -110,22 +109,22 @@ export default function InvestigatorNotebookView({
 
       <div className="grid xl:grid-cols-12 gap-4 items-start">
         {/* Note List */}
-        <div className="xl:col-span-4 rounded-lg border border-[#222937] bg-[#0e1118] p-3 space-y-2.5">
+        <div className="xl:col-span-4 cyber-dock-glass rounded-2xl p-3.5 space-y-2.5">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#667389] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-cyan-300/80 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search notes or tags..."
-              className="w-full rounded border border-[#283143] bg-[#090b10] pl-8 pr-3 py-1.5 font-mono text-xs text-[#e8ecf2] focus:border-[#c88a2e] focus:outline-none"
+              className="cyber-input w-full rounded-xl pl-8 pr-3 py-1.5 font-mono text-xs"
             />
           </div>
 
           {filtered.length === 0 ? (
             <div className="py-10 text-center space-y-2">
-              <BookOpen className="w-6 h-6 text-[#667389] mx-auto" />
-              <div className="font-mono text-xs text-[#7f8ca1]">
+              <BookOpen className="w-6 h-6 text-cyan-300/75 mx-auto" />
+              <div className="font-mono text-xs text-slate-300">
                 No investigator notes yet. Click “New Case Note” to begin.
               </div>
             </div>
@@ -136,26 +135,26 @@ export default function InvestigatorNotebookView({
                   key={entry.id}
                   type="button"
                   onClick={() => setSelectedId(entry.id)}
-                  className={`w-full text-left rounded border p-3 transition cursor-pointer ${
+                  className={`w-full text-left rounded-xl border p-3 transition cursor-pointer ${
                     activeEntry?.id === entry.id
-                      ? 'border-[#c88a2e] bg-[#161c28]'
-                      : 'border-[#202736] bg-[#11151e] hover:border-[#323d52]'
+                      ? 'border-cyan-300/75 bg-gradient-to-br from-cyan-500/20 via-slate-800/85 to-indigo-500/20 shadow-[0_0_18px_-6px_rgba(34,211,238,0.5)]'
+                      : 'border-sky-400/20 bg-slate-900/55 hover:border-cyan-300/45'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#e8ecf2] truncate">
+                    <span className="text-xs font-semibold text-white truncate">
                       {entry.title || 'Untitled Note'}
                     </span>
-                    {entry.pinned && <Pin className="w-3 h-3 text-[#e3a74c] shrink-0" />}
+                    {entry.pinned && <Pin className="w-3 h-3 text-amber-300 shrink-0" />}
                   </div>
-                  <p className="text-[11px] text-[#8894a8] line-clamp-2 mt-1">
+                  <p className="text-[11px] text-slate-300 line-clamp-2 mt-1">
                     {entry.content || 'Empty note...'}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1">
                     {entry.tags.map((t) => (
                       <span
                         key={t}
-                        className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-[#1b2230] text-[#9aa5b8]"
+                        className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-slate-950/60 border border-sky-400/20 text-sky-200"
                       >
                         #{t}
                       </span>
@@ -168,29 +167,29 @@ export default function InvestigatorNotebookView({
         </div>
 
         {/* Active Note Editor */}
-        <div className="xl:col-span-8 rounded-lg border border-[#232b3a] bg-[#0e1118] p-5 space-y-4">
+        <div className="xl:col-span-8 cyber-dock-glass rounded-2xl p-5 space-y-4">
           {!activeEntry ? (
-            <div className="py-20 text-center font-mono text-xs text-[#7f8ca1]">
+            <div className="py-20 text-center font-mono text-xs text-slate-300">
               Select a note or create a new entry to record case hypotheses.
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222937] pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-400/20 pb-3">
                 <input
                   type="text"
                   value={activeEntry.title}
                   onChange={(e) => updateActive({ title: e.target.value })}
-                  className="flex-1 min-w-[200px] bg-transparent text-lg font-semibold text-[#e8ecf2] focus:outline-none"
+                  className="flex-1 min-w-[200px] bg-transparent text-lg font-semibold text-white focus:outline-none"
                   placeholder="Note Title..."
                 />
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => updateActive({ pinned: !activeEntry.pinned })}
-                    className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 font-mono text-[11px] cursor-pointer ${
+                    className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 font-mono text-[11px] cursor-pointer ${
                       activeEntry.pinned
-                        ? 'border-[#c88a2e] bg-[#c88a2e]/20 text-[#e3a74c]'
-                        : 'border-[#293245] bg-[#141821] text-[#9aa5b8]'
+                        ? 'border-amber-300/65 bg-amber-500/20 text-amber-100'
+                        : 'border-sky-400/30 bg-slate-800/70 text-sky-100'
                     }`}
                   >
                     <Pin className="w-3 h-3" /> {activeEntry.pinned ? 'PINNED' : 'PIN'}
@@ -198,7 +197,7 @@ export default function InvestigatorNotebookView({
                   <button
                     type="button"
                     onClick={() => deleteEntry(activeEntry.id)}
-                    className="rounded border border-[#293245] hover:border-[#9e1b24] bg-[#141821] p-1.5 text-[#9aa5b8] hover:text-[#f87171] cursor-pointer"
+                    className="rounded-xl border border-sky-400/30 hover:border-rose-400 bg-slate-800/70 p-1.5 text-slate-300 hover:text-rose-200 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -210,12 +209,12 @@ export default function InvestigatorNotebookView({
                 value={activeEntry.content}
                 onChange={(e) => updateActive({ content: e.target.value })}
                 placeholder="Write deductions, timeline contradictions, motive chains, and codes discovered across the archive..."
-                className="w-full rounded border border-[#262f40] bg-[#090b10] p-4 text-sm text-[#e1e6ef] leading-relaxed focus:border-[#c88a2e] focus:outline-none font-sans"
+                className="cyber-input w-full rounded-xl p-4 text-sm leading-relaxed font-sans"
               />
 
               {/* Quick Cross-Reference Inserter */}
-              <div className="rounded border border-[#212836] bg-[#121620] p-3.5 space-y-2.5">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-[#7f8ca1]">
+              <div className="rounded-xl border border-sky-400/20 bg-slate-900/55 p-3.5 space-y-2.5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-sky-200/80">
                   QUICK-LINK EXHIBITS &amp; SUBJECTS INTO THIS NOTE
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -224,7 +223,7 @@ export default function InvestigatorNotebookView({
                       key={ev.id}
                       type="button"
                       onClick={() => insertCodeChip('evidence', ev.evidenceCode)}
-                      className="font-mono text-[10px] px-2 py-0.5 rounded border border-[#2a3345] bg-[#171d29] hover:border-[#c88a2e] text-[#cbd5e1] cursor-pointer"
+                      className="font-mono text-[10px] px-2.5 py-0.5 rounded-full border border-cyan-300/35 bg-cyan-500/15 hover:border-cyan-200 text-cyan-100 cursor-pointer"
                     >
                       + {ev.evidenceCode}
                     </button>
@@ -234,7 +233,7 @@ export default function InvestigatorNotebookView({
                       key={s.id}
                       type="button"
                       onClick={() => insertCodeChip('suspect', s.suspectCode)}
-                      className="font-mono text-[10px] px-2 py-0.5 rounded border border-[#9e1b24]/50 bg-[#1c1317] hover:border-[#dc2626] text-[#fca5a5] cursor-pointer"
+                      className="font-mono text-[10px] px-2.5 py-0.5 rounded-full border border-rose-400/45 bg-rose-500/15 hover:border-rose-300 text-rose-100 cursor-pointer"
                     >
                       + {s.suspectCode}
                     </button>
@@ -243,14 +242,14 @@ export default function InvestigatorNotebookView({
 
                 {(activeEntry.linkedEvidenceCodes.length > 0 ||
                   activeEntry.linkedSuspectCodes.length > 0) && (
-                  <div className="pt-2 border-t border-[#1e2533] flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono text-[10px] text-[#e3a74c]">JUMP TO LINKED:</span>
+                  <div className="pt-2 border-t border-sky-400/20 flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono text-[10px] text-cyan-200">JUMP TO LINKED:</span>
                     {activeEntry.linkedEvidenceCodes.map((code) => (
                       <button
                         key={code}
                         type="button"
                         onClick={() => onOpenEvidenceByCode(code)}
-                        className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#c88a2e]/20 border border-[#c88a2e]/60 text-[#e3a74c] cursor-pointer"
+                        className="font-mono text-[10px] px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-300/50 text-cyan-100 cursor-pointer"
                       >
                         {code} →
                       </button>
@@ -260,7 +259,7 @@ export default function InvestigatorNotebookView({
                         key={code}
                         type="button"
                         onClick={() => onOpenSuspectByCode(code)}
-                        className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#9e1b24]/25 border border-[#9e1b24] text-[#fca5a5] cursor-pointer"
+                        className="font-mono text-[10px] px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-100 cursor-pointer"
                       >
                         {code} →
                       </button>
@@ -271,11 +270,11 @@ export default function InvestigatorNotebookView({
 
               {/* Tags */}
               <div className="flex flex-wrap items-center gap-2">
-                <Tag className="w-3.5 h-3.5 text-[#7f8ca1]" />
+                <Tag className="w-3.5 h-3.5 text-cyan-300" />
                 {activeEntry.tags.map((t) => (
                   <span
                     key={t}
-                    className="inline-flex items-center gap-1 font-mono text-[11px] px-2 py-0.5 rounded bg-[#161c28] border border-[#2a3345] text-[#cbd5e1]"
+                    className="inline-flex items-center gap-1 font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-slate-900/65 border border-sky-400/25 text-sky-100"
                   >
                     #{t}
                     <button
@@ -283,7 +282,7 @@ export default function InvestigatorNotebookView({
                       onClick={() =>
                         updateActive({ tags: activeEntry.tags.filter((x) => x !== t) })
                       }
-                      className="text-[#667389] hover:text-[#f87171] cursor-pointer"
+                      className="text-slate-400 hover:text-rose-300 cursor-pointer"
                     >
                       ×
                     </button>
@@ -297,13 +296,15 @@ export default function InvestigatorNotebookView({
                     if (e.key === 'Enter' && tagInput.trim()) {
                       e.preventDefault();
                       updateActive({
-                        tags: Array.from(new Set([...activeEntry.tags, tagInput.trim().toLowerCase()])),
+                        tags: Array.from(
+                          new Set([...activeEntry.tags, tagInput.trim().toLowerCase()]),
+                        ),
                       });
                       setTagInput('');
                     }
                   }}
                   placeholder="+ Add tag (Enter)"
-                  className="bg-transparent border-b border-[#2c3547] font-mono text-xs text-[#e8ecf2] px-1 py-0.5 focus:border-[#c88a2e] focus:outline-none w-32"
+                  className="bg-transparent border-b border-sky-400/35 font-mono text-xs text-white px-1 py-0.5 focus:border-cyan-300 focus:outline-none w-32"
                 />
               </div>
             </>

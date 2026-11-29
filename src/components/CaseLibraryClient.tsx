@@ -319,50 +319,63 @@ export default function CaseLibraryClient({
     ];
 
     return (
-      <div className="min-h-screen flex flex-col">
-        {/* Commercial Sticky Navigation */}
-        <header className="sticky top-0 z-30 border-b border-[#223047]/80 bg-[#060910]/88 backdrop-blur-md px-5 sm:px-8 py-2.5 flex items-center justify-between gap-4">
+      <div className="min-h-screen text-[#f1f5f9] flex flex-col">
+        {/* Unified Neon Lighter Cyber Dock Top Bar */}
+        <header className="cyber-dock-header sticky top-0 z-30 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
           <Link href="/" className="hover:opacity-95 transition">
             <BrandLogo
               variant="wordmark"
               size="sm"
-              subtitle="NEURAL FORENSIC INVESTIGATION PLATFORM"
+              subtitle="NEON CYBER DOCK // FORENSIC INVESTIGATION PLATFORM"
               className="cyborg-logo-glow"
             />
           </Link>
 
           <nav
             aria-label="Primary Navigation"
-            className="hidden lg:flex items-center gap-6 font-mono text-xs tracking-wider text-[#9aa5b8]"
+            className="hidden lg:flex items-center gap-1.5 cyber-dock-bar rounded-xl px-2 py-1 font-mono text-[11px] tracking-wider text-sky-100/85"
           >
-            <a href="#cases" className="hover:text-[#22d3ee] transition">
+            <a
+              href="#cases"
+              className="cyber-dock-pill rounded-lg px-3 py-1 hover:bg-sky-400/15 hover:text-white transition"
+            >
               CLASSIFIED CASES
             </a>
-            <a href="#forensic-engine" className="hover:text-[#22d3ee] transition">
+            <a
+              href="#forensic-engine"
+              className="cyber-dock-pill rounded-lg px-3 py-1 hover:bg-sky-400/15 hover:text-white transition"
+            >
               FORENSIC ENGINE
             </a>
-            <a href="#how-it-works" className="hover:text-[#22d3ee] transition">
+            <a
+              href="#how-it-works"
+              className="cyber-dock-pill rounded-lg px-3 py-1 hover:bg-sky-400/15 hover:text-white transition"
+            >
               HOW IT WORKS
             </a>
-            <a href="#faq" className="hover:text-[#22d3ee] transition">
+            <a
+              href="#faq"
+              className="cyber-dock-pill rounded-lg px-3 py-1 hover:bg-sky-400/15 hover:text-white transition"
+            >
               FAQ
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <span className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10px] px-2.5 py-1 rounded border border-[#22d3ee]/40 bg-[#0b1520]/80 text-[#67e8f9]">
-              <Radio className="w-3 h-3 animate-pulse text-[#22d3ee]" />
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10px] px-2.5 py-1.5 rounded-lg border border-cyan-300/45 bg-cyan-500/15 text-cyan-100">
+              <Radio className="w-3 h-3 animate-pulse text-cyan-300" />
               SYSTEM ONLINE
             </span>
             <Link
               href="/admin"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded border border-[#c88a2e]/55 bg-[#1b150c]/85 hover:border-[#e3a74c] px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#e3a74c] transition"
+              className="cyber-dock-pill hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-cyan-300/55 bg-gradient-to-r from-cyan-500/20 to-indigo-500/25 hover:from-cyan-400/30 hover:to-indigo-400/35 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-100 transition"
             >
+              <ShieldCheck className="w-3.5 h-3.5 text-cyan-300" />
               ADMIN PORTAL
             </Link>
             <a
               href="#terminal-access"
-              className="rounded bg-[#9e1b24] hover:bg-[#b8202b] px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-white shadow-md shadow-[#9e1b24]/30 transition"
+              className="cyber-dock-pill rounded-lg bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 hover:brightness-110 px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-950 shadow-[0_0_20px_-5px_rgba(56,189,248,0.75)] transition"
             >
               SIGN IN
             </a>
@@ -377,18 +390,18 @@ export default function CaseLibraryClient({
           >
             {/* MAIN HERO TOP CENTERPIECE LOGO */}
             <div className="flex flex-col items-center justify-center text-center mb-8 sm:mb-11">
-              <div className="inline-flex items-center gap-2 font-mono text-[10px] sm:text-[11px] tracking-[0.26em] text-[#67e8f9] uppercase mb-4 neon-text-cyan">
-                <span className="w-2 h-2 rounded-full bg-[#dc2626] animate-pulse" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/40 bg-cyan-500/15 px-3.5 py-1 font-mono text-[10px] sm:text-[11px] tracking-[0.22em] text-cyan-100 uppercase mb-4 neon-text-cyan">
+                <span className="w-2 h-2 rounded-full bg-cyan-300 animate-pulse" />
                 CLEARANCE LEVEL 5 // CLASSIFIED INTELLIGENCE PLATFORM
-                <span className="w-2 h-2 rounded-full bg-[#22d3ee] animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-indigo-300 animate-pulse" />
               </div>
 
               <div className="relative w-full max-w-[340px] sm:max-w-[540px] md:max-w-[680px] lg:max-w-[760px] mx-auto">
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-4 rounded-2xl bg-gradient-to-r from-[#22d3ee]/20 via-[#dc2626]/20 to-[#e3a74c]/15 blur-2xl opacity-80"
+                  className="pointer-events-none absolute -inset-4 rounded-3xl bg-gradient-to-r from-cyan-400/25 via-indigo-400/25 to-teal-300/20 blur-2xl opacity-85"
                 />
-                <div className="relative rounded-lg bg-[#05070b] p-2 sm:p-3 cyborg-hero-logo-glow">
+                <div className="relative rounded-2xl bg-slate-950/85 p-2.5 sm:p-3.5 border border-cyan-300/45 cyborg-hero-logo-glow">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/brand/logo-wordmark.png"
@@ -400,29 +413,29 @@ export default function CaseLibraryClient({
 
               <div
                 aria-hidden="true"
-                className="mt-5 h-px w-full max-w-2xl bg-gradient-to-r from-transparent via-[#22d3ee]/60 to-transparent"
+                className="mt-5 h-px w-full max-w-2xl bg-gradient-to-r from-transparent via-cyan-300/65 to-transparent"
               />
             </div>
 
             <div className="grid lg:grid-cols-12 gap-8 items-stretch">
               {/* Left Commercial Hero Pitch */}
-              <div className="lg:col-span-7 cyborg-panel cyborg-panel-glow rounded-xl p-7 sm:p-9 flex flex-col justify-between relative overflow-hidden">
-                <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-[#22d3ee] via-[#dc2626] to-[#e3a74c]" />
+              <div className="lg:col-span-7 cyber-dock-glass rounded-2xl p-7 sm:p-9 flex flex-col justify-between relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-400 via-indigo-400 to-teal-300" />
 
                 <div>
-                  <div className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.22em] text-[#67e8f9] uppercase mb-4 neon-text-cyan">
-                    <span className="w-2 h-2 rounded-full bg-[#dc2626] animate-pulse" />
+                  <div className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.2em] text-cyan-200 uppercase mb-4 neon-text-cyan">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                     INTERACTIVE MURDER MYSTERY INTELLIGENCE TERMINAL
                   </div>
 
                   <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-white leading-[1.12]">
                     Crack Classified Murder Mysteries Inside a Live{' '}
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#22d3ee] via-[#e8ecf2] to-[#e3a74c]">
-                      Forensic Terminal.
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-sky-200 to-indigo-300">
+                      Forensic Cyber Dock.
                     </span>
                   </h1>
 
-                  <p className="mt-5 text-sm sm:text-base leading-relaxed text-[#b2bdd0] max-w-2xl">
+                  <p className="mt-5 text-sm sm:text-base leading-relaxed text-slate-200 max-w-2xl">
                     Ditch paper folders. Step directly into a next-generation criminal investigation
                     console loaded with authentic autopsy PDFs, night-vision CCTV archives, 911
                     audio wiretaps, digital forensics ledgers, encrypted chats, and an interactive
@@ -432,13 +445,13 @@ export default function CaseLibraryClient({
                   <div className="mt-6 flex flex-wrap items-center gap-3">
                     <a
                       href="#cases"
-                      className="inline-flex items-center gap-2 rounded bg-[#9e1b24] hover:bg-[#b8202b] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.15em] text-white shadow-lg shadow-[#9e1b24]/30 transition"
+                      className="cyber-dock-pill inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 hover:brightness-110 px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.14em] text-slate-950 shadow-[0_0_24px_-4px_rgba(56,189,248,0.75)] transition"
                     >
                       EXPLORE CLASSIFIED CASES <ChevronRight className="w-4 h-4" />
                     </a>
                     <a
                       href="#forensic-engine"
-                      className="inline-flex items-center gap-2 rounded border border-[#22d3ee]/45 bg-[#0b1622]/80 hover:border-[#22d3ee] px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#67e8f9] transition"
+                      className="cyber-dock-pill inline-flex items-center gap-2 rounded-xl border border-cyan-300/45 bg-cyan-500/15 hover:bg-cyan-500/25 px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-cyan-100 transition"
                     >
                       INSPECT FORENSIC TOOLS
                     </a>
@@ -464,18 +477,15 @@ export default function CaseLibraryClient({
                         'Zero-spoiler answer vault grading killer, motive, method & proof',
                       ],
                     ].map(([head, sub]) => (
-                      <div
-                        key={head}
-                        className="rounded-lg border border-[#243248]/80 bg-[#0b1019]/85 p-3.5"
-                      >
-                        <div className="font-mono text-xs text-[#e3a74c] font-semibold">{head}</div>
-                        <div className="text-xs text-[#919eb4] mt-1 leading-snug">{sub}</div>
+                      <div key={head} className="cyber-kpi rounded-xl p-3.5">
+                        <div className="font-mono text-xs text-cyan-200 font-semibold">{head}</div>
+                        <div className="text-xs text-slate-300 mt-1 leading-snug">{sub}</div>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="mt-8 pt-4 border-t border-[#222f43] flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-wider text-[#72829b]">
+                <div className="mt-8 pt-4 border-t border-sky-400/20 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-wider text-sky-200/80">
                   <span>1–6 INVESTIGATORS · BROWSER NATIVE</span>
                   <span>PRIVATE SIGNED ASSET DELIVERY</span>
                   <span>INSTANT CASE ACCESS</span>
@@ -483,12 +493,12 @@ export default function CaseLibraryClient({
               </div>
 
               {/* Right Investigator Terminal Access Card */}
-              <div className="lg:col-span-5 cyborg-panel rounded-xl p-7 flex flex-col justify-between relative overflow-hidden">
-                <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-[#dc2626] via-[#e3a74c] to-[#22d3ee]" />
+              <div className="lg:col-span-5 cyber-dock-glass rounded-2xl p-7 flex flex-col justify-between relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-400 via-cyan-400 to-teal-300" />
                 <div>
                   {(hostStatus.lockdownLevel === 'lockdown' || hostStatus.maintenanceMode) && (
-                    <div className="mb-4 rounded-lg border border-[#dc2626]/70 bg-[#9e1b24]/20 px-3.5 py-2.5 text-xs text-[#fca5a5]">
-                      <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#f87171]">
+                    <div className="mb-4 rounded-xl border border-rose-400/70 bg-rose-500/20 px-3.5 py-2.5 text-xs text-rose-100">
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-rose-200">
                         {hostStatus.lockdownLevel === 'lockdown'
                           ? 'EMERGENCY HOST LOCKDOWN ACTIVE'
                           : 'SCHEDULED MAINTENANCE MODE'}
@@ -501,7 +511,7 @@ export default function CaseLibraryClient({
                   )}
 
                   <div className="flex items-center justify-between mb-5">
-                    <h2 className="font-mono text-sm tracking-[0.16em] uppercase text-[#e8ecf2] font-semibold">
+                    <h2 className="font-mono text-sm tracking-[0.16em] uppercase text-white font-semibold">
                       {authMode === 'login' ? 'Investigator Sign-In' : 'Issue Investigator Badge'}
                     </h2>
                     {hostStatus.allowSelfRegistration ? (
@@ -511,12 +521,12 @@ export default function CaseLibraryClient({
                           setAuthMode(authMode === 'login' ? 'register' : 'login');
                           setAuthError('');
                         }}
-                        className="font-mono text-[11px] text-[#22d3ee] hover:text-[#67e8f9] underline underline-offset-4 cursor-pointer"
+                        className="font-mono text-[11px] text-cyan-300 hover:text-cyan-100 underline underline-offset-4 cursor-pointer"
                       >
                         {authMode === 'login' ? 'New Badge?' : 'Have Credentials?'}
                       </button>
                     ) : (
-                      <span className="font-mono text-[10px] text-[#e3a74c] uppercase">
+                      <span className="font-mono text-[10px] text-amber-300 uppercase">
                         INVITE ONLY
                       </span>
                     )}
@@ -525,7 +535,7 @@ export default function CaseLibraryClient({
                   <form onSubmit={handleAuthSubmit} className="space-y-4">
                     {authMode === 'register' && (
                       <div>
-                        <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9aa5b8] mb-1.5">
+                        <label className="block font-mono text-[11px] uppercase tracking-wider text-sky-200 mb-1.5">
                           Investigator Name
                         </label>
                         <input
@@ -534,13 +544,13 @@ export default function CaseLibraryClient({
                           value={displayName}
                           onChange={(e) => setDisplayName(e.target.value)}
                           placeholder="Det. Jordan Vance"
-                          className="w-full rounded border border-[#2a384f] bg-[#070a10]/90 px-3 py-2 text-sm text-[#e8ecf2] focus:border-[#22d3ee] focus:outline-none"
+                          className="cyber-input w-full rounded-xl px-3.5 py-2.5 text-sm"
                         />
                       </div>
                     )}
 
                     <div>
-                      <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9aa5b8] mb-1.5">
+                      <label className="block font-mono text-[11px] uppercase tracking-wider text-sky-200 mb-1.5">
                         Email Identifier
                       </label>
                       <input
@@ -548,12 +558,12 @@ export default function CaseLibraryClient({
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="w-full rounded border border-[#2a384f] bg-[#070a10]/90 px-3 py-2 text-sm text-[#e8ecf2] font-mono focus:border-[#22d3ee] focus:outline-none"
+                        className="cyber-input w-full rounded-xl px-3.5 py-2.5 text-sm font-mono"
                       />
                     </div>
 
                     <div>
-                      <label className="block font-mono text-[11px] uppercase tracking-wider text-[#9aa5b8] mb-1.5">
+                      <label className="block font-mono text-[11px] uppercase tracking-wider text-sky-200 mb-1.5">
                         Access Passphrase
                       </label>
                       <input
@@ -561,14 +571,14 @@ export default function CaseLibraryClient({
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full rounded border border-[#2a384f] bg-[#070a10]/90 px-3 py-2 text-sm text-[#e8ecf2] font-mono focus:border-[#22d3ee] focus:outline-none"
+                        className="cyber-input w-full rounded-xl px-3.5 py-2.5 text-sm font-mono"
                       />
                     </div>
 
                     {authMode === 'login' &&
                       (hostStatus.enforceAdminMfaPasskey || mfaPrompted) && (
                         <div>
-                          <label className="block font-mono text-[11px] uppercase tracking-wider text-[#67e8f9] mb-1.5">
+                          <label className="block font-mono text-[11px] uppercase tracking-wider text-cyan-200 mb-1.5">
                             Master Host Clearance Passcode (Admin MFA)
                           </label>
                           <input
@@ -576,13 +586,13 @@ export default function CaseLibraryClient({
                             value={masterPasscode}
                             onChange={(e) => setMasterPasscode(e.target.value)}
                             placeholder="Required for Master Host Administrators"
-                            className="w-full rounded border border-[#22d3ee]/60 bg-[#070a10]/90 px-3 py-2 text-sm text-[#e8ecf2] font-mono focus:border-[#22d3ee] focus:outline-none"
+                            className="cyber-input w-full rounded-xl px-3.5 py-2.5 text-sm font-mono border-cyan-400/60"
                           />
                         </div>
                       )}
 
                     {authError && (
-                      <div className="rounded border border-[#dc2626] bg-[#9e1b24]/20 px-3 py-2 text-xs text-[#fca5a5]">
+                      <div className="rounded-xl border border-rose-400/70 bg-rose-500/20 px-3.5 py-2.5 text-xs text-rose-100">
                         {authError}
                       </div>
                     )}
@@ -590,7 +600,7 @@ export default function CaseLibraryClient({
                     <button
                       type="submit"
                       disabled={authLoading}
-                      className="w-full rounded bg-[#9e1b24] hover:bg-[#b8202b] disabled:opacity-50 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-white shadow-lg shadow-[#9e1b24]/25 transition cursor-pointer"
+                      className="cyber-dock-pill w-full rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 hover:brightness-110 disabled:opacity-50 px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.16em] text-slate-950 shadow-[0_0_24px_-4px_rgba(56,189,248,0.75)] transition cursor-pointer"
                     >
                       {authLoading
                         ? 'AUTHENTICATING...'
@@ -602,9 +612,9 @@ export default function CaseLibraryClient({
                 </div>
 
                 {hostStatus.allowDemoQuickLogin ? (
-                  <div className="mt-7 pt-5 border-t border-[#222f43]">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#7f8ca1] mb-2.5 flex items-center gap-1.5">
-                      <KeyRound className="w-3.5 h-3.5 text-[#22d3ee]" />
+                  <div className="mt-7 pt-5 border-t border-sky-400/20">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-200 mb-2.5 flex items-center gap-1.5">
+                      <KeyRound className="w-3.5 h-3.5 text-cyan-300" />
                       INSTANT DEMO ACCESS
                     </div>
                     <div className="grid grid-cols-1 gap-2">
@@ -614,15 +624,17 @@ export default function CaseLibraryClient({
                         onClick={() =>
                           quickLogin('detective@casefiles.local', 'DetectivePassword123!')
                         }
-                        className="w-full text-left rounded-lg border border-[#26354d] bg-[#0d131e]/90 hover:border-[#22d3ee] px-3.5 py-2.5 transition cursor-pointer"
+                        className="cyber-kpi w-full text-left rounded-xl px-3.5 py-2.5 cursor-pointer"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-xs font-semibold text-[#e8ecf2]">
+                          <span className="font-mono text-xs font-semibold text-white">
                             Det. Alex Morgan (Investigator)
                           </span>
-                          <span className="font-mono text-[10px] text-[#67e8f9]">INV-4409</span>
+                          <span className="rounded bg-cyan-500/20 border border-cyan-300/40 px-1.5 py-0.5 font-mono text-[10px] text-cyan-100">
+                            INV-4409
+                          </span>
                         </div>
-                        <div className="text-[11px] text-[#8392a8] mt-0.5">
+                        <div className="text-[11px] text-slate-300 mt-0.5">
                           Launch Ashford Estate Homicide immediately; test Meridian Express unlock.
                         </div>
                       </button>
@@ -635,22 +647,24 @@ export default function CaseLibraryClient({
                             redirectTo: '/admin',
                           })
                         }
-                        className="w-full text-left rounded-lg border border-[#26354d] bg-[#0d131e]/90 hover:border-[#dc2626] px-3.5 py-2.5 transition cursor-pointer"
+                        className="cyber-kpi w-full text-left rounded-xl px-3.5 py-2.5 cursor-pointer"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-xs font-semibold text-[#e8ecf2]">
-                            Dir. Claire Mercer (Admin CMS)
+                          <span className="font-mono text-xs font-semibold text-white">
+                            Dir. Claire Mercer (Admin Portal)
                           </span>
-                          <span className="font-mono text-[10px] text-[#f87171]">ADM-0001</span>
+                          <span className="rounded bg-indigo-500/25 border border-indigo-300/45 px-1.5 py-0.5 font-mono text-[10px] text-indigo-100">
+                            ADM-0001
+                          </span>
                         </div>
-                        <div className="text-[11px] text-[#8392a8] mt-0.5">
-                          Master Hosting Protocols, Security Login Preview &amp; Case CMS.
+                        <div className="text-[11px] text-slate-300 mt-0.5">
+                          Unified Live Admin Portal: Master Hosting, Supabase Vault &amp; Case Studio.
                         </div>
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-7 pt-4 border-t border-[#222f43] font-mono text-[10px] text-[#72829b] uppercase tracking-wider">
+                  <div className="mt-7 pt-4 border-t border-sky-400/20 font-mono text-[10px] text-slate-300 uppercase tracking-wider">
                     HARDENED HOST MODE // PROTOCOL v{hostStatus.protocolVersion} · DEMO SHORTCUTS DISABLED
                   </div>
                 )}
@@ -659,7 +673,7 @@ export default function CaseLibraryClient({
           </section>
 
           {/* LIVE CASE DISPATCH & 8-FORMAT EVIDENCE TELEMETRY MARQUEE */}
-          <div className="border-y border-[#1e2c42]/85 bg-[#060b14]/80 backdrop-blur-sm">
+          <div className="border-y border-sky-400/20 bg-slate-900/50 backdrop-blur-md">
             <MarqueeTrack
               direction="right"
               speedSeconds={34}
@@ -673,13 +687,13 @@ export default function CaseLibraryClient({
                 <Link
                   key={`ticker-case-${c.id}`}
                   href={`/case-files/${c.slug}`}
-                  className="inline-flex items-center gap-2.5 rounded-full border border-[#dc2626]/55 bg-[#9e1b24]/18 hover:border-[#22d3ee] hover:bg-[#0e1a2b] px-3.5 py-1.5 font-mono text-[11px] whitespace-nowrap transition shrink-0"
+                  className="inline-flex items-center gap-2.5 rounded-full border border-cyan-300/45 bg-cyan-500/15 hover:border-cyan-200 hover:bg-cyan-500/25 px-3.5 py-1.5 font-mono text-[11px] whitespace-nowrap transition shrink-0"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#dc2626] animate-pulse" />
-                  <span className="text-[#fca5a5] font-semibold">{c.caseNumber}</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="text-cyan-200 font-semibold">{c.caseNumber}</span>
                   <span className="text-white">{c.title}</span>
-                  <span className="text-[#67e8f9]">{c.evidenceCount} EXHIBITS</span>
-                  <span className="text-[#e3a74c] font-semibold">
+                  <span className="text-sky-200">{c.evidenceCount} EXHIBITS</span>
+                  <span className="text-amber-300 font-semibold">
                     ${(c.priceCents / 100).toFixed(2)}
                   </span>
                 </Link>
@@ -687,9 +701,9 @@ export default function CaseLibraryClient({
               {evidenceFormats.map((fmt) => (
                 <span
                   key={fmt}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#22324c] bg-[#0a101b]/90 px-3.5 py-1.5 font-mono text-[10px] tracking-[0.14em] text-[#9fb2cc] uppercase whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 rounded-full border border-sky-400/25 bg-slate-800/65 px-3.5 py-1.5 font-mono text-[10px] tracking-[0.14em] text-sky-100 uppercase whitespace-nowrap shrink-0"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee]/80" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-300" />
                   {fmt}
                 </span>
               ))}
@@ -704,7 +718,7 @@ export default function CaseLibraryClient({
           >
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
               <div>
-                <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#22d3ee]">
+                <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-cyan-200">
                   PURCHASABLE CLASSIFIED DOSSIERS
                 </div>
                 <h2
@@ -713,13 +727,13 @@ export default function CaseLibraryClient({
                 >
                   Active Murder Mystery Case Files
                 </h2>
-                <p className="text-sm text-[#9aa5b8] mt-1.5 max-w-2xl">
+                <p className="text-sm text-slate-300 mt-1.5 max-w-2xl">
                   Every case is independently authored with its own suspects, forensic reports,
                   CCTV archives, hidden vaults, and server-verified solution—loaded live from our
                   central database.
                 </p>
               </div>
-              <div className="font-mono text-xs text-[#e3a74c]">
+              <div className="rounded-full border border-emerald-400/45 bg-emerald-500/15 px-3.5 py-1 font-mono text-xs text-emerald-200">
                 {publicCases.length} PUBLISHED CASE FILE{publicCases.length === 1 ? '' : 'S'} READY
               </div>
             </div>
@@ -728,58 +742,59 @@ export default function CaseLibraryClient({
               {publicCases.map((c) => (
                 <article
                   key={c.id}
-                  className="cyborg-panel rounded-xl overflow-hidden flex flex-col justify-between hover:border-[#22d3ee]/60 transition"
+                  className="cyber-dock-glass rounded-2xl overflow-hidden flex flex-col justify-between relative"
                 >
+                  <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-cyan-400 via-indigo-400 to-teal-300" />
                   <div className="p-6">
                     <div className="flex items-center justify-between gap-2 mb-3">
                       <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
-                        <span className="px-2 py-0.5 rounded bg-[#9e1b24]/25 border border-[#dc2626]/60 text-[#fca5a5] font-semibold">
+                        <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-300/45 text-cyan-100 font-semibold">
                           {c.caseNumber}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-[#22d3ee]/10 border border-[#22d3ee]/40 text-[#67e8f9] uppercase">
+                        <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-300/45 text-indigo-100 uppercase">
                           {c.difficulty}
                         </span>
                       </div>
-                      <div className="font-mono text-base font-bold text-[#e3a74c]">
+                      <div className="font-mono text-base font-bold text-amber-300">
                         ${(c.priceCents / 100).toFixed(2)}{' '}
-                        <span className="text-[10px] font-normal text-[#7f8ca1]">{c.currency}</span>
+                        <span className="text-[10px] font-normal text-slate-300">{c.currency}</span>
                       </div>
                     </div>
 
-                    <div className="font-mono text-[10px] tracking-[0.16em] text-[#72829b] uppercase">
+                    <div className="font-mono text-[10px] tracking-[0.16em] text-sky-200/75 uppercase">
                       {c.classification}
                     </div>
                     <h3 className="text-xl font-semibold text-white mt-1">
                       <Link
                         href={`/case-files/${c.slug}`}
-                        className="hover:text-[#67e8f9] transition"
+                        className="hover:text-cyan-200 transition"
                       >
                         {c.title}
                       </Link>
                     </h3>
-                    {c.subtitle && <p className="text-xs text-[#e3a74c] mt-0.5">{c.subtitle}</p>}
-                    <p className="text-sm text-[#a6b2c6] mt-3 leading-relaxed">{c.summary}</p>
+                    {c.subtitle && <p className="text-xs text-cyan-200 mt-0.5">{c.subtitle}</p>}
+                    <p className="text-sm text-slate-200 mt-3 leading-relaxed">{c.summary}</p>
 
                     <div className="mt-5 grid grid-cols-3 gap-2.5 font-mono">
-                      <div className="rounded border border-[#223047] bg-[#090d15]/90 px-3 py-2">
-                        <div className="text-[10px] text-[#72829b] flex items-center gap-1">
-                          <FileSearch className="w-3 h-3 text-[#22d3ee]" /> EXHIBITS
+                      <div className="cyber-kpi rounded-xl px-3 py-2">
+                        <div className="text-[10px] text-sky-200/80 flex items-center gap-1">
+                          <FileSearch className="w-3 h-3 text-cyan-300" /> EXHIBITS
                         </div>
                         <div className="text-sm font-semibold text-white mt-0.5">
                           {c.evidenceCount}
                         </div>
                       </div>
-                      <div className="rounded border border-[#223047] bg-[#090d15]/90 px-3 py-2">
-                        <div className="text-[10px] text-[#72829b] flex items-center gap-1">
-                          <Users className="w-3 h-3 text-[#e3a74c]" /> PROFILES
+                      <div className="cyber-kpi rounded-xl px-3 py-2">
+                        <div className="text-[10px] text-sky-200/80 flex items-center gap-1">
+                          <Users className="w-3 h-3 text-amber-300" /> PROFILES
                         </div>
                         <div className="text-sm font-semibold text-white mt-0.5">
                           {c.suspectCount}
                         </div>
                       </div>
-                      <div className="rounded border border-[#223047] bg-[#090d15]/90 px-3 py-2">
-                        <div className="text-[10px] text-[#72829b] flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-[#dc2626]" /> WINDOW
+                      <div className="cyber-kpi rounded-xl px-3 py-2">
+                        <div className="text-[10px] text-sky-200/80 flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-indigo-300" /> WINDOW
                         </div>
                         <div className="text-sm font-semibold text-white mt-0.5">
                           {Math.round(c.defaultDurationSeconds / 3600)}H
@@ -792,7 +807,7 @@ export default function CaseLibraryClient({
                         {c.metadata.tags.slice(0, 5).map((tag) => (
                           <span
                             key={tag}
-                            className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#0e1522] border border-[#233148] text-[#8fa1bd]"
+                            className="font-mono text-[10px] px-2.5 py-0.5 rounded-full bg-slate-900/60 border border-sky-400/25 text-sky-200"
                           >
                             #{tag}
                           </span>
@@ -801,17 +816,17 @@ export default function CaseLibraryClient({
                     ) : null}
                   </div>
 
-                  <div className="border-t border-[#202d42] bg-[#070b12]/90 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="border-t border-sky-400/20 bg-slate-900/55 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
                     <Link
                       href={`/case-files/${c.slug}`}
-                      className="inline-flex items-center gap-1.5 font-mono text-xs text-[#67e8f9] hover:text-white transition"
+                      className="inline-flex items-center gap-1.5 font-mono text-xs text-cyan-200 hover:text-white transition"
                     >
                       <Eye className="w-3.5 h-3.5" /> INSPECT PUBLIC DOSSIER
                     </Link>
 
                     <a
                       href="#terminal-access"
-                      className="inline-flex items-center gap-1.5 rounded bg-[#9e1b24] hover:bg-[#b8202b] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-white transition"
+                      className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 hover:brightness-110 px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-slate-950 transition"
                     >
                       UNLOCK IN TERMINAL <ChevronRight className="w-3.5 h-3.5" />
                     </a>
@@ -825,11 +840,11 @@ export default function CaseLibraryClient({
           <section
             id="forensic-engine"
             aria-labelledby="engine-heading"
-            className="py-12 border-t border-[#1d2738]/80 overflow-hidden"
+            className="py-12 border-t border-sky-400/20 overflow-hidden"
           >
             <div className="max-w-7xl mx-auto px-5 sm:px-8 mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div>
-                <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#e3a74c]">
+                <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-cyan-200">
                   REUSABLE INVESTIGATION ARCHITECTURE
                 </div>
                 <h2
@@ -839,7 +854,7 @@ export default function CaseLibraryClient({
                   Built Like a Real Homicide Intelligence Terminal
                 </h2>
               </div>
-              <div className="font-mono text-[10px] tracking-[0.18em] text-[#67e8f9] uppercase">
+              <div className="font-mono text-[10px] tracking-[0.18em] text-sky-200 uppercase">
                 HOVER ANY MODULE TO PAUSE TELEMETRY
               </div>
             </div>
@@ -859,7 +874,7 @@ export default function CaseLibraryClient({
                 return (
                   <div
                     key={feat.title}
-                    className="w-[300px] sm:w-[360px] shrink-0 cyborg-panel rounded-xl p-5 space-y-2.5 hover:border-[#22d3ee]/70 transition relative overflow-hidden flex flex-col justify-between"
+                    className="w-[300px] sm:w-[360px] shrink-0 cyber-dock-glass rounded-2xl p-5 space-y-2.5 relative overflow-hidden flex flex-col justify-between"
                   >
                     <div
                       aria-hidden="true"
@@ -868,12 +883,12 @@ export default function CaseLibraryClient({
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between">
                         <Icon className={`w-5 h-5 ${feat.accent}`} />
-                        <span className="font-mono text-[10px] tracking-[0.2em] text-[#6a7c96]">
+                        <span className="font-mono text-[10px] tracking-[0.2em] text-sky-200/75">
                           {feat.code}
                         </span>
                       </div>
                       <div className="font-mono text-sm font-semibold text-white">{feat.title}</div>
-                      <p className="text-xs text-[#9aa5b8] leading-relaxed">{feat.desc}</p>
+                      <p className="text-xs text-slate-300 leading-relaxed">{feat.desc}</p>
                     </div>
                   </div>
                 );
@@ -894,11 +909,11 @@ export default function CaseLibraryClient({
                 {commandShellModules.map(([num, label]) => (
                   <div
                     key={num}
-                    className="inline-flex items-center gap-2.5 rounded-lg border border-[#24334b] bg-[#090f1a]/90 hover:border-[#22d3ee]/70 px-4 py-2.5 font-mono text-xs whitespace-nowrap shrink-0 transition"
+                    className="inline-flex items-center gap-2.5 rounded-xl border border-sky-400/30 bg-slate-900/60 hover:border-cyan-300/70 px-4 py-2.5 font-mono text-xs whitespace-nowrap shrink-0 transition"
                   >
-                    <span className="text-[#22d3ee] font-bold">{num}</span>
-                    <span className="text-[#2b3b55]">/</span>
-                    <span className="text-[#d6dfec] tracking-[0.12em]">{label}</span>
+                    <span className="text-cyan-300 font-bold">{num}</span>
+                    <span className="text-sky-400/40">/</span>
+                    <span className="text-sky-100 tracking-[0.12em]">{label}</span>
                   </div>
                 ))}
               </MarqueeTrack>
@@ -909,11 +924,11 @@ export default function CaseLibraryClient({
           <section
             id="how-it-works"
             aria-labelledby="how-heading"
-            className="py-12 border-t border-[#1d2738]/80"
+            className="py-12 border-t border-sky-400/20"
           >
             <div className="max-w-7xl mx-auto px-5 sm:px-8">
               <div className="mb-8">
-                <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#22d3ee]">
+                <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-cyan-200">
                   OPERATIONAL PROTOCOL
                 </div>
                 <h2 id="how-heading" className="text-2xl sm:text-3xl font-semibold text-white mt-1">
@@ -923,26 +938,42 @@ export default function CaseLibraryClient({
 
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                  ['01', 'Unlock Classified Case', 'Create your investigator badge and unlock any published murder mystery dossier with instant browser access.'],
-                  ['02', 'Initiate 4-Hour Clock', 'Your server-authoritative clock stays on standby until you click Start—continuing cleanly across reloads.'],
-                  ['03', 'Investigate & Decrypt', 'Cross-examine CCTV, audio, digital forensics, and suspect alibis to unlock encrypted vaults and map the crime.'],
-                  ['04', 'File Final Accusation', 'Submit killer, motive, method, timeline, and decisive exhibits to earn your official Forensic Evaluation Report.'],
+                  [
+                    '01',
+                    'Unlock Classified Case',
+                    'Create your investigator badge and unlock any published murder mystery dossier with instant browser access.',
+                  ],
+                  [
+                    '02',
+                    'Initiate 4-Hour Clock',
+                    'Your server-authoritative clock stays on standby until you click Start—continuing cleanly across reloads.',
+                  ],
+                  [
+                    '03',
+                    'Investigate & Decrypt',
+                    'Cross-examine CCTV, audio, digital forensics, and suspect alibis to unlock encrypted vaults and map the crime.',
+                  ],
+                  [
+                    '04',
+                    'File Final Accusation',
+                    'Submit killer, motive, method, timeline, and decisive exhibits to earn your official Forensic Evaluation Report.',
+                  ],
                 ].map(([step, title, body]) => (
-                  <div key={step} className="cyborg-panel rounded-xl p-5 space-y-2">
-                    <div className="font-mono text-2xl font-bold text-[#22d3ee] neon-text-cyan">
+                  <div key={step} className="cyber-dock-glass rounded-2xl p-5 space-y-2">
+                    <div className="font-mono text-2xl font-bold text-cyan-300 neon-text-cyan">
                       {step}
                     </div>
                     <h3 className="font-mono text-xs uppercase tracking-wider font-semibold text-white">
                       {title}
                     </h3>
-                    <p className="text-xs text-[#9aa5b8] leading-relaxed">{body}</p>
+                    <p className="text-xs text-slate-300 leading-relaxed">{body}</p>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Mission Guarantees & Dynamic Case Tags Marquee */}
-            <div className="mt-8 border-y border-[#1d293d]/80 bg-[#060a13]/75">
+            <div className="mt-8 border-y border-sky-400/20 bg-slate-900/50 backdrop-blur-md">
               <MarqueeTrack
                 direction="left"
                 speedSeconds={32}
@@ -955,15 +986,15 @@ export default function CaseLibraryClient({
                 {protocolGuarantees.map((badge, idx) => (
                   <span
                     key={`${badge}-${idx}`}
-                    className={`inline-flex items-center gap-2 rounded border px-3 py-1 font-mono text-[10px] tracking-[0.15em] uppercase whitespace-nowrap shrink-0 ${
+                    className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1 font-mono text-[10px] tracking-[0.15em] uppercase whitespace-nowrap shrink-0 ${
                       badge.startsWith('#')
-                        ? 'border-[#e3a74c]/40 bg-[#1a150c]/85 text-[#e3a74c]'
-                        : 'border-[#22d3ee]/35 bg-[#091522]/85 text-[#8ae9f8]'
+                        ? 'border-amber-300/45 bg-amber-500/15 text-amber-100'
+                        : 'border-cyan-300/40 bg-cyan-500/15 text-cyan-100'
                     }`}
                   >
                     <span
                       className={`w-1.5 h-1.5 rounded-full ${
-                        badge.startsWith('#') ? 'bg-[#e3a74c]' : 'bg-[#22d3ee]'
+                        badge.startsWith('#') ? 'bg-amber-300' : 'bg-cyan-300'
                       }`}
                     />
                     {badge}
@@ -977,10 +1008,10 @@ export default function CaseLibraryClient({
           <section
             id="faq"
             aria-labelledby="faq-heading"
-            className="max-w-4xl mx-auto px-5 sm:px-8 py-12 border-t border-[#1d2738]/80"
+            className="max-w-4xl mx-auto px-5 sm:px-8 py-12 border-t border-sky-400/20"
           >
             <div className="text-center mb-8">
-              <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#e3a74c]">
+              <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-cyan-200">
                 INTELLIGENCE BRIEFING FAQ
               </div>
               <h2 id="faq-heading" className="text-2xl sm:text-3xl font-semibold text-white mt-1">
@@ -992,13 +1023,13 @@ export default function CaseLibraryClient({
               {COMMERCIAL_FAQS.map((faq) => (
                 <details
                   key={faq.question}
-                  className="group cyborg-panel rounded-xl px-5 py-4 open:border-[#22d3ee]/60 transition"
+                  className="group cyber-dock-glass rounded-2xl px-5 py-4 open:border-cyan-300/60 transition"
                 >
                   <summary className="list-none flex items-center justify-between gap-4 cursor-pointer font-medium text-sm text-white">
                     <span>{faq.question}</span>
-                    <ChevronDown className="w-4 h-4 text-[#22d3ee] shrink-0 transition-transform group-open:rotate-180" />
+                    <ChevronDown className="w-4 h-4 text-cyan-300 shrink-0 transition-transform group-open:rotate-180" />
                   </summary>
-                  <p className="mt-3 text-xs sm:text-sm text-[#a6b2c6] leading-relaxed border-t border-[#1f2c40] pt-3">
+                  <p className="mt-3 text-xs sm:text-sm text-slate-200 leading-relaxed border-t border-sky-400/20 pt-3">
                     {faq.answer}
                   </p>
                 </details>
@@ -1008,26 +1039,26 @@ export default function CaseLibraryClient({
         </main>
 
         {/* Commercial Semantic Footer */}
-        <footer className="border-t border-[#1d2738] bg-[#060910]/90 backdrop-blur px-6 py-8">
+        <footer className="border-t border-sky-400/25 bg-slate-900/70 backdrop-blur-md px-6 py-8">
           <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div className="space-y-2">
               <BrandLogo variant="wordmark" size="sm" />
-              <p className="font-mono text-[10px] tracking-[0.15em] text-[#6a7992] uppercase">
+              <p className="font-mono text-[10px] tracking-[0.15em] text-slate-300 uppercase">
                 PROJECT X FILES // CLASSIFIED — SIGNED PRIVATE EVIDENCE DELIVERY · POSTGRESQL DYNAMIC ENGINE
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] text-[#8d9cb4]">
+            <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] text-sky-200/85">
               {publicCases.map((c) => (
                 <Link
                   key={c.id}
                   href={`/case-files/${c.slug}`}
-                  className="hover:text-[#22d3ee] transition"
+                  className="hover:text-cyan-300 transition"
                 >
                   {c.caseNumber}: {c.title}
                 </Link>
               ))}
-              <a href="/sitemap.xml" className="hover:text-[#e3a74c] transition">
+              <a href="/sitemap.xml" className="hover:text-amber-300 transition">
                 SITEMAP
               </a>
             </div>
@@ -1038,34 +1069,35 @@ export default function CaseLibraryClient({
   }
 
   // =========================================================================
-  // AUTHENTICATED INVESTIGATOR CASE DIRECTORY
+  // AUTHENTICATED INVESTIGATOR CASE DIRECTORY (UNIFIED NEON CYBER DOCK)
   // =========================================================================
   return (
-    <div className="min-h-screen text-[#e8ecf2]">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#223047] bg-[#070a12]/88 backdrop-blur-md px-5 py-2.5 flex items-center justify-between gap-4">
+    <div className="min-h-screen text-[#f1f5f9] flex flex-col">
+      {/* Unified Neon Lighter Cyber Dock Header */}
+      <header className="cyber-dock-header sticky top-0 z-30 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
         <BrandLogo
           variant="wordmark"
           size="sm"
-          subtitle="ACTIVE CASE ARCHIVE // MULTI-CASE ENGINE"
+          subtitle="NEON CYBER DOCK // ACTIVE CASE ARCHIVE"
+          className="cyborg-logo-glow"
         />
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           {user.role === 'admin' && (
             <Link
               href="/admin"
-              className="inline-flex items-center gap-2 rounded-lg border border-[#22d3ee]/60 bg-gradient-to-r from-[#0b1f2f] to-[#131d36] hover:border-[#67e8f9] px-3.5 py-1.5 font-mono text-xs font-semibold text-[#67e8f9] shadow-[0_0_16px_-6px_rgba(34,211,238,0.55)] transition"
+              className="cyber-dock-pill inline-flex items-center gap-2 rounded-lg border border-cyan-300/60 bg-gradient-to-r from-cyan-500/20 to-indigo-500/25 hover:from-cyan-400/30 hover:to-indigo-400/35 px-3.5 py-1.5 font-mono text-xs font-semibold text-cyan-100 shadow-[0_0_18px_-5px_rgba(34,211,238,0.65)] transition"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#22d3ee]" />
+              <ShieldCheck className="w-3.5 h-3.5 text-cyan-300" />
               ADMIN PORTAL
             </Link>
           )}
 
-          <div className="hidden sm:flex items-center gap-2.5 rounded border border-[#243248] bg-[#0e1420]/90 px-3 py-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#22d3ee] animate-pulse" />
+          <div className="hidden sm:flex items-center gap-2.5 rounded-lg border border-sky-400/30 bg-slate-800/65 px-3 py-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
             <div className="leading-tight">
-              <div className="text-xs font-medium text-[#e8ecf2]">{user.displayName}</div>
-              <div className="font-mono text-[10px] text-[#7f8ca1]">
+              <div className="text-xs font-medium text-white">{user.displayName}</div>
+              <div className="font-mono text-[10px] text-sky-200/80">
                 {user.badgeNumber} · {user.role.toUpperCase()}
               </div>
             </div>
@@ -1074,7 +1106,7 @@ export default function CaseLibraryClient({
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded border border-[#2a384f] hover:border-[#dc2626] bg-[#0e1420]/90 px-3 py-1.5 font-mono text-xs text-[#9aa5b8] hover:text-white transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-500/40 hover:border-rose-400 bg-slate-800/70 px-3 py-1.5 font-mono text-xs text-slate-200 hover:text-rose-200 transition cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             SIGN OUT
@@ -1082,24 +1114,25 @@ export default function CaseLibraryClient({
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-5 py-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#223047]">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-5 py-8">
+        <div className="cyber-dock-glass rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-400 via-indigo-400 to-teal-300" />
           <div>
-            <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#22d3ee] mb-1">
+            <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-cyan-200 mb-1">
               CENTRAL CASE DIRECTORY
             </div>
             <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
               Assigned &amp; Purchasable Investigations
             </h1>
-            <p className="text-sm text-[#9aa5b8] mt-1">
-              Every dossier below is dynamically loaded from PostgreSQL into the same modular
-              forensic dashboard.
+            <p className="text-sm text-slate-300 mt-1">
+              Every dossier below is dynamically loaded into the unified forensic Cyber Dock
+              workbench.
             </p>
           </div>
           {user.role === 'admin' && (
             <Link
               href="/admin"
-              className="inline-flex items-center gap-2 rounded bg-[#9e1b24] hover:bg-[#b5222c] px-4 py-2 font-mono text-xs uppercase tracking-wider text-white font-semibold transition"
+              className="cyber-dock-pill inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 hover:brightness-110 px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-slate-950 font-bold shadow-[0_0_20px_-5px_rgba(56,189,248,0.75)] transition shrink-0"
             >
               <FolderKanban className="w-4 h-4" />
               OPEN ADMIN PORTAL
@@ -1108,14 +1141,14 @@ export default function CaseLibraryClient({
         </div>
 
         {notice && (
-          <div className="mt-5 rounded border border-[#2e7d5b] bg-[#2e7d5b]/15 px-4 py-3 text-xs font-mono text-[#86efac] flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <div className="mt-5 rounded-xl border border-emerald-400/55 bg-emerald-500/15 px-4 py-3 text-xs font-mono text-emerald-100 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-300" />
             {notice}
           </div>
         )}
 
         {loadingCases ? (
-          <div className="py-20 text-center font-mono text-xs text-[#67e8f9] tracking-widest">
+          <div className="cyber-dock-glass rounded-2xl mt-7 py-20 text-center font-mono text-xs text-cyan-200 tracking-widest">
             SYNCHRONIZING ENCRYPTED CASE ARCHIVE...
           </div>
         ) : (
@@ -1123,60 +1156,65 @@ export default function CaseLibraryClient({
             {cases.map((c) => (
               <div
                 key={c.id}
-                className="cyborg-panel rounded-xl hover:border-[#22d3ee]/60 transition flex flex-col justify-between overflow-hidden"
+                className="cyber-dock-glass rounded-2xl transition flex flex-col justify-between overflow-hidden relative"
               >
+                <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-cyan-400 via-indigo-400 to-teal-300" />
                 <div className="p-6">
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-[#9e1b24]/25 border border-[#dc2626]/60 text-[#fca5a5]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-300/45 text-cyan-100">
                         {c.caseNumber}
                       </span>
-                      <span className="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-[#22d3ee]/10 border border-[#22d3ee]/40 text-[#67e8f9]">
+                      <span className="font-mono text-[10px] uppercase px-2.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-300/45 text-indigo-100">
                         {c.difficulty}
                       </span>
                       {c.status !== 'published' && (
-                        <span className="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-amber-950/60 border border-amber-600/50 text-amber-300">
+                        <span className="font-mono text-[10px] uppercase px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-300/45 text-amber-200">
                           {c.status}
                         </span>
                       )}
                     </div>
 
                     {c.entitled ? (
-                      <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase text-[#6ee7b7]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-300/40 px-2.5 py-0.5 font-mono text-[10px] uppercase text-emerald-200">
                         <Unlock className="w-3 h-3" /> ENTITLED
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase text-[#e3a74c]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-300/40 px-2.5 py-0.5 font-mono text-[10px] uppercase text-amber-200">
                         <Lock className="w-3 h-3" /> ${(c.priceCents / 100).toFixed(2)} {c.currency}
                       </span>
                     )}
                   </div>
 
-                  <div className="font-mono text-[10px] tracking-[0.16em] text-[#72829b] uppercase">
+                  <div className="font-mono text-[10px] tracking-[0.16em] text-sky-200/75 uppercase">
                     {c.classification}
                   </div>
                   <h2 className="text-xl font-semibold text-white mt-1">{c.title}</h2>
-                  <p className="text-xs text-[#e3a74c] mt-0.5">{c.subtitle}</p>
-                  <p className="text-sm text-[#a6b2c6] mt-3 leading-relaxed">{c.summary}</p>
+                  <p className="text-xs text-cyan-200 mt-0.5">{c.subtitle}</p>
+                  <p className="text-sm text-slate-200 mt-3 leading-relaxed">{c.summary}</p>
 
                   <div className="mt-5 grid grid-cols-3 gap-2.5">
-                    <div className="rounded border border-[#223047] bg-[#090d15]/90 px-3 py-2">
-                      <div className="font-mono text-[10px] text-[#72829b] flex items-center gap-1">
-                        <FileSearch className="w-3 h-3 text-[#22d3ee]" /> EXHIBITS
+                    <div className="cyber-kpi rounded-xl px-3 py-2">
+                      <div className="font-mono text-[10px] text-sky-200/80 flex items-center gap-1">
+                        <FileSearch className="w-3 h-3 text-cyan-300" /> EXHIBITS
                       </div>
-                      <div className="font-mono text-sm font-semibold mt-0.5">{c.evidenceCount}</div>
+                      <div className="font-mono text-sm font-semibold text-white mt-0.5">
+                        {c.evidenceCount}
+                      </div>
                     </div>
-                    <div className="rounded border border-[#223047] bg-[#090d15]/90 px-3 py-2">
-                      <div className="font-mono text-[10px] text-[#72829b] flex items-center gap-1">
-                        <Users className="w-3 h-3 text-[#e3a74c]" /> PROFILES
+                    <div className="cyber-kpi rounded-xl px-3 py-2">
+                      <div className="font-mono text-[10px] text-sky-200/80 flex items-center gap-1">
+                        <Users className="w-3 h-3 text-amber-300" /> PROFILES
                       </div>
-                      <div className="font-mono text-sm font-semibold mt-0.5">{c.suspectCount}</div>
+                      <div className="font-mono text-sm font-semibold text-white mt-0.5">
+                        {c.suspectCount}
+                      </div>
                     </div>
-                    <div className="rounded border border-[#223047] bg-[#090d15]/90 px-3 py-2">
-                      <div className="font-mono text-[10px] text-[#72829b] flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-[#dc2626]" /> CLOCK
+                    <div className="cyber-kpi rounded-xl px-3 py-2">
+                      <div className="font-mono text-[10px] text-sky-200/80 flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-indigo-300" /> CLOCK
                       </div>
-                      <div className="font-mono text-sm font-semibold mt-0.5">
+                      <div className="font-mono text-sm font-semibold text-white mt-0.5">
                         {c.sessionStatus === 'active'
                           ? formatDurationHms(c.remainingSeconds)
                           : c.sessionStatus === 'submitted'
@@ -1187,16 +1225,16 @@ export default function CaseLibraryClient({
                   </div>
                 </div>
 
-                <div className="border-t border-[#202d42] bg-[#070b12]/90 px-6 py-4 flex items-center justify-between gap-3">
-                  <div className="font-mono text-[11px] text-[#7f8ca1]">
+                <div className="border-t border-sky-400/20 bg-slate-900/55 px-6 py-4 flex items-center justify-between gap-3">
+                  <div className="font-mono text-[11px] text-slate-300">
                     STATUS:{' '}
                     <span
                       className={
                         c.sessionStatus === 'active'
-                          ? 'text-[#67e8f9]'
+                          ? 'text-cyan-200 font-semibold'
                           : c.sessionStatus === 'submitted'
-                            ? 'text-[#6ee7b7]'
-                            : 'text-[#9aa5b8]'
+                            ? 'text-emerald-300 font-semibold'
+                            : 'text-sky-200/80'
                       }
                     >
                       {c.sessionStatus.replace('_', ' ').toUpperCase()}
@@ -1206,7 +1244,7 @@ export default function CaseLibraryClient({
                   {c.entitled ? (
                     <Link
                       href={`/cases/${c.id}`}
-                      className="inline-flex items-center gap-1.5 rounded bg-[#9e1b24] hover:bg-[#b8212c] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-white transition"
+                      className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 hover:brightness-110 px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-slate-950 transition"
                     >
                       {c.sessionStatus === 'active'
                         ? 'RESUME INVESTIGATION'
@@ -1220,7 +1258,7 @@ export default function CaseLibraryClient({
                       type="button"
                       disabled={purchasingId === c.id}
                       onClick={() => handlePurchaseCase(c.id)}
-                      className="inline-flex items-center gap-1.5 rounded border border-[#c88a2e] bg-[#c88a2e]/15 hover:bg-[#c88a2e]/25 px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#e3a74c] transition cursor-pointer"
+                      className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-xl border border-amber-300/60 bg-amber-400/20 hover:bg-amber-400/30 px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-amber-100 transition cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       {purchasingId === c.id

@@ -8,7 +8,7 @@ interface CircuitNode {
   vx: number;
   vy: number;
   radius: number;
-  hue: 'cyan' | 'red' | 'amber';
+  hue: 'cyan' | 'indigo' | 'teal';
   phase: number;
 }
 
@@ -17,21 +17,21 @@ interface DataPulse {
   toIdx: number;
   progress: number;
   speed: number;
-  hue: 'cyan' | 'red' | 'amber';
+  hue: 'cyan' | 'indigo' | 'teal';
 }
 
 const NEON_COLORS = {
-  cyan: { rgb: '34, 211, 238', hex: '#22d3ee' },
-  red: { rgb: '220, 38, 38', hex: '#dc2626' },
-  amber: { rgb: '227, 167, 76', hex: '#e3a74c' },
+  cyan: { rgb: '56, 189, 248', hex: '#38bdf8' },
+  indigo: { rgb: '129, 140, 248', hex: '#818cf8' },
+  teal: { rgb: '45, 212, 191', hex: '#2dd4bf' },
 };
 
 /**
- * Animated, responsive cyborg neon light background:
- * - DPR-aware HTML5 Canvas neural-circuit network with traveling neon energy pulses
+ * Unified Neon Lighter Cyber Dock animated atmospheric backdrop:
+ * - Luminous frosted sapphire/cyan/indigo/teal aura fields across every page
+ * - DPR-aware HTML5 Canvas neural-circuit network with traveling neon light packets
  * - Pointer & touch reactive cybernetic reticle + proximity node illumination
- * - Layered ambient neon glow fields and slow biometric laser scan sweep
- * - Respects `prefers-reduced-motion` and scales density smoothly across mobile/tablet/desktop
+ * - Respects `prefers-reduced-motion` and scales smoothly across mobile/tablet/desktop
  */
 export default function CyborgNeonBackground() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -72,16 +72,15 @@ export default function CyborgNeonBackground() {
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Responsive node count (lighter on phones, denser on ultrawide desktops)
       const area = width * height;
-      const count = Math.max(22, Math.min(68, Math.floor(area / 28000)));
-      const hues: ('cyan' | 'red' | 'amber')[] = ['cyan', 'cyan', 'red', 'amber'];
+      const count = Math.max(24, Math.min(68, Math.floor(area / 27000)));
+      const hues: ('cyan' | 'indigo' | 'teal')[] = ['cyan', 'cyan', 'indigo', 'teal'];
 
       nodes = Array.from({ length: count }, (_, i) => ({
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.32,
-        vy: (Math.random() - 0.5) * 0.32,
+        vx: (Math.random() - 0.5) * 0.3,
+        vy: (Math.random() - 0.5) * 0.3,
         radius: 1.5 + Math.random() * 1.8,
         hue: hues[i % hues.length]!,
         phase: Math.random() * Math.PI * 2,
@@ -114,9 +113,9 @@ export default function CyborgNeonBackground() {
 
       ctx.clearRect(0, 0, width, height);
 
-      // 1. Subtle perspective cybernetic horizon grid
+      // 1. Subtle luminous cyber dock grid texture
       const gridSize = width < 640 ? 44 : 56;
-      ctx.strokeStyle = 'rgba(34, 211, 238, 0.045)';
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.055)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let x = 0; x <= width; x += gridSize) {
@@ -129,7 +128,7 @@ export default function CyborgNeonBackground() {
       }
       ctx.stroke();
 
-      // 2. Update node drift (skip motion when reduced-motion requested)
+      // 2. Update node drift
       const linkDist = width < 640 ? 135 : 185;
       const pointerDist = width < 640 ? 150 : 230;
 
@@ -144,7 +143,7 @@ export default function CyborgNeonBackground() {
         }
       }
 
-      // 3. Draw angular cyborg circuit links between neighboring nodes
+      // 3. Draw angular cyber-dock circuit links
       for (let i = 0; i < nodes.length; i++) {
         const a = nodes[i]!;
         for (let j = i + 1; j < nodes.length; j++) {
@@ -154,14 +153,14 @@ export default function CyborgNeonBackground() {
           const dist = Math.hypot(dx, dy);
           if (dist > linkDist) continue;
 
-          const baseAlpha = (1 - dist / linkDist) * 0.22;
+          const baseAlpha = (1 - dist / linkDist) * 0.24;
           let boost = 0;
           if (pointer.active) {
             const mx = (a.x + b.x) * 0.5;
             const my = (a.y + b.y) * 0.5;
             const pd = Math.hypot(mx - pointer.x, my - pointer.y);
             if (pd < pointerDist) {
-              boost = (1 - pd / pointerDist) * 0.35;
+              boost = (1 - pd / pointerDist) * 0.36;
             }
           }
 
@@ -169,7 +168,6 @@ export default function CyborgNeonBackground() {
           ctx.strokeStyle = `rgba(${col}, ${(baseAlpha + boost).toFixed(3)})`;
           ctx.lineWidth = boost > 0.1 ? 1.35 : 0.85;
 
-          // Orthogonal PCB-style bend for authentic cyborg circuit look
           const midX = a.x + dx * 0.55;
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
@@ -177,8 +175,7 @@ export default function CyborgNeonBackground() {
           ctx.lineTo(b.x, b.y);
           ctx.stroke();
 
-          // Occasionally spawn a traveling neon light packet along active links
-          if (!prefersReduced && pulses.length < 22 && frame % 12 === 0 && Math.random() < 0.03) {
+          if (!prefersReduced && pulses.length < 24 && frame % 12 === 0 && Math.random() < 0.03) {
             pulses.push({
               fromIdx: i,
               toIdx: j,
@@ -190,7 +187,7 @@ export default function CyborgNeonBackground() {
         }
       }
 
-      // 4. Render traveling neon energy packets along circuit traces
+      // 4. Render traveling neon light packets along traces
       if (!prefersReduced) {
         const nextPulses: DataPulse[] = [];
         for (const p of pulses) {
@@ -228,7 +225,7 @@ export default function CyborgNeonBackground() {
         pulses = nextPulses;
       }
 
-      // 5. Render glowing circuit nodes + pointer-reactive cybernetic reticle
+      // 5. Render glowing circuit nodes + pointer tether
       for (const node of nodes) {
         const pulse = 0.55 + 0.45 * Math.sin(t * 2.2 + node.phase);
         const col = NEON_COLORS[node.hue];
@@ -238,9 +235,8 @@ export default function CyborgNeonBackground() {
           const pd = Math.hypot(node.x - pointer.x, node.y - pointer.y);
           if (pd < pointerDist) {
             nearBoost = 1 - pd / pointerDist;
-            // Subtle neural tether to pointer reticle
             if (pd < pointerDist * 0.72) {
-              ctx.strokeStyle = `rgba(${col.rgb}, ${(nearBoost * 0.28).toFixed(3)})`;
+              ctx.strokeStyle = `rgba(${col.rgb}, ${(nearBoost * 0.3).toFixed(3)})`;
               ctx.lineWidth = 0.9;
               ctx.beginPath();
               ctx.moveTo(node.x, node.y);
@@ -251,16 +247,16 @@ export default function CyborgNeonBackground() {
         }
 
         ctx.save();
-        ctx.shadowBlur = nearBoost > 0.15 ? 14 : 6;
+        ctx.shadowBlur = nearBoost > 0.15 ? 14 : 7;
         ctx.shadowColor = col.hex;
-        ctx.fillStyle = `rgba(${col.rgb}, ${(0.45 + pulse * 0.35 + nearBoost * 0.2).toFixed(3)})`;
+        ctx.fillStyle = `rgba(${col.rgb}, ${(0.48 + pulse * 0.35 + nearBoost * 0.2).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(node.x, node.y, node.radius + nearBoost * 1.4, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
-      // 6. Cybernetic target reticle around active pointer
+      // 6. Luminous interactive reticle around active pointer
       if (pointer.active) {
         const grad = ctx.createRadialGradient(
           pointer.x,
@@ -270,19 +266,18 @@ export default function CyborgNeonBackground() {
           pointer.y,
           pointerDist * 0.85,
         );
-        grad.addColorStop(0, 'rgba(34, 211, 238, 0.11)');
-        grad.addColorStop(0.45, 'rgba(220, 38, 38, 0.05)');
-        grad.addColorStop(1, 'rgba(7, 8, 11, 0)');
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
+        grad.addColorStop(0.45, 'rgba(129, 140, 248, 0.06)');
+        grad.addColorStop(1, 'rgba(11, 21, 40, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(pointer.x, pointer.y, pointerDist * 0.85, 0, Math.PI * 2);
         ctx.fill();
 
-        // Rotating segmented cyborg HUD ring
         ctx.save();
         ctx.translate(pointer.x, pointer.y);
         ctx.rotate(t * 0.45);
-        ctx.strokeStyle = 'rgba(34, 211, 238, 0.25)';
+        ctx.strokeStyle = 'rgba(103, 232, 249, 0.32)';
         ctx.lineWidth = 1;
         for (let seg = 0; seg < 4; seg++) {
           ctx.beginPath();
@@ -310,9 +305,13 @@ export default function CyborgNeonBackground() {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#05070b]"
+      className="fixed inset-0 z-0 pointer-events-none overflow-hidden"
+      style={{
+        background:
+          'linear-gradient(160deg, #0e1a32 0%, #0b1426 48%, #0d182d 100%)',
+      }}
     >
-      {/* Ambient breathing neon cyborg light fields */}
+      {/* Ambient luminous Neon Lighter Cyber Dock aura fields */}
       <div className="cyborg-orb cyborg-orb-cyan" />
       <div className="cyborg-orb cyborg-orb-red" />
       <div className="cyborg-orb cyborg-orb-amber" />
@@ -320,15 +319,15 @@ export default function CyborgNeonBackground() {
       {/* Responsive DPR Neural-Circuit Canvas */}
       <canvas ref={canvasRef} className="absolute inset-0 block w-full h-full opacity-95" />
 
-      {/* Slow biometric neon laser scan beam */}
+      {/* Slow luminous neon scan sweep */}
       <div className="cyborg-scan-beam" />
 
-      {/* Vignette to preserve crisp forensic text contrast */}
+      {/* Gentle edge depth vignette preserving bright sapphire readability */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse at 50% 35%, transparent 32%, rgba(5, 7, 11, 0.72) 100%)',
+            'radial-gradient(ellipse at 50% 30%, transparent 38%, rgba(8, 15, 30, 0.56) 100%)',
         }}
       />
     </div>

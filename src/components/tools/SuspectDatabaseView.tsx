@@ -108,18 +108,18 @@ export default function SuspectDatabaseView({
   return (
     <div className="space-y-4">
       {/* Header Bar */}
-      <div className="rounded-lg border border-[#222937] bg-[#10141c] p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="cyber-dock-glass rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c88a2e]">
+          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200">
             INTELLIGENCE PROFILES
           </div>
-          <h1 className="text-lg font-semibold text-[#e8ecf2]">
+          <h1 className="text-lg font-semibold text-white">
             Suspect Database &amp; Relationship Network
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded border border-[#283143] bg-[#090b10] p-0.5 font-mono text-[11px]">
+          <div className="cyber-dock-bar inline-flex rounded-xl p-1 font-mono text-[11px]">
             {(
               [
                 ['all', 'ALL'],
@@ -131,8 +131,8 @@ export default function SuspectDatabaseView({
                 key={k}
                 type="button"
                 onClick={() => setRoleFilter(k)}
-                className={`px-2.5 py-1 rounded cursor-pointer ${
-                  roleFilter === k ? 'bg-[#1c2333] text-[#e3a74c]' : 'text-[#7f8ca1]'
+                className={`px-2.5 py-1 rounded-lg cursor-pointer transition ${
+                  roleFilter === k ? 'cyber-dock-pill-active font-semibold' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 {lbl}
@@ -140,14 +140,14 @@ export default function SuspectDatabaseView({
             ))}
           </div>
 
-          <div className="inline-flex rounded border border-[#283143] bg-[#090b10] p-0.5 font-mono text-[11px]">
+          <div className="cyber-dock-bar inline-flex rounded-xl p-1 font-mono text-[11px]">
             <button
               type="button"
               onClick={() => setViewMode('dossiers')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg cursor-pointer transition ${
                 viewMode === 'dossiers'
-                  ? 'bg-[#9e1b24] text-white'
-                  : 'text-[#9aa5b8] hover:text-white'
+                  ? 'cyber-dock-pill-active font-semibold'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               <Users className="w-3.5 h-3.5" /> DOSSIERS
@@ -155,10 +155,10 @@ export default function SuspectDatabaseView({
             <button
               type="button"
               onClick={() => setViewMode('relationship_map')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg cursor-pointer transition ${
                 viewMode === 'relationship_map'
-                  ? 'bg-[#9e1b24] text-white'
-                  : 'text-[#9aa5b8] hover:text-white'
+                  ? 'cyber-dock-pill-active font-semibold'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               <Network className="w-3.5 h-3.5" /> RELATIONSHIP MAP
@@ -169,14 +169,14 @@ export default function SuspectDatabaseView({
 
       {/* SUSPECT RELATIONSHIP MAP VIEW */}
       {viewMode === 'relationship_map' ? (
-        <div className="rounded-lg border border-[#232b3a] bg-[#0c0f15] p-4 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#202736] pb-3">
-            <span className="font-mono text-xs text-[#9aa5b8]">
+        <div className="cyber-dock-glass rounded-2xl p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-400/20 pb-3">
+            <span className="font-mono text-xs text-sky-200">
               CLICK ANY SUBJECT NODE TO INSPECT THEIR FULL DOSSIER
             </span>
             <div className="flex flex-wrap items-center gap-3 font-mono text-[10px]">
               {Object.entries(REL_COLORS).map(([type, hex]) => (
-                <span key={type} className="inline-flex items-center gap-1.5 text-[#9aa5b8] uppercase">
+                <span key={type} className="inline-flex items-center gap-1.5 text-slate-200 uppercase">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: hex }} />
                   {type}
                 </span>
@@ -184,7 +184,7 @@ export default function SuspectDatabaseView({
             </div>
           </div>
 
-          <div className="rounded border border-[#1f2634] bg-[#07090d] forensic-grid overflow-x-auto">
+          <div className="rounded-xl border border-sky-400/25 bg-slate-950/65 forensic-grid overflow-x-auto">
             <svg viewBox="0 0 840 460" className="w-full min-w-[680px] h-[440px]">
               {/* Edges */}
               {relationships.map((rel) => {
@@ -317,16 +317,16 @@ export default function SuspectDatabaseView({
               const active = activeSuspect?.id === s.id;
               const userSuspicion = suspectNotes[s.id]?.suspicionLevel ?? 25;
               return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => onSelectSuspect(s.id)}
-                  className={`w-full text-left rounded-lg border p-3 flex items-center gap-3 transition cursor-pointer ${
-                    active
-                      ? 'border-[#c88a2e] bg-[#161c27]'
-                      : 'border-[#212836] bg-[#0e1118] hover:border-[#344056]'
-                  }`}
-                >
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => onSelectSuspect(s.id)}
+                    className={`w-full text-left rounded-xl border p-3.5 flex items-center gap-3 transition cursor-pointer ${
+                      active
+                        ? 'border-cyan-300/75 bg-gradient-to-br from-cyan-500/20 via-slate-800/85 to-indigo-500/20 shadow-[0_0_20px_-6px_rgba(34,211,238,0.5)]'
+                        : 'border-sky-400/20 bg-slate-900/55 hover:border-cyan-300/45'
+                    }`}
+                  >
                   {s.photoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -377,8 +377,8 @@ export default function SuspectDatabaseView({
 
           {/* Selected Suspect Full Intelligence Profile */}
           {activeSuspect && (
-            <div className="xl:col-span-8 rounded-lg border border-[#232b3a] bg-[#0e1118] overflow-hidden">
-              <div className="border-b border-[#222937] bg-[#131822] p-5 flex flex-col sm:flex-row gap-5">
+            <div className="xl:col-span-8 cyber-dock-glass rounded-2xl overflow-hidden">
+              <div className="border-b border-sky-400/20 bg-slate-900/60 p-5 flex flex-col sm:flex-row gap-5">
                 {activeSuspect.photoUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
