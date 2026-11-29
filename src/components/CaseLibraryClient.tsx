@@ -354,12 +354,6 @@ export default function CaseLibraryClient({
               <Radio className="w-3 h-3 animate-pulse text-cyan-300" />
               SYSTEM ONLINE
             </span>
-            <Link
-              href="/admin"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded border border-cyan-300/55 bg-gradient-to-r from-cyan-500/20 to-indigo-500/25 hover:border-cyan-200 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-100 transition"
-            >
-              ADMIN PORTAL
-            </Link>
             <a
               href="#terminal-access"
               className="rounded bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 hover:brightness-110 px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-950 shadow-[0_0_20px_-6px_rgba(56,189,248,0.75)] transition"
