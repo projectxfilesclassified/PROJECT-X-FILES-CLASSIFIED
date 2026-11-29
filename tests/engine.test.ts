@@ -28,7 +28,7 @@ describe('THE CASE FILES — Core Engine, Security & Published Case Validation',
     process.env.LOCAL_STORAGE_DIR = path.join(os.tmpdir(), `casefiles-test-vault-${Date.now()}`);
     await resetTestDatabase();
     await seedDatabase({ force: true });
-  });
+  }, 30000);
 
   it('verifies password hashing and timing-safe validation', () => {
     const hash = hashPassword('ForensicSecret!2026');

@@ -25,6 +25,8 @@ import {
   Radio,
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
+import LogoHeaderMarquee from '@/components/LogoHeaderMarquee';
+import MarqueeTrack from '@/components/MarqueeTrack';
 import { formatDurationHms, type ClientUser } from '@/lib/client-types';
 import type { PublicCaseShowcase } from '@/lib/seo/catalog';
 import { COMMERCIAL_FAQS } from '@/lib/seo/schema';
@@ -165,16 +167,116 @@ export default function CaseLibraryClient({
   // PUBLIC COMMERCIAL LANDING PAGE + CYBORG NEON TERMINAL ACCESS (SEO-OPTIMIZED)
   // =========================================================================
   if (!user) {
+    const dynamicCaseTags = Array.from(
+      new Set(publicCases.flatMap((c) => c.metadata?.tags ?? [])),
+    );
+
+    const evidenceFormats = [
+      'NATIVE PDF AUTOPSY REPORTS',
+      'ZOOMABLE CRIME-SCENE PLATES',
+      'WAV 911 AUDIO WIRETAPS',
+      'NIGHT-VISION CCTV ARCHIVES',
+      'SEARCHABLE INTERVIEW TRANSCRIPTS',
+      'SORTABLE FORENSIC LEDGERS',
+      'ENCRYPTED SUSPECT COMMS',
+      'EXIF & HASH METADATA AUDIT',
+    ];
+
+    const forensicFeatures = [
+      {
+        code: 'MOD-01',
+        icon: Cpu,
+        accent: 'text-[#22d3ee]',
+        bar: 'from-[#22d3ee] via-[#0ea5e9] to-transparent',
+        title: 'Universal 8-Format Evidence Viewer',
+        desc: 'Examine native PDFs, zoomable crime-scene blueprints with clickable hotspots, waveform audio wiretaps, night-vision CCTV reels, searchable transcripts, sortable spreadsheets, encrypted chats, and forensic metadata.',
+      },
+      {
+        code: 'MOD-02',
+        icon: Network,
+        accent: 'text-[#dc2626]',
+        bar: 'from-[#dc2626] via-[#f87171] to-transparent',
+        title: 'Interactive Detective Connection Board',
+        desc: 'Drag suspects and exhibits onto a zoomable forensic grid, pin hypothesis notes, and link leads with color-coded contradiction, motive, and timeline strings auto-saved to the cloud.',
+      },
+      {
+        code: 'MOD-03',
+        icon: CalendarClock,
+        accent: 'text-[#e3a74c]',
+        bar: 'from-[#e3a74c] via-[#f59e0b] to-transparent',
+        title: 'Timeline Reconstruction & Alibi Audit',
+        desc: 'Sequence critical movements between verified chronological anchors, cross-check suspect alibi windows, and feed your verified chronology straight into your final arrest warrant.',
+      },
+      {
+        code: 'MOD-04',
+        icon: Users,
+        accent: 'text-[#67e8f9]',
+        bar: 'from-[#67e8f9] via-[#22d3ee] to-transparent',
+        title: 'Live Suspect Intelligence Rail',
+        desc: 'Cross-reference suspect profiles, relationship graphs, recorded contradictions, suspicion indices, and private field notes while inspecting any exhibit—without ever spoiling the solution.',
+      },
+      {
+        code: 'MOD-05',
+        icon: ShieldCheck,
+        accent: 'text-[#6ee7b7]',
+        bar: 'from-[#6ee7b7] via-[#10b981] to-transparent',
+        title: 'Private Signed Asset Vault',
+        desc: 'Every evidence exhibit, crime scene plate, and audio file is stored in private object storage and delivered exclusively via expiring, user-bound cryptographic signatures.',
+      },
+      {
+        code: 'MOD-06',
+        icon: Gavel,
+        accent: 'text-[#f87171]',
+        bar: 'from-[#f87171] via-[#dc2626] to-transparent',
+        title: 'Server-Authoritative Scoring Engine',
+        desc: 'Submit your Final Accusation naming perpetrator, motive, execution method, timeline, and supporting exhibits to receive an immediate forensic grade, detective rank, and declassified debrief.',
+      },
+    ];
+
+    const commandShellModules = [
+      ['01', 'CASE BRIEFING'],
+      ['02', 'CRIME SCENE'],
+      ['03', 'FORENSIC LAB'],
+      ['04', 'AUTOPSY & TOX'],
+      ['05', 'CCTV ARCHIVES'],
+      ['06', 'AUDIO WIRETAPS'],
+      ['07', 'WITNESS STATEMENTS'],
+      ['08', 'DIGITAL FORENSICS'],
+      ['09', 'FINANCIAL LEDGERS'],
+      ['10', 'ENCRYPTED COMMS'],
+      ['11', 'SUSPECT DATABASE'],
+      ['12', 'DETECTIVE BOARD'],
+      ['13', 'TIMELINE BUILDER'],
+      ['14', 'FIELD NOTEBOOK'],
+      ['15', 'SEALED VAULTS'],
+      ['16', 'FINAL ACCUSATION'],
+    ] as const;
+
+    const protocolGuarantees = [
+      '1–6 INVESTIGATORS · SOLO OR CO-OP',
+      'BROWSER-NATIVE · ZERO DOWNLOADS',
+      'TAMPER-PROOF 4-HOUR SERVER CLOCK',
+      'CONTINUOUS POSTGRESQL AUTO-SAVE',
+      'PRIVATE SIGNED SUPABASE EVIDENCE VAULT',
+      '5-PILLAR SERVER-SIDE FORENSIC GRADING',
+      'INSTANT DECLASSIFIED CASE DEBRIEF',
+      ...dynamicCaseTags.map((tag) => `#${tag.toUpperCase()}`),
+    ];
+
     return (
       <div className="min-h-screen flex flex-col">
         {/* Commercial Sticky Navigation */}
-        <header className="sticky top-0 z-30 border-b border-[#223047]/80 bg-[#060910]/85 backdrop-blur-md px-5 sm:px-8 py-3 flex items-center justify-between gap-4">
-          <Link href="/" className="hover:opacity-95 transition">
-            <BrandLogo
-              variant="wordmark"
-              size="md"
-              subtitle="NEURAL FORENSIC INVESTIGATION PLATFORM"
-            />
+        <header className="sticky top-0 z-30 border-b border-[#223047]/80 bg-[#060910]/88 backdrop-blur-md px-5 sm:px-8 py-2.5 flex items-center justify-between gap-4">
+          <Link href="/" className="inline-flex items-center gap-2.5 hover:opacity-95 transition">
+            <BrandLogo variant="mark" size="sm" />
+            <div className="leading-tight">
+              <div className="font-mono text-xs font-bold tracking-[0.18em] text-white uppercase">
+                PROJECT X FILES
+              </div>
+              <div className="font-mono text-[9px] tracking-[0.22em] text-[#67e8f9] uppercase">
+                CLASSIFIED TERMINAL
+              </div>
+            </div>
           </Link>
 
           <nav
@@ -210,10 +312,23 @@ export default function CaseLibraryClient({
         </header>
 
         <main className="flex-1">
+          {/* MAIN BODY TOP HEADER — INFINITE SCROLL LOGO MARQUEE */}
+          <LogoHeaderMarquee
+            speedSeconds={28}
+            telemetryItems={[
+              'NEURAL FORENSIC INVESTIGATION PLATFORM',
+              `${publicCases.length} PUBLISHED CLASSIFIED CASE${publicCases.length === 1 ? '' : 'S'} LIVE`,
+              '4-HOUR SERVER-AUTHORITATIVE CLOCK',
+              '8-FORMAT UNIVERSAL EVIDENCE VIEWER',
+              'PRIVATE SIGNED ASSET VAULT',
+              'ZERO-SPOILER SERVER SCORING ENGINE',
+            ]}
+          />
+
           {/* HERO + LIVE TERMINAL ACCESS */}
           <section
             id="terminal-access"
-            className="max-w-7xl mx-auto px-5 sm:px-8 pt-10 pb-14 lg:pt-14 lg:pb-18"
+            className="max-w-7xl mx-auto px-5 sm:px-8 pt-8 pb-12 lg:pt-12 lg:pb-16"
           >
             <div className="grid lg:grid-cols-12 gap-8 items-stretch">
               {/* Left Commercial Hero Pitch */}
@@ -421,11 +536,49 @@ export default function CaseLibraryClient({
             </div>
           </section>
 
+          {/* LIVE CASE DISPATCH & 8-FORMAT EVIDENCE TELEMETRY MARQUEE */}
+          <div className="border-y border-[#1e2c42]/85 bg-[#060b14]/80 backdrop-blur-sm">
+            <MarqueeTrack
+              direction="right"
+              speedSeconds={34}
+              gap="1rem"
+              pauseOnHover
+              fadeEdges
+              ariaLabel="Live Classified Case Dispatch and Supported Evidence Formats"
+              className="py-3"
+            >
+              {publicCases.map((c) => (
+                <Link
+                  key={`ticker-case-${c.id}`}
+                  href={`/case-files/${c.slug}`}
+                  className="inline-flex items-center gap-2.5 rounded-full border border-[#dc2626]/55 bg-[#9e1b24]/18 hover:border-[#22d3ee] hover:bg-[#0e1a2b] px-3.5 py-1.5 font-mono text-[11px] whitespace-nowrap transition shrink-0"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#dc2626] animate-pulse" />
+                  <span className="text-[#fca5a5] font-semibold">{c.caseNumber}</span>
+                  <span className="text-white">{c.title}</span>
+                  <span className="text-[#67e8f9]">{c.evidenceCount} EXHIBITS</span>
+                  <span className="text-[#e3a74c] font-semibold">
+                    ${(c.priceCents / 100).toFixed(2)}
+                  </span>
+                </Link>
+              ))}
+              {evidenceFormats.map((fmt) => (
+                <span
+                  key={fmt}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#22324c] bg-[#0a101b]/90 px-3.5 py-1.5 font-mono text-[10px] tracking-[0.14em] text-[#9fb2cc] uppercase whitespace-nowrap shrink-0"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee]/80" />
+                  {fmt}
+                </span>
+              ))}
+            </MarqueeTrack>
+          </div>
+
           {/* DYNAMIC PUBLISHED CASE CATALOG STOREFRONT (SEO PRODUCT LIST) */}
           <section
             id="cases"
             aria-labelledby="cases-heading"
-            className="max-w-7xl mx-auto px-5 sm:px-8 py-12 border-t border-[#1d2738]/80"
+            className="max-w-7xl mx-auto px-5 sm:px-8 py-12"
           >
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
               <div>
@@ -546,110 +699,155 @@ export default function CaseLibraryClient({
             </div>
           </section>
 
-          {/* FORENSIC ENGINE CAPABILITIES (HIGH-INTENT COMMERCIAL SEO) */}
+          {/* FORENSIC ENGINE CAPABILITIES — DUAL-ROW OPPOSING NEON MARQUEE */}
           <section
             id="forensic-engine"
             aria-labelledby="engine-heading"
-            className="max-w-7xl mx-auto px-5 sm:px-8 py-12 border-t border-[#1d2738]/80"
+            className="py-12 border-t border-[#1d2738]/80 overflow-hidden"
           >
-            <div className="mb-8">
-              <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#e3a74c]">
-                REUSABLE INVESTIGATION ARCHITECTURE
+            <div className="max-w-7xl mx-auto px-5 sm:px-8 mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div>
+                <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#e3a74c]">
+                  REUSABLE INVESTIGATION ARCHITECTURE
+                </div>
+                <h2
+                  id="engine-heading"
+                  className="text-2xl sm:text-3xl font-semibold text-white mt-1"
+                >
+                  Built Like a Real Homicide Intelligence Terminal
+                </h2>
               </div>
-              <h2
-                id="engine-heading"
-                className="text-2xl sm:text-3xl font-semibold text-white mt-1"
-              >
-                Built Like a Real Homicide Intelligence Terminal
-              </h2>
+              <div className="font-mono text-[10px] tracking-[0.18em] text-[#67e8f9] uppercase">
+                HOVER ANY MODULE TO PAUSE TELEMETRY
+              </div>
             </div>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {[
-                {
-                  icon: Cpu,
-                  accent: 'text-[#22d3ee]',
-                  title: 'Universal 8-Format Evidence Viewer',
-                  desc: 'Examine native PDFs, zoomable crime-scene blueprints with clickable hotspots, waveform audio wiretaps, night-vision CCTV reels, searchable transcripts, sortable spreadsheets, encrypted chats, and forensic metadata.',
-                },
-                {
-                  icon: Network,
-                  accent: 'text-[#dc2626]',
-                  title: 'Interactive Detective Connection Board',
-                  desc: 'Drag suspects and exhibits onto a zoomable forensic grid, pin hypothesis notes, and link leads with color-coded contradiction, motive, and timeline strings auto-saved to the cloud.',
-                },
-                {
-                  icon: CalendarClock,
-                  accent: 'text-[#e3a74c]',
-                  title: 'Timeline Reconstruction & Alibi Audit',
-                  desc: 'Sequence critical movements between verified chronological anchors, cross-check suspect alibi windows, and feed your verified chronology straight into your final arrest warrant.',
-                },
-                {
-                  icon: Users,
-                  accent: 'text-[#67e8f9]',
-                  title: 'Live Suspect Intelligence Rail',
-                  desc: 'Cross-reference suspect profiles, relationship graphs, recorded contradictions, suspicion indices, and private field notes while inspecting any exhibit—without ever spoiling the solution.',
-                },
-                {
-                  icon: ShieldCheck,
-                  accent: 'text-[#6ee7b7]',
-                  title: 'Private Signed Asset Vault',
-                  desc: 'Every evidence exhibit, crime scene plate, and audio file is stored in private object storage and delivered exclusively via expiring, user-bound cryptographic signatures.',
-                },
-                {
-                  icon: Gavel,
-                  accent: 'text-[#f87171]',
-                  title: 'Server-Authoritative Scoring Engine',
-                  desc: 'Submit your Final Accusation naming perpetrator, motive, execution method, timeline, and supporting exhibits to receive an immediate forensic grade, detective rank, and declassified debrief.',
-                },
-              ].map((feat) => {
+            {/* Row 1: Core Forensic Engine Feature Cards (Left Scroll Marquee) */}
+            <MarqueeTrack
+              direction="left"
+              speedSeconds={44}
+              gap="1.25rem"
+              pauseOnHover
+              fadeEdges
+              ariaLabel="Core Forensic Engine Features"
+              className="py-2"
+            >
+              {forensicFeatures.map((feat) => {
                 const Icon = feat.icon;
                 return (
                   <div
                     key={feat.title}
-                    className="cyborg-panel rounded-xl p-5 space-y-2.5 hover:border-[#22d3ee]/50 transition"
+                    className="w-[300px] sm:w-[360px] shrink-0 cyborg-panel rounded-xl p-5 space-y-2.5 hover:border-[#22d3ee]/70 transition relative overflow-hidden flex flex-col justify-between"
                   >
-                    <Icon className={`w-5 h-5 ${feat.accent}`} />
-                    <h3 className="font-mono text-sm font-semibold text-white">{feat.title}</h3>
-                    <p className="text-xs text-[#9aa5b8] leading-relaxed">{feat.desc}</p>
+                    <div
+                      aria-hidden="true"
+                      className={`absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r ${feat.bar}`}
+                    />
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <Icon className={`w-5 h-5 ${feat.accent}`} />
+                        <span className="font-mono text-[10px] tracking-[0.2em] text-[#6a7c96]">
+                          {feat.code}
+                        </span>
+                      </div>
+                      <div className="font-mono text-sm font-semibold text-white">{feat.title}</div>
+                      <p className="text-xs text-[#9aa5b8] leading-relaxed">{feat.desc}</p>
+                    </div>
                   </div>
                 );
               })}
+            </MarqueeTrack>
+
+            {/* Row 2: 16-Section Command Shell Modules (Opposing Right Scroll Marquee) */}
+            <div className="mt-5">
+              <MarqueeTrack
+                direction="right"
+                speedSeconds={36}
+                gap="0.85rem"
+                pauseOnHover
+                fadeEdges
+                ariaLabel="16-Section Command Shell Modules"
+                className="py-1.5"
+              >
+                {commandShellModules.map(([num, label]) => (
+                  <div
+                    key={num}
+                    className="inline-flex items-center gap-2.5 rounded-lg border border-[#24334b] bg-[#090f1a]/90 hover:border-[#22d3ee]/70 px-4 py-2.5 font-mono text-xs whitespace-nowrap shrink-0 transition"
+                  >
+                    <span className="text-[#22d3ee] font-bold">{num}</span>
+                    <span className="text-[#2b3b55]">/</span>
+                    <span className="text-[#d6dfec] tracking-[0.12em]">{label}</span>
+                  </div>
+                ))}
+              </MarqueeTrack>
             </div>
           </section>
 
-          {/* HOW IT WORKS — 4-STEP MISSION FLOW */}
+          {/* HOW IT WORKS — 4-STEP MISSION FLOW + OPERATIONAL GUARANTEES MARQUEE */}
           <section
             id="how-it-works"
             aria-labelledby="how-heading"
-            className="max-w-7xl mx-auto px-5 sm:px-8 py-12 border-t border-[#1d2738]/80"
+            className="py-12 border-t border-[#1d2738]/80"
           >
-            <div className="mb-8">
-              <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#22d3ee]">
-                OPERATIONAL PROTOCOL
+            <div className="max-w-7xl mx-auto px-5 sm:px-8">
+              <div className="mb-8">
+                <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#22d3ee]">
+                  OPERATIONAL PROTOCOL
+                </div>
+                <h2 id="how-heading" className="text-2xl sm:text-3xl font-semibold text-white mt-1">
+                  How Every Investigation Works
+                </h2>
               </div>
-              <h2 id="how-heading" className="text-2xl sm:text-3xl font-semibold text-white mt-1">
-                How Every Investigation Works
-              </h2>
+
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  ['01', 'Unlock Classified Case', 'Create your investigator badge and unlock any published murder mystery dossier with instant browser access.'],
+                  ['02', 'Initiate 4-Hour Clock', 'Your server-authoritative clock stays on standby until you click Start—continuing cleanly across reloads.'],
+                  ['03', 'Investigate & Decrypt', 'Cross-examine CCTV, audio, digital forensics, and suspect alibis to unlock encrypted vaults and map the crime.'],
+                  ['04', 'File Final Accusation', 'Submit killer, motive, method, timeline, and decisive exhibits to earn your official Forensic Evaluation Report.'],
+                ].map(([step, title, body]) => (
+                  <div key={step} className="cyborg-panel rounded-xl p-5 space-y-2">
+                    <div className="font-mono text-2xl font-bold text-[#22d3ee] neon-text-cyan">
+                      {step}
+                    </div>
+                    <h3 className="font-mono text-xs uppercase tracking-wider font-semibold text-white">
+                      {title}
+                    </h3>
+                    <p className="text-xs text-[#9aa5b8] leading-relaxed">{body}</p>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                ['01', 'Unlock Classified Case', 'Create your investigator badge and unlock any published murder mystery dossier with instant browser access.'],
-                ['02', 'Initiate 4-Hour Clock', 'Your server-authoritative clock stays on standby until you click Start—continuing cleanly across reloads.'],
-                ['03', 'Investigate & Decrypt', 'Cross-examine CCTV, audio, digital forensics, and suspect alibis to unlock encrypted vaults and map the crime.'],
-                ['04', 'File Final Accusation', 'Submit killer, motive, method, timeline, and decisive exhibits to earn your official Forensic Evaluation Report.'],
-              ].map(([step, title, body]) => (
-                <div key={step} className="cyborg-panel rounded-xl p-5 space-y-2">
-                  <div className="font-mono text-2xl font-bold text-[#22d3ee] neon-text-cyan">
-                    {step}
-                  </div>
-                  <h3 className="font-mono text-xs uppercase tracking-wider font-semibold text-white">
-                    {title}
-                  </h3>
-                  <p className="text-xs text-[#9aa5b8] leading-relaxed">{body}</p>
-                </div>
-              ))}
+            {/* Mission Guarantees & Dynamic Case Tags Marquee */}
+            <div className="mt-8 border-y border-[#1d293d]/80 bg-[#060a13]/75">
+              <MarqueeTrack
+                direction="left"
+                speedSeconds={32}
+                gap="1rem"
+                pauseOnHover
+                fadeEdges
+                ariaLabel="Operational Guarantees and Investigation Tags"
+                className="py-3"
+              >
+                {protocolGuarantees.map((badge, idx) => (
+                  <span
+                    key={`${badge}-${idx}`}
+                    className={`inline-flex items-center gap-2 rounded border px-3 py-1 font-mono text-[10px] tracking-[0.15em] uppercase whitespace-nowrap shrink-0 ${
+                      badge.startsWith('#')
+                        ? 'border-[#e3a74c]/40 bg-[#1a150c]/85 text-[#e3a74c]'
+                        : 'border-[#22d3ee]/35 bg-[#091522]/85 text-[#8ae9f8]'
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        badge.startsWith('#') ? 'bg-[#e3a74c]' : 'bg-[#22d3ee]'
+                      }`}
+                    />
+                    {badge}
+                  </span>
+                ))}
+              </MarqueeTrack>
             </div>
           </section>
 

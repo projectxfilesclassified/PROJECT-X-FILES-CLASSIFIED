@@ -14,6 +14,8 @@ import {
   Cpu,
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
+import LogoHeaderMarquee from '@/components/LogoHeaderMarquee';
+import MarqueeTrack from '@/components/MarqueeTrack';
 import { getPublishedPublicCaseBySlug } from '@/lib/seo/catalog';
 import { buildCaseProductJsonLd, getSiteUrl } from '@/lib/seo/schema';
 
@@ -94,9 +96,17 @@ export default async function PublicCaseDetailPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <header className="sticky top-0 z-30 border-b border-[#222a3a] bg-[#070a10]/88 backdrop-blur-md px-5 py-3 flex items-center justify-between gap-4">
-        <Link href="/" className="hover:opacity-90 transition">
-          <BrandLogo variant="wordmark" size="sm" subtitle="CLASSIFIED CASE BRIEFING" />
+      <header className="sticky top-0 z-30 border-b border-[#222a3a] bg-[#070a10]/88 backdrop-blur-md px-5 py-2.5 flex items-center justify-between gap-4">
+        <Link href="/" className="inline-flex items-center gap-2.5 hover:opacity-90 transition">
+          <BrandLogo variant="mark" size="sm" />
+          <div className="leading-tight">
+            <div className="font-mono text-xs font-bold tracking-[0.18em] text-white uppercase">
+              PROJECT X FILES
+            </div>
+            <div className="font-mono text-[9px] tracking-[0.2em] text-[#67e8f9] uppercase">
+              CLASSIFIED CASE BRIEFING
+            </div>
+          </div>
         </Link>
         <div className="flex items-center gap-2.5">
           <Link
@@ -114,7 +124,21 @@ export default async function PublicCaseDetailPage({
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-5 py-10 space-y-8">
+      <main className="flex-1">
+        {/* MAIN BODY TOP HEADER — CASE-CONTEXT LOGO SCROLL MARQUEE */}
+        <LogoHeaderMarquee
+          speedSeconds={28}
+          telemetryItems={[
+            `${item.caseNumber} // ${item.title.toUpperCase()}`,
+            item.classification,
+            `${item.difficulty.toUpperCase()} DIFFICULTY`,
+            `${item.evidenceCount} FORENSIC EXHIBITS · ${item.suspectCount} PROFILES`,
+            `${hours}-HOUR SERVER CLOCK`,
+            'ZERO-SPOILER PUBLIC BRIEFING',
+          ]}
+        />
+
+        <div className="max-w-5xl w-full mx-auto px-5 py-9 space-y-8">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="font-mono text-[11px] text-[#7f8ca1] flex items-center gap-2">
           <Link href="/" className="hover:text-[#22d3ee]">
@@ -206,38 +230,62 @@ export default async function PublicCaseDetailPage({
             </div>
           </div>
 
-          {/* Archive Formats Included */}
-          <div className="mt-6 pt-5 border-t border-[#222a3a] grid md:grid-cols-2 gap-4">
+          {/* Archive Formats Included — Dual-Row Kinetic Marquee */}
+          <div className="mt-6 pt-5 border-t border-[#222a3a] space-y-4">
             <div>
               <h2 className="font-mono text-xs uppercase tracking-wider text-[#22d3ee] mb-2 flex items-center gap-1.5">
                 <Cpu className="w-3.5 h-3.5" /> INCLUDED EVIDENCE ARCHIVES
               </h2>
-              <div className="flex flex-wrap gap-1.5">
-                {item.sections.map((sec) => (
+              <MarqueeTrack
+                direction="left"
+                speedSeconds={26}
+                gap="0.6rem"
+                pauseOnHover
+                fadeEdges
+                ariaLabel="Included Evidence Archives"
+                className="py-1"
+              >
+                {Array.from(
+                  { length: Math.max(8, item.sections.length) },
+                  (_, idx) => item.sections[idx % Math.max(1, item.sections.length)] ?? 'evidence',
+                ).map((sec, idx) => (
                   <span
-                    key={sec}
-                    className="font-mono text-[10px] uppercase px-2 py-1 rounded border border-[#2a354a] bg-[#0e1420] text-[#dce2ec]"
+                    key={`${sec}-${idx}`}
+                    className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase px-3 py-1.5 rounded border border-[#2a354a] bg-[#0e1420]/90 text-[#dce2ec] whitespace-nowrap shrink-0"
                   >
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee]" />
                     {sec.replace(/_/g, ' ')}
                   </span>
                 ))}
-              </div>
+              </MarqueeTrack>
             </div>
 
             <div>
               <h2 className="font-mono text-xs uppercase tracking-wider text-[#e3a74c] mb-2">
                 FORENSIC MEDIA FORMATS
               </h2>
-              <div className="flex flex-wrap gap-1.5">
-                {item.viewerTypes.map((vt) => (
+              <MarqueeTrack
+                direction="right"
+                speedSeconds={24}
+                gap="0.6rem"
+                pauseOnHover
+                fadeEdges
+                ariaLabel="Forensic Media Formats"
+                className="py-1"
+              >
+                {Array.from(
+                  { length: Math.max(8, item.viewerTypes.length) },
+                  (_, idx) => item.viewerTypes[idx % Math.max(1, item.viewerTypes.length)] ?? 'pdf',
+                ).map((vt, idx) => (
                   <span
-                    key={vt}
-                    className="font-mono text-[10px] uppercase px-2 py-1 rounded border border-[#c88a2e]/40 bg-[#19150f] text-[#e3a74c]"
+                    key={`${vt}-${idx}`}
+                    className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase px-3 py-1.5 rounded border border-[#c88a2e]/45 bg-[#19150f]/90 text-[#e3a74c] whitespace-nowrap shrink-0"
                   >
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#e3a74c]" />
                     {vt.replace(/_/g, ' ')}
                   </span>
                 ))}
-              </div>
+              </MarqueeTrack>
             </div>
           </div>
 
@@ -260,6 +308,7 @@ export default async function PublicCaseDetailPage({
             </Link>
           </div>
         </article>
+        </div>
       </main>
     </div>
   );

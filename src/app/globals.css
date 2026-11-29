@@ -207,10 +207,99 @@ pre,
   text-shadow: 0 0 14px rgba(220, 38, 38, 0.52);
 }
 
+/* Cyborg Neon Infinite Scroll Marquee Engine */
+@keyframes cyborgMarqueeLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes cyborgMarqueeRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.cyborg-marquee-viewport {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+}
+
+.cyborg-marquee-fade {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 6%,
+    #000 94%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 6%,
+    #000 94%,
+    transparent 100%
+  );
+}
+
+.cyborg-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation-name: cyborgMarqueeLeft;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-duration: var(--marquee-duration, 32s);
+}
+
+.cyborg-marquee-track[data-direction="right"] {
+  animation-name: cyborgMarqueeRight;
+}
+
+.cyborg-marquee-group {
+  display: flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  gap: var(--marquee-gap, 1.25rem);
+  padding-right: var(--marquee-gap, 1.25rem);
+}
+
+.cyborg-marquee-viewport[data-pause-on-hover="true"]:hover .cyborg-marquee-track,
+.cyborg-marquee-viewport[data-pause-on-hover="true"]:focus-within .cyborg-marquee-track {
+  animation-play-state: paused;
+}
+
+.cyborg-logo-glow {
+  filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.28))
+    drop-shadow(0 0 18px rgba(220, 38, 38, 0.2));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cyborg-orb,
   .cyborg-scan-beam,
   .cyborg-panel-glow {
     animation: none !important;
+  }
+
+  .cyborg-marquee-viewport {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .cyborg-marquee-track {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .cyborg-marquee-clone {
+    display: none !important;
   }
 }
