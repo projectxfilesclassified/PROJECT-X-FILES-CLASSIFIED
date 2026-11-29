@@ -264,12 +264,12 @@ export default function CaseLibraryClient({
 
     return (
       <div className="min-h-screen flex flex-col">
-        {/* Commercial Sticky Navigation — Logo as Main Header Centerpiece */}
-        <header className="sticky top-0 z-30 border-b border-[#223047]/80 bg-[#060910]/88 backdrop-blur-md px-5 sm:px-8 py-3 flex items-center justify-between gap-4">
+        {/* Commercial Sticky Navigation */}
+        <header className="sticky top-0 z-30 border-b border-[#223047]/80 bg-[#060910]/88 backdrop-blur-md px-5 sm:px-8 py-2.5 flex items-center justify-between gap-4">
           <Link href="/" className="hover:opacity-95 transition">
             <BrandLogo
               variant="wordmark"
-              size="lg"
+              size="sm"
               subtitle="NEURAL FORENSIC INVESTIGATION PLATFORM"
               className="cyborg-logo-glow"
             />
@@ -311,8 +311,37 @@ export default function CaseLibraryClient({
           {/* HERO + LIVE TERMINAL ACCESS */}
           <section
             id="terminal-access"
-            className="max-w-7xl mx-auto px-5 sm:px-8 pt-10 pb-12 lg:pt-14 lg:pb-16"
+            className="max-w-7xl mx-auto px-5 sm:px-8 pt-8 pb-12 lg:pt-11 lg:pb-16"
           >
+            {/* MAIN HERO TOP CENTERPIECE LOGO */}
+            <div className="flex flex-col items-center justify-center text-center mb-8 sm:mb-11">
+              <div className="inline-flex items-center gap-2 font-mono text-[10px] sm:text-[11px] tracking-[0.26em] text-[#67e8f9] uppercase mb-4 neon-text-cyan">
+                <span className="w-2 h-2 rounded-full bg-[#dc2626] animate-pulse" />
+                CLEARANCE LEVEL 5 // CLASSIFIED INTELLIGENCE PLATFORM
+                <span className="w-2 h-2 rounded-full bg-[#22d3ee] animate-pulse" />
+              </div>
+
+              <div className="relative w-full max-w-[340px] sm:max-w-[540px] md:max-w-[680px] lg:max-w-[760px] mx-auto">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-4 rounded-2xl bg-gradient-to-r from-[#22d3ee]/20 via-[#dc2626]/20 to-[#e3a74c]/15 blur-2xl opacity-80"
+                />
+                <div className="relative rounded-lg bg-[#05070b] p-2 sm:p-3 cyborg-hero-logo-glow">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/brand/logo-wordmark.png"
+                    alt="PROJECT X FILES — CLASSIFIED"
+                    className="w-full h-auto block mx-auto object-contain select-none"
+                  />
+                </div>
+              </div>
+
+              <div
+                aria-hidden="true"
+                className="mt-5 h-px w-full max-w-2xl bg-gradient-to-r from-transparent via-[#22d3ee]/60 to-transparent"
+              />
+            </div>
+
             <div className="grid lg:grid-cols-12 gap-8 items-stretch">
               {/* Left Commercial Hero Pitch */}
               <div className="lg:col-span-7 cyborg-panel cyborg-panel-glow rounded-xl p-7 sm:p-9 flex flex-col justify-between relative overflow-hidden">

@@ -281,10 +281,19 @@ pre,
     drop-shadow(0 0 18px rgba(220, 38, 38, 0.2));
 }
 
+.cyborg-hero-logo-glow {
+  box-shadow:
+    0 0 0 1px rgba(34, 211, 238, 0.35),
+    0 0 32px -4px rgba(34, 211, 238, 0.38),
+    0 0 64px -10px rgba(220, 38, 38, 0.36);
+  animation: neonBorderPulse 8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cyborg-orb,
   .cyborg-scan-beam,
-  .cyborg-panel-glow {
+  .cyborg-panel-glow,
+  .cyborg-hero-logo-glow {
     animation: none !important;
   }
 
