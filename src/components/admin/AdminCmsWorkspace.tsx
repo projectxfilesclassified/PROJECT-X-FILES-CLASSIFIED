@@ -25,12 +25,13 @@ import {
   Activity,
   Shield,
   LogOut,
-  ExternalLink,
   Database,
   Search,
   Sparkles,
   Cloud,
   X,
+  RefreshCw,
+  Radio,
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 import type { ClientUser } from '@/lib/client-types';
@@ -39,8 +40,10 @@ import {
   EVIDENCE_SECTIONS,
   VIEWER_TYPES,
   type CaseValidationReport,
+  type MasterHostProtocolView,
   type ScoringConfig,
 } from '@/lib/types';
+import AdminMasterHostTab from './AdminMasterHostTab';
 import AdminSessionsAuditTab from './AdminSessionsAuditTab';
 import AdminSupabaseTab from './AdminSupabaseTab';
 
@@ -68,23 +71,46 @@ interface AdminCaseDetail {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-type AdminTab =
+export type AdminTab =
   | 'config'
   | 'suspects'
   | 'evidence'
   | 'timeline'
   | 'solution'
   | 'validate'
+  | 'host'
   | 'supabase'
   | 'sessions';
 
-export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser }) {
+export default function AdminCmsWorkspace({
+  adminUser,
+  initialTab = 'config',
+}: {
+  adminUser: ClientUser;
+  initialTab?: AdminTab;
+}) {
   const [cases, setCases] = useState<AdminCaseSummary[]>([]);
   const [selectedCaseId, setSelectedCaseId] = useState<string>('');
   const [detail, setDetail] = useState<AdminCaseDetail | null>(null);
-  const [tab, setTab] = useState<AdminTab>('config');
+  const [tab, setTab] = useState<AdminTab>(initialTab);
   const [banner, setBanner] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Live unified administrative telemetry across Master Hosting & Supabase
+  const [liveHost, setLiveHost] = useState<{
+    protocol: MasterHostProtocolView | null;
+    isElevated: boolean;
+    activeAuthSessions: number;
+    userCount: number;
+  }>({ protocol: null, isElevated: false, activeAuthSessions: 0, userCount: 0 });
+  const [liveSupabase, setLiveSupabase] = useState<{
+    connected: boolean | null;
+    totalObjects: number;
+    caseManifestCount: number;
+    latencyMs: number;
+  }>({ connected: null, totalObjects: 0, caseManifestCount: 0, latencyMs: 0 });
+  const [lastSyncedAt, setLastSyncedAt] = useState<string>('');
+  const [syncingLive, setSyncingLive] = useState(false);
 
   // Interactive Cyber Dock filters & drag state
   const [caseSearch, setCaseSearch] = useState('');
@@ -274,9 +300,74 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
     }));
   }, []);
 
+  const loadLiveTelemetry = useCallback(async () => {
+    const [hostRes, supaRes] = await Promise.allSettled([
+      fetch('/api/admin/host-control', { cache: 'no-store' }),
+      fetch('/api/admin/supabase', { cache: 'no-store' }),
+    ]);
+
+    if (hostRes.status === 'fulfilled' && hostRes.value.ok) {
+      const h = await hostRes.value.json();
+      setLiveHost({
+        protocol: h.protocol ?? null,
+        isElevated: Boolean(h.caller?.isElevated),
+        activeAuthSessions: Array.isArray(h.authSessions) ? h.authSessions.length : 0,
+        userCount: Array.isArray(h.users) ? h.users.length : 0,
+      });
+    }
+
+    if (supaRes.status === 'fulfilled' && supaRes.value.ok) {
+      const s = await supaRes.value.json();
+      setLiveSupabase({
+        connected: Boolean(s.report?.storage?.connected),
+        totalObjects: Number(s.report?.storage?.totalObjects ?? 0),
+        caseManifestCount: Number(s.report?.storage?.caseManifestCount ?? 0),
+        latencyMs: Number(s.report?.storage?.latencyMs ?? 0),
+      });
+    }
+
+    setLastSyncedAt(new Date().toLocaleTimeString());
+  }, []);
+
+  const handleProtocolChanged = useCallback(
+    (protocol: MasterHostProtocolView, isElevated: boolean) => {
+      setLiveHost((prev) => ({ ...prev, protocol, isElevated }));
+      setLastSyncedAt(new Date().toLocaleTimeString());
+    },
+    [],
+  );
+
+  function selectTab(next: AdminTab) {
+    setTab(next);
+    if (typeof window !== 'undefined') {
+      const url = next === 'config' ? '/admin' : `/admin?tab=${next}`;
+      window.history.replaceState(null, '', url);
+    }
+  }
+
+  async function handleRefreshAllLive() {
+    setSyncingLive(true);
+    try {
+      await Promise.all([
+        loadCasesList(),
+        selectedCaseId ? loadCaseDetail(selectedCaseId) : Promise.resolve(),
+        loadLiveTelemetry(),
+      ]);
+    } finally {
+      setSyncingLive(false);
+    }
+  }
+
   useEffect(() => {
     void loadCasesList();
-  }, [loadCasesList]);
+    void loadLiveTelemetry();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadLiveTelemetry();
+      }
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, [loadCasesList, loadLiveTelemetry]);
 
   useEffect(() => {
     if (selectedCaseId) {
@@ -746,7 +837,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
 
   return (
     <div className="min-h-screen cyber-dock-shell text-[#f1f5f9] flex flex-col">
-      {/* Luminous Neon Cyber Dock Top Bar */}
+      {/* Luminous Single Unified Admin Portal Top Bar */}
       <header className="cyber-dock-header px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
         <div className="flex items-center gap-3">
           <Link
@@ -758,23 +849,53 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
           <BrandLogo
             variant="wordmark"
             size="sm"
-            subtitle="NEON CYBER DOCK // CASE STUDIO"
+            subtitle="SINGLE ADMIN PORTAL // ALL ACCESS LIVE"
             className="cyborg-logo-glow"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-          <Link
-            href="/admin/master-hosting"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-lg border border-cyan-300/60 bg-gradient-to-r from-cyan-500/20 to-indigo-500/25 hover:from-cyan-400/30 hover:to-indigo-400/35 px-3.5 py-1.5 text-[11px] font-semibold uppercase text-cyan-100 shadow-[0_0_20px_-6px_rgba(34,211,238,0.65)] transition"
-            title="Open Master Hosting & Security Control Center in an Independent Tab"
+          {/* Live Master Hosting Protocol Status Pill (switches in-portal to Master Hosting tab) */}
+          <button
+            type="button"
+            onClick={() => selectTab('host')}
+            className={`cyber-dock-pill inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[10px] font-semibold uppercase cursor-pointer transition ${
+              liveHost.protocol?.lockdownLevel === 'lockdown'
+                ? 'border-rose-400/70 bg-rose-500/20 text-rose-100 shadow-[0_0_16px_-4px_rgba(244,63,94,0.65)]'
+                : liveHost.protocol?.lockdownLevel === 'elevated'
+                  ? 'border-amber-300/70 bg-amber-500/20 text-amber-100 shadow-[0_0_16px_-4px_rgba(251,191,36,0.5)]'
+                  : tab === 'host'
+                    ? 'border-cyan-300/80 bg-gradient-to-r from-cyan-500/30 to-indigo-500/35 text-white shadow-[0_0_20px_-4px_rgba(34,211,238,0.75)]'
+                    : 'border-cyan-300/55 bg-gradient-to-r from-cyan-500/15 to-indigo-500/20 hover:from-cyan-400/25 hover:to-indigo-400/30 text-cyan-100'
+            }`}
+            title="Open Live Master Hosting & Security Control Center inside this Admin Portal"
           >
-            <Shield className="w-3.5 h-3.5 text-cyan-300" />
-            MASTER HOSTING &amp; SECURITY
-            <ExternalLink className="w-3 h-3 text-cyan-200" />
-          </Link>
+            <Radio className="w-3 h-3 animate-pulse text-cyan-300" />
+            <span>
+              HOST v{liveHost.protocol?.protocolVersion ?? 1} ·{' '}
+              {liveHost.protocol?.lockdownLevel ?? 'normal'}
+            </span>
+            {liveHost.isElevated && (
+              <span className="rounded bg-emerald-400/25 border border-emerald-300/50 px-1.5 py-0.5 text-[9px] text-emerald-100">
+                ELEVATED
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            disabled={syncingLive}
+            onClick={() => void handleRefreshAllLive()}
+            className="cyber-dock-pill inline-flex items-center gap-1.5 rounded-lg border border-sky-400/30 bg-slate-800/70 hover:border-cyan-300 px-2.5 py-1.5 text-[10px] text-sky-100 cursor-pointer transition"
+            title={lastSyncedAt ? `Last live sync at ${lastSyncedAt}` : 'Refresh all live admin data'}
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 text-cyan-300 ${syncingLive ? 'animate-spin' : ''}`}
+            />
+            <span className="hidden md:inline">
+              {lastSyncedAt ? `LIVE ${lastSyncedAt}` : 'SYNC LIVE'}
+            </span>
+          </button>
 
           <span className="hidden xl:inline-flex items-center gap-2 rounded-lg border border-sky-400/25 bg-slate-800/60 px-3 py-1.5 text-sky-200">
             <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
@@ -870,7 +991,12 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                   <button
                     key={c.id}
                     type="button"
-                    onClick={() => setSelectedCaseId(c.id)}
+                    onClick={() => {
+                      setSelectedCaseId(c.id);
+                      if (tab === 'host' || tab === 'sessions') {
+                        selectTab('config');
+                      }
+                    }}
                     className={`w-full text-left rounded-xl border p-3.5 transition cursor-pointer ${
                       active
                         ? 'border-cyan-300/75 bg-gradient-to-br from-cyan-500/20 via-slate-800/90 to-indigo-500/20 shadow-[0_0_20px_-6px_rgba(34,211,238,0.55)]'
@@ -941,19 +1067,23 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
             </div>
           )}
 
-          {/* Concise Live KPI Telemetry Ribbon */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 font-mono">
-            <div className="cyber-kpi rounded-xl p-3.5">
+          {/* Concise Live 6-Domain Administrative KPI Ribbon */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 font-mono">
+            <button
+              type="button"
+              onClick={() => selectTab('config')}
+              className="cyber-kpi rounded-xl p-3.5 text-left cursor-pointer"
+            >
               <div className="text-[10px] text-sky-200/80 uppercase">TOTAL CASES</div>
               <div className="mt-1 flex items-baseline justify-between">
                 <span className="text-xl font-bold text-white">{cases.length}</span>
                 <span className="text-[10px] text-emerald-300">{publishedCount} LIVE</span>
               </div>
-            </div>
+            </button>
 
             <button
               type="button"
-              onClick={() => setTab('suspects')}
+              onClick={() => selectTab('suspects')}
               className="cyber-kpi rounded-xl p-3.5 text-left cursor-pointer"
             >
               <div className="text-[10px] text-sky-200/80 uppercase">SUSPECT PROFILES</div>
@@ -967,7 +1097,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
 
             <button
               type="button"
-              onClick={() => setTab('evidence')}
+              onClick={() => selectTab('evidence')}
               className="cyber-kpi rounded-xl p-3.5 text-left cursor-pointer"
             >
               <div className="text-[10px] text-sky-200/80 uppercase">FORENSIC EXHIBITS</div>
@@ -981,34 +1111,70 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
 
             <button
               type="button"
-              onClick={() => setTab('sessions')}
+              onClick={() => selectTab('sessions')}
               className="cyber-kpi rounded-xl p-3.5 text-left cursor-pointer"
             >
-              <div className="text-[10px] text-sky-200/80 uppercase">PLAYER SESSIONS</div>
+              <div className="text-[10px] text-sky-200/80 uppercase">SESSIONS &amp; AUDIT</div>
               <div className="mt-1 flex items-baseline justify-between">
                 <span className="text-xl font-bold text-white">{totalSessions}</span>
-                <span className="text-[10px] text-violet-300">AUDIT ↗</span>
+                <span className="text-[10px] text-violet-300">LIVE →</span>
               </div>
             </button>
 
             <button
               type="button"
-              onClick={() => setTab('supabase')}
-              className="cyber-kpi rounded-xl p-3.5 text-left cursor-pointer col-span-2 sm:col-span-1"
+              onClick={() => selectTab('supabase')}
+              className="cyber-kpi rounded-xl p-3.5 text-left cursor-pointer"
             >
               <div className="text-[10px] text-sky-200/80 uppercase flex items-center gap-1">
                 <Cloud className="w-3 h-3 text-emerald-300" /> SUPABASE VAULT
               </div>
-              <div className="mt-1 flex items-baseline justify-between">
-                <span className="text-sm font-bold text-emerald-300">CLOUD SYNCED</span>
-                <span className="text-[10px] text-cyan-200">MANAGE →</span>
+              <div className="mt-1 flex items-baseline justify-between gap-1">
+                <span className="text-sm font-bold text-emerald-300 truncate">
+                  {liveSupabase.connected === null
+                    ? 'PROBING...'
+                    : liveSupabase.connected
+                      ? 'CONNECTED'
+                      : 'CHECK SYNC'}
+                </span>
+                <span className="text-[10px] text-cyan-200 shrink-0">
+                  {liveSupabase.totalObjects} OBJ
+                </span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => selectTab('host')}
+              className={`cyber-kpi rounded-xl p-3.5 text-left cursor-pointer ${
+                tab === 'host' ? 'border-cyan-300/70' : ''
+              }`}
+            >
+              <div className="text-[10px] text-sky-200/80 uppercase flex items-center gap-1">
+                <Shield className="w-3 h-3 text-cyan-300" /> MASTER HOSTING
+              </div>
+              <div className="mt-1 flex items-baseline justify-between gap-1">
+                <span
+                  className={`text-sm font-bold uppercase truncate ${
+                    liveHost.protocol?.lockdownLevel === 'lockdown'
+                      ? 'text-rose-300'
+                      : liveHost.protocol?.lockdownLevel === 'elevated'
+                        ? 'text-amber-300'
+                        : 'text-cyan-200'
+                  }`}
+                >
+                  {liveHost.protocol?.lockdownLevel ?? 'NORMAL'}
+                </span>
+                <span className="text-[10px] text-sky-200 shrink-0">
+                  v{liveHost.protocol?.protocolVersion ?? 1} · {liveHost.activeAuthSessions} LIVE
+                </span>
               </div>
             </button>
           </div>
 
-          {/* Floating Neon Cyber Dock Navigation Bar */}
+          {/* Unified Floating Neon Cyber Dock Navigation Bar (All Live Administrative Controls) */}
           <nav
-            aria-label="Admin Cyber Dock Navigation"
+            aria-label="Unified Admin Cyber Dock Navigation"
             className="cyber-dock-bar rounded-2xl p-2 flex flex-wrap items-center gap-1.5 font-mono text-xs"
           >
             {(
@@ -1019,8 +1185,6 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                 ['timeline', 'Timeline', detail?.timelineEvents.length ?? 0, CalendarClock],
                 ['solution', 'Solution Key', null, KeyRound],
                 ['validate', 'Validator', null, FlaskConical],
-                ['supabase', 'Supabase Cloud', null, Database],
-                ['sessions', 'Sessions & Audit', null, Activity],
               ] as const
             ).map(([id, label, count, Icon]) => {
               const active = tab === id;
@@ -1028,14 +1192,12 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                 <button
                   key={id}
                   type="button"
-                  onClick={() => setTab(id)}
+                  onClick={() => selectTab(id)}
                   className={`cyber-dock-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 cursor-pointer ${
                     active
                       ? id === 'solution'
                         ? 'bg-gradient-to-r from-rose-500/35 to-red-600/35 border border-rose-300/70 text-white font-semibold shadow-[0_0_18px_-4px_rgba(244,63,94,0.65)]'
-                        : id === 'supabase'
-                          ? 'bg-gradient-to-r from-emerald-500/30 to-teal-500/30 border border-emerald-300/70 text-emerald-50 font-semibold shadow-[0_0_18px_-4px_rgba(52,211,153,0.6)]'
-                          : 'cyber-dock-pill-active font-semibold'
+                        : 'cyber-dock-pill-active font-semibold'
                       : 'text-sky-100/80 border border-transparent hover:bg-sky-400/10 hover:text-white'
                   }`}
                 >
@@ -1053,7 +1215,63 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                 </button>
               );
             })}
+
+            <span
+              aria-hidden="true"
+              className="hidden sm:inline-block h-6 w-px bg-cyan-300/25 mx-1"
+            />
+
+            {(
+              [
+                [
+                  'host',
+                  'Master Hosting & Security',
+                  liveHost.activeAuthSessions > 0 ? liveHost.activeAuthSessions : null,
+                  Shield,
+                ],
+                [
+                  'supabase',
+                  'Supabase Cloud',
+                  liveSupabase.totalObjects > 0 ? liveSupabase.totalObjects : null,
+                  Database,
+                ],
+                ['sessions', 'Sessions & Audit', totalSessions > 0 ? totalSessions : null, Activity],
+              ] as const
+            ).map(([id, label, count, Icon]) => {
+              const active = tab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => selectTab(id)}
+                  className={`cyber-dock-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 cursor-pointer ${
+                    active
+                      ? id === 'supabase'
+                        ? 'bg-gradient-to-r from-emerald-500/30 to-teal-500/30 border border-emerald-300/70 text-emerald-50 font-semibold shadow-[0_0_18px_-4px_rgba(52,211,153,0.6)]'
+                        : id === 'host'
+                          ? 'bg-gradient-to-r from-cyan-500/30 via-sky-500/30 to-indigo-500/35 border border-cyan-300/80 text-white font-semibold shadow-[0_0_20px_-4px_rgba(34,211,238,0.75)]'
+                          : 'cyber-dock-pill-active font-semibold'
+                      : 'text-cyan-100/85 border border-cyan-300/20 bg-slate-800/45 hover:border-cyan-300/45 hover:text-white'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 text-cyan-300" />
+                  <span>{label}</span>
+                  {count !== null && (
+                    <span
+                      className={`ml-0.5 rounded-full px-1.5 py-0.2 text-[10px] ${
+                        active ? 'bg-white/20 text-white' : 'bg-slate-900/70 text-cyan-200'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </nav>
+
+          {/* TAB: MASTER HOSTING PROTOCOLS, LOGIN PREVIEW, RBAC & LIVE TELEMETRY */}
+          {tab === 'host' && <AdminMasterHostTab onProtocolChanged={handleProtocolChanged} />}
 
           {/* TAB: SUPABASE STORAGE & DATABASE CONNECTIVITY */}
           {tab === 'supabase' && (
@@ -1062,6 +1280,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
               onCasesMutated={() => {
                 void loadCasesList();
                 if (selectedCaseId) void loadCaseDetail(selectedCaseId);
+                void loadLiveTelemetry();
               }}
             />
           )}
@@ -1069,13 +1288,13 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
           {/* TAB: SESSIONS, TIMER EXTENSIONS & AUDIT LOGS */}
           {tab === 'sessions' && <AdminSessionsAuditTab />}
 
-          {tab !== 'supabase' && tab !== 'sessions' && !detail && (
+          {tab !== 'host' && tab !== 'supabase' && tab !== 'sessions' && !detail && (
             <div className="cyber-dock-glass rounded-2xl py-16 text-center font-mono text-xs text-cyan-200 tracking-widest">
               SYNCHRONIZING CASE STUDIO DOSSIER...
             </div>
           )}
 
-          {tab !== 'supabase' && tab !== 'sessions' && detail && (
+          {tab !== 'host' && tab !== 'supabase' && tab !== 'sessions' && detail && (
             <>
               {/* Concise Interactive Case Command Header + 5-Pillar Readiness Tracker */}
               <div className="cyber-dock-glass rounded-2xl p-5 space-y-4">
@@ -1168,7 +1387,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                       <button
                         key={st.label}
                         type="button"
-                        onClick={() => setTab(st.target)}
+                        onClick={() => selectTab(st.target)}
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 border transition cursor-pointer ${
                           st.ok
                             ? 'border-emerald-400/45 bg-emerald-400/15 text-emerald-200 hover:bg-emerald-400/25'

@@ -8,7 +8,6 @@ import {
   Clock,
   FileSearch,
   Users,
-  Settings,
   LogOut,
   ChevronRight,
   CheckCircle2,
@@ -1053,24 +1052,13 @@ export default function CaseLibraryClient({
 
         <div className="flex items-center gap-3">
           {user.role === 'admin' && (
-            <>
-              <Link
-                href="/admin"
-                className="inline-flex items-center gap-2 rounded border border-[#c88a2e]/60 bg-[#c88a2e]/15 hover:bg-[#c88a2e]/25 px-3 py-1.5 font-mono text-xs text-[#e3a74c] transition"
-              >
-                <Settings className="w-3.5 h-3.5" />
-                CASE STUDIO CMS
-              </Link>
-              <Link
-                href="/admin/master-hosting"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded border border-[#22d3ee]/50 bg-[#0b1826] hover:border-[#22d3ee] px-3 py-1.5 font-mono text-xs text-[#67e8f9] transition"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                MASTER HOSTING ↗
-              </Link>
-            </>
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-2 rounded-lg border border-[#22d3ee]/60 bg-gradient-to-r from-[#0b1f2f] to-[#131d36] hover:border-[#67e8f9] px-3.5 py-1.5 font-mono text-xs font-semibold text-[#67e8f9] shadow-[0_0_16px_-6px_rgba(34,211,238,0.55)] transition"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-[#22d3ee]" />
+              ADMIN PORTAL
+            </Link>
           )}
 
           <div className="hidden sm:flex items-center gap-2.5 rounded border border-[#243248] bg-[#0e1420]/90 px-3 py-1.5">
@@ -1114,7 +1102,7 @@ export default function CaseLibraryClient({
               className="inline-flex items-center gap-2 rounded bg-[#9e1b24] hover:bg-[#b5222c] px-4 py-2 font-mono text-xs uppercase tracking-wider text-white font-semibold transition"
             >
               <FolderKanban className="w-4 h-4" />
-              CREATE OR MANAGE CASES
+              OPEN ADMIN PORTAL
             </Link>
           )}
         </div>

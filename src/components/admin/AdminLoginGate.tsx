@@ -181,11 +181,11 @@ export default function AdminLoginGate({
 
             <div className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/40 bg-cyan-500/15 px-3 py-1 font-mono text-[10px] tracking-[0.2em] text-cyan-100 uppercase">
               <Lock className="w-3 h-3 text-cyan-300" />
-              MASTER HOST CYBER DOCK LOGIN
+              SINGLE UNIFIED ADMIN PORTAL ACCESS
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Sign in with Administrator clearance to unlock the Neon Cyber Dock Case Studio,
-              Supabase Storage Vault, and Master Hosting Security Control Center.
+              One unified live Administrator login for Case Studio, Master Hosting Protocols,
+              Security Login Preview, Supabase Cloud Vault, and Sessions &amp; Governance Audit.
             </p>
           </div>
 

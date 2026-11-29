@@ -677,11 +677,11 @@ export default function InvestigationDashboard({
           {user.role === 'admin' && (
             <Link
               href="/admin"
-              className="hidden sm:inline-flex items-center gap-1 rounded border border-[#c88a2e]/50 bg-[#c88a2e]/10 hover:bg-[#c88a2e]/20 px-2.5 py-1.5 font-mono text-[10px] text-[#e3a74c]"
-              title="Open Administrator CMS"
+              className="hidden sm:inline-flex items-center gap-1 rounded border border-[#22d3ee]/50 bg-[#0b1826] hover:border-[#67e8f9] px-2.5 py-1.5 font-mono text-[10px] text-[#67e8f9]"
+              title="Open Unified Admin Portal"
             >
               <Settings className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">CMS</span>
+              <span className="hidden lg:inline">ADMIN</span>
             </Link>
           )}
 

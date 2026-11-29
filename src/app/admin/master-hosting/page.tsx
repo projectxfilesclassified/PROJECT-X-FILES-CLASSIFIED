@@ -1,30 +1,12 @@
-import { ensureSeeded } from '@/lib/db/seed';
-import { getCurrentUser, isAdmin } from '@/lib/auth';
-import {
-  getMasterHostProtocol,
-  toPublicHostProtocolStatus,
-} from '@/lib/security/master-host';
-import AdminLoginGate from '@/components/admin/AdminLoginGate';
-import MasterHostingPortalShell from '@/components/admin/MasterHostingPortalShell';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
-export default async function MasterHostingPage() {
-  await ensureSeeded();
-  const [user, protocol] = await Promise.all([
-    getCurrentUser(),
-    getMasterHostProtocol(),
-  ]);
-
-  if (!user || !isAdmin(user)) {
-    return (
-      <AdminLoginGate
-        currentUser={user}
-        hostStatus={toPublicHostProtocolStatus(protocol)}
-        redirectTo="/admin/master-hosting"
-      />
-    );
-  }
-
-  return <MasterHostingPortalShell adminUser={user} />;
+/**
+ * Single Admin Portal enforcement:
+ * Legacy /admin/master-hosting bookmarks redirect straight into the unified /admin portal
+ * with the live Master Hosting & Security Control Center tab active.
+ */
+export default function MasterHostingRedirectPage() {
+  redirect('/admin?tab=host');
 }
