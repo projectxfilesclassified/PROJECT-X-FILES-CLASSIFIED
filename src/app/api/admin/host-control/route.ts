@@ -24,6 +24,7 @@ import {
   MASTER_PROTOCOL_ID,
   toMasterHostProtocolView,
 } from '@/lib/security/master-host';
+import { syncMasterProtocolToSupabase } from '@/lib/supabase/cloud-store';
 import type { HostLockdownLevel, UserRole } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -269,6 +270,7 @@ export async function POST(request: Request) {
       .where(eq(schema.masterHostProtocols.id, MASTER_PROTOCOL_ID));
 
     const updated = await getMasterHostProtocol();
+    await syncMasterProtocolToSupabase(updated);
 
     await recordAuditLog({
       actorUserId: user.id,
@@ -321,6 +323,7 @@ export async function POST(request: Request) {
         updatedAt: new Date(),
       })
       .where(eq(schema.masterHostProtocols.id, MASTER_PROTOCOL_ID));
+    await syncMasterProtocolToSupabase(await getMasterHostProtocol());
 
     await recordAuditLog({
       actorUserId: user.id,
@@ -391,6 +394,7 @@ export async function POST(request: Request) {
           updatedAt: new Date(),
         })
         .where(eq(schema.masterHostProtocols.id, MASTER_PROTOCOL_ID));
+      await syncMasterProtocolToSupabase(await getMasterHostProtocol());
     }
 
     await recordAuditLog({
@@ -451,6 +455,7 @@ export async function POST(request: Request) {
         updatedAt: new Date(),
       })
       .where(eq(schema.masterHostProtocols.id, MASTER_PROTOCOL_ID));
+    await syncMasterProtocolToSupabase(await getMasterHostProtocol());
 
     await recordAuditLog({
       actorUserId: user.id,

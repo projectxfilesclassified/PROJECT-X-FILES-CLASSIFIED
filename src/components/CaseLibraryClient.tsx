@@ -1053,13 +1053,24 @@ export default function CaseLibraryClient({
 
         <div className="flex items-center gap-3">
           {user.role === 'admin' && (
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-2 rounded border border-[#c88a2e]/60 bg-[#c88a2e]/15 hover:bg-[#c88a2e]/25 px-3 py-1.5 font-mono text-xs text-[#e3a74c] transition"
-            >
-              <Settings className="w-3.5 h-3.5" />
-              ADMINISTRATOR CMS
-            </Link>
+            <>
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-2 rounded border border-[#c88a2e]/60 bg-[#c88a2e]/15 hover:bg-[#c88a2e]/25 px-3 py-1.5 font-mono text-xs text-[#e3a74c] transition"
+              >
+                <Settings className="w-3.5 h-3.5" />
+                CASE STUDIO CMS
+              </Link>
+              <Link
+                href="/admin/master-hosting"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded border border-[#22d3ee]/50 bg-[#0b1826] hover:border-[#22d3ee] px-3 py-1.5 font-mono text-xs text-[#67e8f9] transition"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                MASTER HOSTING ↗
+              </Link>
+            </>
           )}
 
           <div className="hidden sm:flex items-center gap-2.5 rounded border border-[#243248] bg-[#0e1420]/90 px-3 py-1.5">

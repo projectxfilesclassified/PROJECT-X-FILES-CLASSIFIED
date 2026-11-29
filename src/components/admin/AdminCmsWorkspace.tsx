@@ -25,6 +25,8 @@ import {
   Activity,
   Shield,
   LogOut,
+  ExternalLink,
+  Database,
 } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
 import type { ClientUser } from '@/lib/client-types';
@@ -33,11 +35,10 @@ import {
   EVIDENCE_SECTIONS,
   VIEWER_TYPES,
   type CaseValidationReport,
-  type MasterHostProtocolView,
   type ScoringConfig,
 } from '@/lib/types';
 import AdminSessionsAuditTab from './AdminSessionsAuditTab';
-import AdminMasterHostTab from './AdminMasterHostTab';
+import AdminSupabaseTab from './AdminSupabaseTab';
 
 interface AdminCaseSummary {
   id: string;
@@ -64,44 +65,42 @@ interface AdminCaseDetail {
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 type AdminTab =
-  | 'master_host'
   | 'config'
   | 'suspects'
   | 'evidence'
   | 'timeline'
   | 'solution'
   | 'validate'
+  | 'supabase'
   | 'sessions';
 
 export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser }) {
   const [cases, setCases] = useState<AdminCaseSummary[]>([]);
   const [selectedCaseId, setSelectedCaseId] = useState<string>('');
   const [detail, setDetail] = useState<AdminCaseDetail | null>(null);
-  const [tab, setTab] = useState<AdminTab>('master_host');
-  const [hostProtocol, setHostProtocol] = useState<MasterHostProtocolView | null>(null);
-  const [masterElevated, setMasterElevated] = useState(false);
+  const [tab, setTab] = useState<AdminTab>('config');
   const [banner, setBanner] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const handleProtocolChanged = useCallback(
-    (p: MasterHostProtocolView, elevated: boolean) => {
-      setHostProtocol(p);
-      setMasterElevated(elevated);
-    },
-    [],
-  );
 
   async function handleAdminSignOut() {
     await fetch('/api/auth/logout', { method: 'POST' });
     window.location.href = '/admin';
   }
 
-  // Create Case Modal
+  // Create Case Modal (Full Supabase-Backed Case Creation Studio)
   const [creatingOpen, setCreatingOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newCaseNum, setNewCaseNum] = useState('');
+  const [newSubtitle, setNewSubtitle] = useState('');
+  const [newClassification, setNewClassification] = useState('RESTRICTED — HOMICIDE DIVISION');
+  const [newDifficulty, setNewDifficulty] = useState<'standard' | 'advanced' | 'expert'>('standard');
+  const [newPriceUsd, setNewPriceUsd] = useState('24.99');
+  const [newDurationHours, setNewDurationHours] = useState(4);
   const [newVictim, setNewVictim] = useState('');
   const [newLocation, setNewLocation] = useState('');
+  const [newIncidentDate, setNewIncidentDate] = useState('');
+  const [newSummary, setNewSummary] = useState('');
+  const [newInitialFiles, setNewInitialFiles] = useState<File[]>([]);
 
   // Editable Case Config
   const [cfg, setCfg] = useState({
@@ -278,14 +277,22 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
     setBusy(true);
     setBanner(null);
     try {
+      const parsedPriceCents = Math.max(0, Math.round(Number(newPriceUsd || '19.99') * 100));
       const res = await fetch('/api/admin/cases', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: newTitle,
           caseNumber: newCaseNum || undefined,
+          subtitle: newSubtitle || undefined,
+          classification: newClassification || undefined,
+          difficulty: newDifficulty,
+          priceCents: parsedPriceCents,
+          defaultDurationSeconds: Math.max(600, Math.round(Number(newDurationHours || 4) * 3600)),
           victimName: newVictim || 'Unidentified Victim',
           incidentLocation: newLocation || 'Undisclosed Location',
+          incidentDate: newIncidentDate || undefined,
+          summary: newSummary || undefined,
         }),
       });
       const data = await res.json();
@@ -293,14 +300,79 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
         setBanner({ kind: 'err', text: data.error || 'Failed to create case.' });
         return;
       }
+
+      const createdCaseId: string = data.case.id;
+      let uploadedCount = 0;
+
+      if (newInitialFiles.length > 0) {
+        const fd = new FormData();
+        fd.append('section', 'original_case_files');
+        fd.append('classification', 'CONFIDENTIAL');
+        fd.append('tags', 'initial-dossier');
+        for (const f of newInitialFiles) fd.append('files', f);
+        const upRes = await fetch(`/api/admin/cases/${createdCaseId}/evidence/bulk`, {
+          method: 'POST',
+          body: fd,
+        });
+        if (upRes.ok) {
+          const upJson = await upRes.json();
+          uploadedCount = upJson.created?.length ?? 0;
+        }
+      }
+
       setCreatingOpen(false);
       setNewTitle('');
       setNewCaseNum('');
+      setNewSubtitle('');
+      setNewClassification('RESTRICTED — HOMICIDE DIVISION');
+      setNewDifficulty('standard');
+      setNewPriceUsd('24.99');
+      setNewDurationHours(4);
       setNewVictim('');
       setNewLocation('');
+      setNewIncidentDate('');
+      setNewSummary('');
+      setNewInitialFiles([]);
+
       await loadCasesList();
-      setSelectedCaseId(data.case.id);
-      setBanner({ kind: 'ok', text: `Created draft case "${data.case.title}" (${data.case.caseNumber}).` });
+      setSelectedCaseId(createdCaseId);
+      setTab('config');
+      setBanner({
+        kind: 'ok',
+        text: `Created case "${data.case.title}" (${data.case.caseNumber})${
+          uploadedCount > 0 ? ` + uploaded ${uploadedCount} file(s)` : ''
+        } · ${
+          data.supabaseSync?.synced
+            ? 'Synced to Supabase Cloud Storage.'
+            : 'Saved to database.'
+        }`,
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDeleteSelectedCase() {
+    if (!selectedCaseId || !detail) return;
+    if (!window.confirm(`Delete case "${detail.case.title}" (${detail.case.caseNumber}) and purge its Supabase storage folder?`)) {
+      return;
+    }
+    setBusy(true);
+    setBanner(null);
+    try {
+      const res = await fetch(`/api/admin/cases/${selectedCaseId}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        setBanner({ kind: 'err', text: data.error || 'Failed to delete case.' });
+        return;
+      }
+      setDetail(null);
+      setSelectedCaseId('');
+      await loadCasesList();
+      setBanner({
+        kind: 'ok',
+        text: `Case deleted and purged ${data.deletedSupabaseObjects ?? 0} Supabase Cloud storage object(s).`,
+      });
     } finally {
       setBusy(false);
     }
@@ -613,24 +685,18 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
         </div>
 
         <div className="flex items-center gap-2.5 font-mono text-[11px]">
-          <button
-            type="button"
-            onClick={() => setTab('master_host')}
-            className={`hidden md:inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-[10px] uppercase cursor-pointer transition ${
-              hostProtocol?.lockdownLevel === 'lockdown'
-                ? 'border-[#dc2626] bg-[#9e1b24]/30 text-[#fca5a5]'
-                : hostProtocol?.lockdownLevel === 'elevated'
-                  ? 'border-[#e3a74c] bg-[#c88a2e]/20 text-[#fcd34d]'
-                  : 'border-[#22d3ee]/45 bg-[#0b1622] text-[#67e8f9]'
-            }`}
-            title="Open Master Hosting Protocols & Security Login Console"
+          <Link
+            href="/admin/master-hosting"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded border border-[#22d3ee]/55 bg-[#0b1826] hover:border-[#22d3ee] hover:bg-[#0e2236] px-3 py-1.5 text-[11px] font-semibold uppercase text-[#67e8f9] transition"
+            title="Open Master Hosting & Security Control Center in an Independent Tab"
           >
-            <Shield className="w-3 h-3" />
-            HOST v{hostProtocol?.protocolVersion ?? 1} ·{' '}
-            {hostProtocol?.lockdownLevel ?? 'normal'}
-            {masterElevated ? ' · ELEVATED' : ''}
-          </button>
-          <span className="hidden sm:inline text-[#7f8ca1]">
+            <Shield className="w-3.5 h-3.5" />
+            MASTER HOSTING &amp; SECURITY
+            <ExternalLink className="w-3 h-3 opacity-80" />
+          </Link>
+          <span className="hidden lg:inline text-[#7f8ca1]">
             {adminUser.displayName} ({adminUser.badgeNumber})
           </span>
           <button
@@ -638,7 +704,7 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
             onClick={() => setCreatingOpen(true)}
             className="inline-flex items-center gap-1.5 rounded bg-[#9e1b24] hover:bg-[#b8202b] px-3 py-1.5 font-mono text-xs font-semibold text-white cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" /> NEW CASE
+            <Plus className="w-3.5 h-3.5" /> ADD NEW CASE
           </button>
           <button
             type="button"
@@ -654,8 +720,17 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
         {/* Left Case Selector Sidebar */}
         <aside className="lg:w-72 border-b lg:border-b-0 lg:border-r border-[#212836] bg-[#0b0e14] p-3.5 space-y-2.5">
-          <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#728096] px-1">
-            CONFIGURABLE CASES ({cases.length})
+          <div className="flex items-center justify-between px-1">
+            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#728096]">
+              CONFIGURABLE CASES ({cases.length})
+            </div>
+            <button
+              type="button"
+              onClick={() => setCreatingOpen(true)}
+              className="font-mono text-[10px] text-[#67e8f9] hover:text-white uppercase cursor-pointer"
+            >
+              + ADD
+            </button>
           </div>
 
           <div className="space-y-1.5">
@@ -713,54 +788,62 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
             </div>
           )}
 
-          {/* Always-Available Navigation Tabs (Master Host & Sessions never block on case detail) */}
-          <div className="flex flex-wrap gap-1.5 border-b border-[#222937] pb-2 font-mono text-xs">
-            {(
-              [
-                ['master_host', 'Master Hosting & Security', Shield],
-                ['config', 'Config & Scoring', Sliders],
-                ['suspects', `Suspects (${detail?.suspects.length ?? 0})`, Users],
-                ['evidence', `Evidence & Bulk Upload (${detail?.evidence.length ?? 0})`, FileSearch],
-                ['timeline', `Timeline (${detail?.timelineEvents.length ?? 0})`, CalendarClock],
-                ['solution', 'Confidential Solution', KeyRound],
-                ['validate', 'Validation Tests', FlaskConical],
-                ['sessions', 'Sessions, Extensions & Audit', Activity],
-              ] as const
-            ).map(([id, label, Icon]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTab(id)}
-                className={`inline-flex items-center gap-1.5 rounded px-3 py-2 transition cursor-pointer ${
-                  tab === id
-                    ? id === 'solution'
-                      ? 'bg-[#9e1b24] text-white font-semibold'
-                      : id === 'master_host'
-                        ? 'bg-[#0b1f2e] text-[#67e8f9] border border-[#22d3ee]/60 font-semibold'
-                        : 'bg-[#1a2130] text-[#e3a74c] border border-[#c88a2e]/50 font-semibold'
-                    : 'text-[#8d99ad] hover:bg-[#121620] hover:text-white'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" /> {label}
-              </button>
-            ))}
+          {/* Case Studio Navigation Tabs (Master Hosting lives in its own independent tab /admin/master-hosting) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#222937] pb-2 font-mono text-xs">
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ['config', 'Config & Scoring', Sliders],
+                  ['suspects', `Suspects (${detail?.suspects.length ?? 0})`, Users],
+                  ['evidence', `Evidence & Bulk Upload (${detail?.evidence.length ?? 0})`, FileSearch],
+                  ['timeline', `Timeline (${detail?.timelineEvents.length ?? 0})`, CalendarClock],
+                  ['solution', 'Confidential Solution', KeyRound],
+                  ['validate', 'Validation Tests', FlaskConical],
+                  ['supabase', 'Supabase Storage & DB', Database],
+                  ['sessions', 'Sessions, Extensions & Audit', Activity],
+                ] as const
+              ).map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTab(id)}
+                  className={`inline-flex items-center gap-1.5 rounded px-3 py-2 transition cursor-pointer ${
+                    tab === id
+                      ? id === 'solution'
+                        ? 'bg-[#9e1b24] text-white font-semibold'
+                        : id === 'supabase'
+                          ? 'bg-[#0b231e] text-[#6ee7b7] border border-[#2e7d5b]/70 font-semibold'
+                          : 'bg-[#1a2130] text-[#e3a74c] border border-[#c88a2e]/50 font-semibold'
+                      : 'text-[#8d99ad] hover:bg-[#121620] hover:text-white'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" /> {label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* TAB 0: MASTER HOSTING PROTOCOLS & SECURITY LOGIN PREVIEW */}
-          {tab === 'master_host' && (
-            <AdminMasterHostTab onProtocolChanged={handleProtocolChanged} />
+          {/* TAB: SUPABASE STORAGE & DATABASE CONNECTIVITY */}
+          {tab === 'supabase' && (
+            <AdminSupabaseTab
+              selectedCaseId={selectedCaseId}
+              onCasesMutated={() => {
+                void loadCasesList();
+                if (selectedCaseId) void loadCaseDetail(selectedCaseId);
+              }}
+            />
           )}
 
-          {/* TAB 7: SESSIONS, TIMER EXTENSIONS & AUDIT LOGS */}
+          {/* TAB: SESSIONS, TIMER EXTENSIONS & AUDIT LOGS */}
           {tab === 'sessions' && <AdminSessionsAuditTab />}
 
-          {tab !== 'master_host' && tab !== 'sessions' && !detail && (
+          {tab !== 'supabase' && tab !== 'sessions' && !detail && (
             <div className="py-16 text-center font-mono text-xs text-[#7f8ca1]">
               LOADING CASE CONFIGURATION DOSSIER...
             </div>
           )}
 
-          {tab !== 'master_host' && tab !== 'sessions' && detail && (
+          {tab !== 'supabase' && tab !== 'sessions' && detail && (
             <>
               {/* Case Action Toolbar */}
               <div className="rounded-lg border border-[#242c3b] bg-[#10141c] p-4 flex flex-wrap items-center justify-between gap-3">
@@ -814,6 +897,18 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
                       className="inline-flex items-center gap-1.5 rounded border border-[#475569] bg-[#1b2230] hover:bg-[#273145] px-3 py-1.5 font-mono text-xs text-[#cbd5e1] cursor-pointer"
                     >
                       <Archive className="w-3.5 h-3.5" /> ARCHIVE
+                    </button>
+                  )}
+
+                  {detail.case.status !== 'published' && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleDeleteSelectedCase()}
+                      className="inline-flex items-center gap-1 rounded border border-[#dc2626]/60 bg-[#9e1b24]/20 hover:bg-[#9e1b24]/40 px-2.5 py-1.5 font-mono text-xs text-[#fca5a5] cursor-pointer"
+                      title="Delete Draft Case & Purge Supabase Storage"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
@@ -1731,58 +1826,189 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
         </main>
       </div>
 
-      {/* Create New Case Modal */}
+      {/* Create New Case Modal (Full Supabase-Backed Case Creation Studio) */}
       {creatingOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <form
             onSubmit={handleCreateCase}
-            className="max-w-lg w-full rounded-lg border border-[#2f394e] bg-[#0f131b] p-6 space-y-4 text-xs"
+            className="max-w-2xl w-full rounded-xl border border-[#22d3ee]/45 bg-[#0c111b] p-6 space-y-4 text-xs shadow-2xl my-auto"
           >
-            <div className="font-mono text-xs uppercase tracking-[0.18em] text-[#e3a74c] font-semibold">
-              CREATE NEW MURDER MYSTERY CASE
-            </div>
-            <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2 border-b border-[#1f2c40] pb-3">
               <div>
-                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">CASE TITLE</label>
+                <div className="font-mono text-xs uppercase tracking-[0.18em] text-[#67e8f9] font-semibold">
+                  ADD NEW MURDER MYSTERY CASE (SUPABASE CLOUD SYNCED)
+                </div>
+                <p className="text-[11px] text-[#8d9cb4] mt-0.5">
+                  Persists case metadata &amp; initial private files directly into Supabase Cloud
+                  Storage (<span className="font-mono text-[#e3a74c]">casefiles-private</span>).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreatingOpen(false)}
+                className="font-mono text-base text-[#7f8ca1] hover:text-white cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="sm:col-span-2">
+                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
+                  CASE TITLE *
+                </label>
                 <input
                   required
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="e.g. The Glasshouse Observatory Murder"
-                  className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 text-white"
+                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 text-white"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">CASE CODE</label>
-                  <input
-                    value={newCaseNum}
-                    onChange={(e) => setNewCaseNum(e.target.value)}
-                    placeholder="CF-2026-109"
-                    className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 font-mono text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">VICTIM NAME</label>
-                  <input
-                    value={newVictim}
-                    onChange={(e) => setNewVictim(e.target.value)}
-                    placeholder="Prof. Adrian Bell"
-                    className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 text-white"
-                  />
-                </div>
-              </div>
+
               <div>
-                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">INCIDENT LOCATION</label>
+                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">CASE CODE</label>
+                <input
+                  value={newCaseNum}
+                  onChange={(e) => setNewCaseNum(e.target.value)}
+                  placeholder="CF-2026-109"
+                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 font-mono text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
+                  CLASSIFICATION
+                </label>
+                <input
+                  value={newClassification}
+                  onChange={(e) => setNewClassification(e.target.value)}
+                  placeholder="RESTRICTED — HOMICIDE DIVISION"
+                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 font-mono text-white"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">SUBTITLE</label>
+                <input
+                  value={newSubtitle}
+                  onChange={(e) => setNewSubtitle(e.target.value)}
+                  placeholder="e.g. Locked-Dome Sabotage During the Winter Solstice Eclipse"
+                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">VICTIM NAME</label>
+                <input
+                  value={newVictim}
+                  onChange={(e) => setNewVictim(e.target.value)}
+                  placeholder="Prof. Adrian Bell"
+                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
+                  INCIDENT LOCATION
+                </label>
                 <input
                   value={newLocation}
                   onChange={(e) => setNewLocation(e.target.value)}
                   placeholder="North Ridge Observatory"
-                  className="w-full rounded border border-[#2a3345] bg-[#090b10] px-3 py-2 text-white"
+                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 text-white"
                 />
               </div>
+
+              <div className="grid grid-cols-3 gap-2 sm:col-span-2">
+                <div>
+                  <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
+                    DIFFICULTY
+                  </label>
+                  <select
+                    value={newDifficulty}
+                    onChange={(e) =>
+                      setNewDifficulty(e.target.value as 'standard' | 'advanced' | 'expert')
+                    }
+                    className="w-full rounded border border-[#2a3345] bg-[#070a10] px-2.5 py-2 font-mono text-white"
+                  >
+                    <option value="standard">STANDARD</option>
+                    <option value="advanced">ADVANCED</option>
+                    <option value="expert">EXPERT</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
+                    PRICE (USD)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={newPriceUsd}
+                    onChange={(e) => setNewPriceUsd(e.target.value)}
+                    className="w-full rounded border border-[#2a3345] bg-[#070a10] px-2.5 py-2 font-mono text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
+                    WINDOW (HRS)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="24"
+                    value={newDurationHours}
+                    onChange={(e) => setNewDurationHours(Number(e.target.value))}
+                    className="w-full rounded border border-[#2a3345] bg-[#070a10] px-2.5 py-2 font-mono text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
+                  INCIDENT DATE / TIME
+                </label>
+                <input
+                  value={newIncidentDate}
+                  onChange={(e) => setNewIncidentDate(e.target.value)}
+                  placeholder="2026-12-21 22:45 UTC"
+                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 font-mono text-white"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block font-mono text-[10px] text-[#8b98ae] mb-1">
+                  PUBLIC COMMERCIAL SUMMARY (SPOILER-FREE)
+                </label>
+                <textarea
+                  rows={2}
+                  value={newSummary}
+                  onChange={(e) => setNewSummary(e.target.value)}
+                  placeholder="Concise hook displayed in the Case Catalog and SEO product page..."
+                  className="w-full rounded border border-[#2a3345] bg-[#070a10] px-3 py-2 text-white"
+                />
+              </div>
+
+              <div className="sm:col-span-2 rounded-lg border border-[#22324c] bg-[#080d16] p-3 space-y-1.5">
+                <label className="block font-mono text-[10px] text-[#67e8f9] uppercase">
+                  INITIAL EVIDENCE FILES TO UPLOAD DIRECTLY TO SUPABASE STORAGE (OPTIONAL)
+                </label>
+                <input
+                  type="file"
+                  multiple
+                  onChange={(e) => setNewInitialFiles(Array.from(e.target.files ?? []))}
+                  className="w-full text-[11px] font-mono text-[#cbd5e1]"
+                />
+                {newInitialFiles.length > 0 && (
+                  <div className="font-mono text-[10px] text-[#86efac]">
+                    {newInitialFiles.length} file(s) queued for private Supabase Storage upload.
+                  </div>
+                )}
+              </div>
             </div>
-            <div className="flex justify-end gap-2 pt-2">
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#1f2c40]">
               <button
                 type="button"
                 onClick={() => setCreatingOpen(false)}
@@ -1793,9 +2019,9 @@ export default function AdminCmsWorkspace({ adminUser }: { adminUser: ClientUser
               <button
                 type="submit"
                 disabled={busy}
-                className="rounded bg-[#9e1b24] hover:bg-[#b8202b] px-4 py-2 font-mono text-xs font-bold text-white cursor-pointer"
+                className="rounded bg-[#9e1b24] hover:bg-[#b8202b] disabled:opacity-50 px-5 py-2 font-mono text-xs font-bold text-white cursor-pointer"
               >
-                CREATE DRAFT CASE
+                {busy ? 'CREATING & SYNCING TO SUPABASE...' : 'CREATE CASE & SYNC TO SUPABASE'}
               </button>
             </div>
           </form>

@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { getDb, schema } from '@/lib/db';
 import { extractRequestIp, getCurrentUser, isAdmin, recordAuditLog } from '@/lib/auth';
 import { putPrivateObject } from '@/lib/storage';
+import { syncCaseBundleToSupabase } from '@/lib/supabase/cloud-store';
 import type { EvidenceClassification, EvidenceSection, EvidenceViewerType } from '@/lib/types';
 
 function inferViewerType(filename: string, mimeType: string): EvidenceViewerType {
@@ -232,5 +233,6 @@ export async function POST(
     ipAddress: extractRequestIp(request),
   });
 
-  return NextResponse.json({ ok: true, created: createdItems }, { status: 201 });
+  const supabaseSync = await syncCaseBundleToSupabase(caseId);
+  return NextResponse.json({ ok: true, created: createdItems, supabaseSync }, { status: 201 });
 }

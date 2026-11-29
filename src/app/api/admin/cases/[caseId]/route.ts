@@ -5,6 +5,10 @@ import { getDb, schema } from '@/lib/db';
 import { extractRequestIp, getCurrentUser, isAdmin, recordAuditLog } from '@/lib/auth';
 import { runCaseValidationSuite } from '@/lib/validation/case-validator';
 import { generateSignedAssetUrl } from '@/lib/storage';
+import {
+  deleteCaseFromSupabaseCloud,
+  syncCaseBundleToSupabase,
+} from '@/lib/supabase/cloud-store';
 
 const updateCaseSchema = z.object({
   title: z.string().min(2).max(150).optional(),
@@ -139,6 +143,8 @@ export async function PUT(
       ? `CASE_STATUS_${parsed.data.status.toUpperCase()}`
       : 'CASE_UPDATED';
 
+  const supabaseSync = await syncCaseBundleToSupabase(caseId);
+
   await recordAuditLog({
     actorUserId: user.id,
     actorRole: user.role,
@@ -146,11 +152,11 @@ export async function PUT(
     targetType: 'case',
     targetId: caseId,
     caseId,
-    details: { changedFields: Object.keys(parsed.data) },
+    details: { changedFields: Object.keys(parsed.data), supabaseSynced: supabaseSync.synced },
     ipAddress: extractRequestIp(request),
   });
 
-  return NextResponse.json({ case: updated[0] });
+  return NextResponse.json({ case: updated[0], supabaseSync });
 }
 
 export async function DELETE(
@@ -166,6 +172,7 @@ export async function DELETE(
   const db = await getDb();
 
   await db.delete(schema.cases).where(eq(schema.cases.id, caseId));
+  const cloudCleanup = await deleteCaseFromSupabaseCloud(caseId);
 
   await recordAuditLog({
     actorUserId: user.id,
@@ -174,8 +181,9 @@ export async function DELETE(
     targetType: 'case',
     targetId: caseId,
     caseId,
+    details: { deletedSupabaseObjects: cloudCleanup.deletedObjects },
     ipAddress: extractRequestIp(request),
   });
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, deletedSupabaseObjects: cloudCleanup.deletedObjects });
 }

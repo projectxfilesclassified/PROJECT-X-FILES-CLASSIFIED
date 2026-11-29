@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { getDb, schema } from '@/lib/db';
 import { hashPassword } from '@/lib/auth';
 import { putPrivateObject } from '@/lib/storage';
+import { hydrateFromSupabaseCloud } from '@/lib/supabase/cloud-store';
 import {
   generateCctvReelBuffer,
   generateCrimeSceneBlueprintSvg,
@@ -1942,10 +1943,12 @@ All corridor doors to Car 4 were magnetically locked from **01:15 to 02:10** dur
 
 export async function ensureSeeded(): Promise<void> {
   if (!globalForSeed.__caseFilesSeedPromise) {
-    globalForSeed.__caseFilesSeedPromise = seedDatabase().catch((err) => {
-      globalForSeed.__caseFilesSeedPromise = undefined;
-      throw err;
-    });
+    globalForSeed.__caseFilesSeedPromise = seedDatabase()
+      .then(() => hydrateFromSupabaseCloud().then(() => undefined))
+      .catch((err) => {
+        globalForSeed.__caseFilesSeedPromise = undefined;
+        throw err;
+      });
   }
   await globalForSeed.__caseFilesSeedPromise;
 }

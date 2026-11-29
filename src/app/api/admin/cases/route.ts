@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { getDb, schema } from '@/lib/db';
 import { ensureSeeded } from '@/lib/db/seed';
 import { extractRequestIp, getCurrentUser, isAdmin, recordAuditLog } from '@/lib/auth';
+import { syncCaseBundleToSupabase } from '@/lib/supabase/cloud-store';
 import { DEFAULT_SCORING_CONFIG } from '@/lib/types';
 
 const createCaseSchema = z.object({
@@ -141,6 +142,8 @@ export async function POST(request: Request) {
     updatedBy: user.id,
   });
 
+  const supabaseSync = await syncCaseBundleToSupabase(caseId);
+
   await recordAuditLog({
     actorUserId: user.id,
     actorRole: user.role,
@@ -148,9 +151,9 @@ export async function POST(request: Request) {
     targetType: 'case',
     targetId: caseId,
     caseId,
-    details: { title: d.title, caseNumber },
+    details: { title: d.title, caseNumber, supabaseSynced: supabaseSync.synced },
     ipAddress: extractRequestIp(request),
   });
 
-  return NextResponse.json({ case: inserted[0] }, { status: 201 });
+  return NextResponse.json({ case: inserted[0], supabaseSync }, { status: 201 });
 }

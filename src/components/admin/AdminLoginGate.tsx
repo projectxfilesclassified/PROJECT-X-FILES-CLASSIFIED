@@ -11,9 +11,11 @@ import type { PublicHostProtocolStatus } from '@/lib/types';
 export default function AdminLoginGate({
   currentUser,
   hostStatus,
+  redirectTo = '/admin',
 }: {
   currentUser: ClientUser | null;
   hostStatus: PublicHostProtocolStatus;
+  redirectTo?: string;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState('admin@casefiles.local');
@@ -57,8 +59,8 @@ export default function AdminLoginGate({
         return;
       }
 
-      // Reload /admin cleanly with the fresh signed admin cookie
-      window.location.href = '/admin';
+      // Reload target portal cleanly with the fresh signed admin cookie
+      window.location.href = redirectTo;
     } catch {
       setError('Network error while contacting the Master Host authentication gateway.');
     } finally {
@@ -75,7 +77,7 @@ export default function AdminLoginGate({
     setBusy(true);
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
-      window.location.href = '/admin';
+      window.location.href = redirectTo;
     } finally {
       setBusy(false);
     }

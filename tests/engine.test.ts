@@ -31,6 +31,7 @@ import {
 import {
   createSignedAssetToken,
   getPrivateObject,
+  listPrivateObjects,
   putPrivateObject,
   verifySignedAssetToken,
 } from '@/lib/storage';
@@ -85,6 +86,8 @@ describe('THE CASE FILES — Core Engine, Security & Published Case Validation',
     const retrieved = await getPrivateObject(stored.storageKey);
     expect(retrieved.toString('utf8')).toBe('CONFIDENTIAL FORENSIC PAYLOAD');
     expect(stored.sha256).toHaveLength(64);
+    const listed = await listPrivateObjects('test-case');
+    expect(listed.some((o) => o.key === 'test-case/doc.txt')).toBe(true);
   });
 
   it('enforces purchase entitlement gating and admin preview RBAC', async () => {

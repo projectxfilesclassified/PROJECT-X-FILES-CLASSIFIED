@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { getDb, schema } from '@/lib/db';
 import { extractRequestIp, getCurrentUser, isAdmin, recordAuditLog } from '@/lib/auth';
 import { getPrivateObject, putPrivateObject } from '@/lib/storage';
+import { syncCaseBundleToSupabase } from '@/lib/supabase/cloud-store';
 
 export async function POST(
   request: Request,
@@ -193,5 +194,6 @@ export async function POST(
     ipAddress: extractRequestIp(request),
   });
 
+  await syncCaseBundleToSupabase(newCaseId);
   return NextResponse.json({ case: insertedCase[0] }, { status: 201 });
 }

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { getDb, schema } from '@/lib/db';
 import { extractRequestIp, getCurrentUser, isAdmin, recordAuditLog } from '@/lib/auth';
+import { syncCaseBundleToSupabase } from '@/lib/supabase/cloud-store';
 
 export async function PUT(
   request: Request,
@@ -75,5 +76,6 @@ export async function PUT(
     ipAddress: extractRequestIp(request),
   });
 
+  await syncCaseBundleToSupabase(caseId);
   return NextResponse.json({ ok: true, solution: saved });
 }

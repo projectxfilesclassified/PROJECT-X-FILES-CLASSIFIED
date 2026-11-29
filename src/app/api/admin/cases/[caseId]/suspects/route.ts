@@ -5,6 +5,7 @@ import { getDb, schema } from '@/lib/db';
 import { extractRequestIp, getCurrentUser, isAdmin, recordAuditLog } from '@/lib/auth';
 import { generateSuspectPortraitSvg } from '@/lib/db/asset-generators';
 import { putPrivateObject } from '@/lib/storage';
+import { syncCaseBundleToSupabase } from '@/lib/supabase/cloud-store';
 
 export async function POST(
   request: Request,
@@ -168,6 +169,7 @@ export async function POST(
     ipAddress: extractRequestIp(request),
   });
 
+  await syncCaseBundleToSupabase(caseId);
   return NextResponse.json({ ok: true, suspect: record });
 }
 

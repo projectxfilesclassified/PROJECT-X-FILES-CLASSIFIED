@@ -49,3 +49,11 @@ CREATE INDEX IF NOT EXISTS login_security_events_created_idx
 
 ALTER TABLE master_host_protocols ENABLE ROW LEVEL SECURITY;
 ALTER TABLE login_security_events ENABLE ROW LEVEL SECURITY;
+
+-- Grant full operational privileges to Supabase service_role (sb_secret_... API access)
+-- while keeping anon and authenticated PostgREST roles strictly blocked by RLS.
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
+

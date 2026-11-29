@@ -269,6 +269,114 @@ export async function privateObjectExists(storageKey: string): Promise<boolean> 
   }
 }
 
+export function getStorageDriverName(): 'local' | 's3' | 'supabase' {
+  return getStorageDriver();
+}
+
+export interface ListedStorageObject {
+  key: string;
+  name: string;
+  byteSize: number;
+  mimeType: string;
+  updatedAt: string | null;
+}
+
+async function listLocalRecursive(root: string, currentDir: string, out: ListedStorageObject[]) {
+  let entries;
+  try {
+    entries = await fs.readdir(currentDir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    const full = path.join(currentDir, entry.name);
+    if (entry.isDirectory()) {
+      await listLocalRecursive(root, full, out);
+    } else if (entry.isFile()) {
+      const stat = await fs.stat(full);
+      const rel = path.relative(root, full).replace(/\\/g, '/');
+      out.push({
+        key: rel,
+        name: entry.name,
+        byteSize: stat.size,
+        mimeType: 'application/octet-stream',
+        updatedAt: stat.mtime.toISOString(),
+      });
+    }
+  }
+}
+
+async function listSupabaseRecursive(
+  url: string,
+  serviceKey: string,
+  bucket: string,
+  prefix: string,
+  out: ListedStorageObject[],
+  depth = 0,
+): Promise<void> {
+  if (depth > 4) return;
+  const res = await fetch(`${url}/storage/v1/object/list/${encodeURIComponent(bucket)}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${serviceKey}`,
+      apikey: serviceKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      prefix,
+      limit: 200,
+      offset: 0,
+      sortBy: { column: 'name', order: 'asc' },
+    }),
+  });
+  if (!res.ok) return;
+  const rows = (await res.json()) as Array<{
+    name: string;
+    id: string | null;
+    updated_at: string | null;
+    metadata?: { size?: number; mimetype?: string } | null;
+  }>;
+
+  for (const item of rows) {
+    if (!item.name || item.name === '.emptyFolderPlaceholder') continue;
+    const childPath = prefix ? `${prefix.replace(/\/+$/, '')}/${item.name}` : item.name;
+    if (item.id === null) {
+      await listSupabaseRecursive(url, serviceKey, bucket, childPath, out, depth + 1);
+    } else {
+      out.push({
+        key: childPath,
+        name: item.name,
+        byteSize: Number(item.metadata?.size ?? 0),
+        mimeType: String(item.metadata?.mimetype ?? 'application/octet-stream'),
+        updatedAt: item.updated_at ?? null,
+      });
+    }
+  }
+}
+
+export async function listPrivateObjects(prefix = ''): Promise<ListedStorageObject[]> {
+  const driver = getStorageDriver();
+  const cleanPrefix = prefix.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+
+  if (driver === 'supabase') {
+    await ensureSupabasePrivateBucket();
+    const { url, serviceKey, bucket } = getSupabaseStorageConfig();
+    const out: ListedStorageObject[] = [];
+    await listSupabaseRecursive(url, serviceKey, bucket, cleanPrefix, out);
+    return out;
+  }
+
+  if (driver === 'local') {
+    const root = getLocalStorageRoot();
+    const targetDir = cleanPrefix ? path.join(root, cleanPrefix) : root;
+    const out: ListedStorageObject[] = [];
+    await listLocalRecursive(root, targetDir, out);
+    return out;
+  }
+
+  return [];
+}
+
 export async function deletePrivateObject(storageKey: string): Promise<void> {
   const safeKey = sanitizeStorageKey(storageKey);
   const driver = getStorageDriver();
