@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useCallback, useState } from 'react';
@@ -46,13 +47,12 @@ export default function MasterHostingPortalShell({ adminUser }: { adminUser: Cli
 
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[10px] uppercase font-semibold ${
-              hostProtocol?.lockdownLevel === 'lockdown'
-                ? 'border-rose-400/70 bg-rose-500/20 text-rose-100 shadow-[0_0_16px_-4px_rgba(244,63,94,0.65)]'
-                : hostProtocol?.lockdownLevel === 'elevated'
-                  ? 'border-amber-300/70 bg-amber-500/20 text-amber-100 shadow-[0_0_16px_-4px_rgba(251,191,36,0.5)]'
-                  : 'border-cyan-300/55 bg-cyan-500/15 text-cyan-100 shadow-[0_0_16px_-4px_rgba(34,211,238,0.5)]'
-            }`}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[10px] uppercase font-semibold ${hostProtocol?.lockdownLevel === 'lockdown'
+              ? 'border-rose-400/70 bg-rose-500/20 text-rose-100 shadow-[0_0_16px_-4px_rgba(244,63,94,0.65)]'
+              : hostProtocol?.lockdownLevel === 'elevated'
+                ? 'border-amber-300/70 bg-amber-500/20 text-amber-100 shadow-[0_0_16px_-4px_rgba(251,191,36,0.5)]'
+                : 'border-cyan-300/55 bg-cyan-500/15 text-cyan-100 shadow-[0_0_16px_-4px_rgba(34,211,238,0.5)]'
+              }`}
           >
             <Shield className="w-3.5 h-3.5" />
             PROTOCOL v{hostProtocol?.protocolVersion ?? 1} ·{' '}
