@@ -42,8 +42,32 @@ function getStorageDriver(): 'local' | 's3' | 'supabase' {
 
 function getLocalStorageRoot(): string {
   ensureEnvLoaded();
-  const configured = process.env.LOCAL_STORAGE_DIR?.trim() || './storage/private';
+  const defaultDir =
+    process.env.VERCEL === '1' ? '/tmp/casefiles-storage' : './storage/private';
+  const configured = process.env.LOCAL_STORAGE_DIR?.trim() || defaultDir;
   return path.isAbsolute(configured) ? configured : path.join(process.cwd(), configured);
+}
+
+let supabaseUnreachableUntil = 0;
+
+function isSupabaseTemporarilyUnreachable(): boolean {
+  return Date.now() < supabaseUnreachableUntil;
+}
+
+function markSupabaseUnreachable(): void {
+  // Back off for 30s after a DNS/network failure so cold-start seeding fails over instantly
+  supabaseUnreachableUntil = Date.now() + 30_000;
+}
+
+async function writeLocalObject(safeKey: string, buffer: Buffer): Promise<void> {
+  const fullPath = path.join(getLocalStorageRoot(), safeKey);
+  await fs.mkdir(path.dirname(fullPath), { recursive: true });
+  await fs.writeFile(fullPath, buffer);
+}
+
+async function readLocalObject(safeKey: string): Promise<Buffer> {
+  const fullPath = path.join(getLocalStorageRoot(), safeKey);
+  return fs.readFile(fullPath);
 }
 
 function getSupabaseStorageConfig() {
@@ -147,25 +171,35 @@ export async function putPrivateObject(
   const driver = getStorageDriver();
 
   if (driver === 'supabase') {
-    await ensureSupabasePrivateBucket();
-    const { url, serviceKey, bucket } = getSupabaseStorageConfig();
-    const res = await fetch(
-      `${url}/storage/v1/object/${encodeURIComponent(bucket)}/${encodeObjectPath(safeKey)}`,
-      {
-        method: 'POST',
-        cache: 'no-store',
-        headers: {
-          Authorization: `Bearer ${serviceKey}`,
-          apikey: serviceKey,
-          'Content-Type': mimeType,
-          'cache-control': '0',
-          'x-upsert': 'true',
-        },
-        body: new Uint8Array(buffer),
-      },
-    );
-    if (!res.ok) {
-      throw new Error(`Supabase Storage upload failed (${res.status}): ${await res.text()}`);
+    if (isSupabaseTemporarilyUnreachable()) {
+      await writeLocalObject(safeKey, buffer);
+    } else {
+      try {
+        await ensureSupabasePrivateBucket();
+        const { url, serviceKey, bucket } = getSupabaseStorageConfig();
+        const res = await fetch(
+          `${url}/storage/v1/object/${encodeURIComponent(bucket)}/${encodeObjectPath(safeKey)}`,
+          {
+            method: 'POST',
+            cache: 'no-store',
+            headers: {
+              Authorization: `Bearer ${serviceKey}`,
+              apikey: serviceKey,
+              'Content-Type': mimeType,
+              'cache-control': '0',
+              'x-upsert': 'true',
+            },
+            body: new Uint8Array(buffer),
+          },
+        );
+        if (!res.ok) {
+          throw new Error(`Supabase Storage upload failed (${res.status}): ${await res.text()}`);
+        }
+      } catch (err) {
+        markSupabaseUnreachable();
+        console.warn('Supabase Storage upload unavailable; using local storage fallback:', err);
+        await writeLocalObject(safeKey, buffer);
+      }
     }
   } else if (driver === 's3') {
     const bucket = process.env.S3_BUCKET;
@@ -180,9 +214,7 @@ export async function putPrivateObject(
       }),
     );
   } else {
-    const fullPath = path.join(getLocalStorageRoot(), safeKey);
-    await fs.mkdir(path.dirname(fullPath), { recursive: true });
-    await fs.writeFile(fullPath, buffer);
+    await writeLocalObject(safeKey, buffer);
   }
 
   return {
@@ -198,22 +230,28 @@ export async function getPrivateObject(storageKey: string): Promise<Buffer> {
   const driver = getStorageDriver();
 
   if (driver === 'supabase') {
-    const { url, serviceKey, bucket } = getSupabaseStorageConfig();
-    const res = await fetch(
-      `${url}/storage/v1/object/authenticated/${encodeURIComponent(bucket)}/${encodeObjectPath(safeKey)}?cb=${Date.now()}`,
-      {
-        cache: 'no-store',
-        headers: {
-          Authorization: `Bearer ${serviceKey}`,
-          apikey: serviceKey,
-          'Cache-Control': 'no-cache, no-store',
-        },
-      },
-    );
-    if (!res.ok) {
-      throw new Error(`Supabase Storage read failed (${res.status})`);
+    if (!isSupabaseTemporarilyUnreachable()) {
+      try {
+        const { url, serviceKey, bucket } = getSupabaseStorageConfig();
+        const res = await fetch(
+          `${url}/storage/v1/object/authenticated/${encodeURIComponent(bucket)}/${encodeObjectPath(safeKey)}?cb=${Date.now()}`,
+          {
+            cache: 'no-store',
+            headers: {
+              Authorization: `Bearer ${serviceKey}`,
+              apikey: serviceKey,
+              'Cache-Control': 'no-cache, no-store',
+            },
+          },
+        );
+        if (res.ok) {
+          return Buffer.from(await res.arrayBuffer());
+        }
+      } catch {
+        markSupabaseUnreachable();
+      }
     }
-    return Buffer.from(await res.arrayBuffer());
+    return readLocalObject(safeKey);
   }
 
   if (driver === 's3') {
@@ -227,8 +265,7 @@ export async function getPrivateObject(storageKey: string): Promise<Buffer> {
     return Buffer.from(bytes);
   }
 
-  const fullPath = path.join(getLocalStorageRoot(), safeKey);
-  return fs.readFile(fullPath);
+  return readLocalObject(safeKey);
 }
 
 export async function privateObjectExists(storageKey: string): Promise<boolean> {
@@ -236,18 +273,27 @@ export async function privateObjectExists(storageKey: string): Promise<boolean> 
   const driver = getStorageDriver();
 
   if (driver === 'supabase') {
-    try {
-      const { url, serviceKey, bucket } = getSupabaseStorageConfig();
-      const res = await fetch(
-        `${url}/storage/v1/object/info/authenticated/${encodeURIComponent(bucket)}/${encodeObjectPath(safeKey)}`,
-        {
-          headers: {
-            Authorization: `Bearer ${serviceKey}`,
-            apikey: serviceKey,
+    if (!isSupabaseTemporarilyUnreachable()) {
+      try {
+        const { url, serviceKey, bucket } = getSupabaseStorageConfig();
+        const res = await fetch(
+          `${url}/storage/v1/object/info/authenticated/${encodeURIComponent(bucket)}/${encodeObjectPath(safeKey)}`,
+          {
+            headers: {
+              Authorization: `Bearer ${serviceKey}`,
+              apikey: serviceKey,
+            },
           },
-        },
-      );
-      return res.ok;
+        );
+        if (res.ok) return true;
+      } catch {
+        markSupabaseUnreachable();
+      }
+    }
+    const localPath = path.join(getLocalStorageRoot(), safeKey);
+    try {
+      await fs.access(localPath);
+      return true;
     } catch {
       return false;
     }
@@ -363,14 +409,20 @@ export async function listPrivateObjects(prefix = ''): Promise<ListedStorageObje
   const cleanPrefix = prefix.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
 
   if (driver === 'supabase') {
-    await ensureSupabasePrivateBucket();
-    const { url, serviceKey, bucket } = getSupabaseStorageConfig();
-    const out: ListedStorageObject[] = [];
-    await listSupabaseRecursive(url, serviceKey, bucket, cleanPrefix, out);
-    return out;
+    if (!isSupabaseTemporarilyUnreachable()) {
+      try {
+        await ensureSupabasePrivateBucket();
+        const { url, serviceKey, bucket } = getSupabaseStorageConfig();
+        const out: ListedStorageObject[] = [];
+        await listSupabaseRecursive(url, serviceKey, bucket, cleanPrefix, out);
+        return out;
+      } catch {
+        markSupabaseUnreachable();
+      }
+    }
   }
 
-  if (driver === 'local') {
+  if (driver === 'local' || driver === 'supabase') {
     const root = getLocalStorageRoot();
     const targetDir = cleanPrefix ? path.join(root, cleanPrefix) : root;
     const out: ListedStorageObject[] = [];
@@ -386,18 +438,23 @@ export async function deletePrivateObject(storageKey: string): Promise<void> {
   const driver = getStorageDriver();
 
   if (driver === 'supabase') {
-    const { url, serviceKey, bucket } = getSupabaseStorageConfig();
-    await fetch(
-      `${url}/storage/v1/object/${encodeURIComponent(bucket)}/${encodeObjectPath(safeKey)}`,
-      {
-        method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${serviceKey}`,
-          apikey: serviceKey,
-        },
-      },
-    );
-    return;
+    if (!isSupabaseTemporarilyUnreachable()) {
+      try {
+        const { url, serviceKey, bucket } = getSupabaseStorageConfig();
+        await fetch(
+          `${url}/storage/v1/object/${encodeURIComponent(bucket)}/${encodeObjectPath(safeKey)}`,
+          {
+            method: 'DELETE',
+            headers: {
+              Authorization: `Bearer ${serviceKey}`,
+              apikey: serviceKey,
+            },
+          },
+        );
+      } catch {
+        markSupabaseUnreachable();
+      }
+    }
   }
 
   if (driver === 's3') {
